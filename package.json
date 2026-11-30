@@ -1,6 +1,6 @@
 {
   "name": "sigilgen",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Deterministic, flat geometric SVG logo generator driven by a curated JSON brain. Zero AI dependency, zero runtime dependency.",
   "keywords": [
     "brand",

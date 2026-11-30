@@ -7,6 +7,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.1.0] — 2026-11-30
+
+Nine engines, a scene document with a Draw workspace, an MCP server, real typefaces, a desktop client,
+and an editor that snaps its parts into place.
+
 ### Added
 
 - **A desktop client.** `apps/desktop` wraps the studio in an Electron 45 shell with native window
@@ -805,4 +810,6 @@ First stable release.
 - Input length is bounded for names, keywords, briefs, word counts and canvas sizes, so hostile input
   cannot stall the pipeline.
 
+[Unreleased]: https://github.com/xianshi3/sigilgen/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/xianshi3/sigilgen/releases/tag/v1.1.0
 [1.0.0]: https://github.com/xianshi3/sigilgen/releases/tag/v1.0.0
