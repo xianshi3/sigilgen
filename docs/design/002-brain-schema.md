@@ -15,13 +15,13 @@ generator draws follows from those statements, and the concept notes quote them 
 
 ## Files
 
-| File            | Contents                                                                                                      |
-| --------------- | ------------------------------------------------------------------------------------------------------------- |
-| `palettes.json` | 33 colour schemes with primary, secondary, accent, optional highlight, optional background, and matching tags |
-| `fonts.json`    | **Generated.** 18 families × 26 glyph outlines plus vertical metrics, advance widths and a word space         |
-| `icons.json`    | 70 pictograms on a `0 0 24 24` grid                                                                           |
-| `moods.json`    | 34 mood rules binding keywords to resources and engine weights                                                |
-| `colors.json`   | Colour names for `--palette "cream,rust"`, plus `none` and `transparent`                                      |
+| File            | Contents                                                                                                           |
+| --------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `palettes.json` | 33 colour schemes with primary, secondary, accent, optional highlight, optional background, and matching tags      |
+| `fonts.json`    | **Generated.** 13 family-weight entries × 26 glyph outlines plus vertical metrics, advance widths and a word space |
+| `icons.json`    | 70 pictograms on a `0 0 24 24` grid                                                                                |
+| `moods.json`    | 34 mood rules binding keywords to resources and engine weights                                                     |
+| `colors.json`   | Colour names for `--palette "cream,rust"`, plus `none` and `transparent`                                           |
 
 ## Schemas
 

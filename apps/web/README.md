@@ -112,17 +112,17 @@ The left sidebar answers, in order: _what is it called_, _what shape_, _what col
 
 A few details are worth knowing before changing them.
 
-**Resources fold away; their value stays in the heading.** Palette, typeface and pictogram hold 121
+**Resources fold away; their value stays in the heading.** Palette, typeface and pictogram hold 116
 items between them. Rendered at once they push the brand name out of the sidebar, so each group is a
 `Disclosure` whose summary line keeps the current choice readable while it is closed.
 
 **Typeface specimens are drawn from the brain's outlines.** Every family name in the brain is invented,
 so asking the browser to render `Didone Serif` in `Didone Serif` would fall back to the UI face and
-produce eighteen identical rows. `fontSample` lays the run out with the generator's own `textPath` and
+produce thirteen identical rows. `fontSample` lays the run out with the generator's own `textPath` and
 metrics instead, set in the reader's own brand name.
 
 **A pinned value the engine cannot use is offered nothing.** `OptionPanel` lists only the dimensions
-`DIMENSIONS[engine]` declares, and `ENGINE_USES_ICON` disables the pictogram group for the four
+`DIMENSIONS[engine]` declares, and `ENGINE_USES_ICON` disables the pictogram group for the six
 engines that draw no pictogram. A control that silently does nothing is worse than no control.
 
 **Alignment guides are a preference, not a mode.** In edit mode a drag snaps a part's left/centre/right

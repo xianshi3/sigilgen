@@ -106,7 +106,7 @@ Then point a client at `apps/mcp/dist/index.js` (or the `sigilgen-mcp` bin once 
   "mcpServers": {
     "sigilgen": {
       "command": "node",
-      "args": ["D:/Engineering-Project/Sigilgen/apps/mcp/dist/index.js"]
+      "args": ["<repo>/apps/mcp/dist/index.js"]
     }
   }
 }
@@ -121,7 +121,7 @@ Then point a client at `apps/mcp/dist/index.js` (or the `sigilgen-mcp` bin once 
   "mcpServers": {
     "sigilgen": {
       "command": "node",
-      "args": ["D:/Engineering-Project/Sigilgen/apps/mcp/dist/index.js"]
+      "args": ["<repo>/apps/mcp/dist/index.js"]
     }
   }
 }
