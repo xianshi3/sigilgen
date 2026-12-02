@@ -89,11 +89,11 @@ export function explainIcon(
     return 'Pictogram: none, because this engine is typographic by definition.'
   }
   const cue = findNameCue(nameWords)
-  const source =
-    forced !== null
-      ? 'requested'
-      : cue !== null && cue.icon.key === icon.key
-        ? `name cue "${cue.word}"`
-        : 'mood pool'
+  let source = 'mood pool'
+  if (forced !== null) {
+    source = 'requested'
+  } else if (cue !== null && cue.icon.key === icon.key) {
+    source = `name cue "${cue.word}"`
+  }
   return `Pictogram "${icon.key}" from the ${icon.category} group (${source}).`
 }

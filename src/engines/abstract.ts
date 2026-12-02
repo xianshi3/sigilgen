@@ -445,7 +445,7 @@ const waves: CentredMode = (size, seed, colours) => {
       top.push({ x, y: base + offset })
       bottom.push({ x, y: base + thickness + offset })
     }
-    const points = [...top, ...bottom.reverse()]
+    const points = [...top, ...bottom.toReversed()]
     const d = `${points
       .map((point, index) => `${index === 0 ? 'M' : 'L'} ${fmt(point.x)} ${fmt(point.y)}`)
       .join(' ')} Z`

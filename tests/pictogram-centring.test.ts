@@ -35,7 +35,7 @@ function unionBounds(elements: readonly SVGElement[]): Bounds | null {
   let maxX = Number.NEGATIVE_INFINITY
   let maxY = Number.NEGATIVE_INFINITY
   for (const element of elements) {
-    const d = element.attrs['d']
+    const { d } = element.attrs
     if (typeof d !== 'string') {
       continue
     }
