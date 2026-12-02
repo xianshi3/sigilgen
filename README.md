@@ -42,8 +42,8 @@ every one of them is reported back to you in words. That buys three things an im
   versions.
 - **Explainability.** A mark you dislike can be _diagnosed_ rather than rerolled: the notes name the
   pool it drew from and the reason it chose.
-- **Editability.** Because the type is compiled from geometric skeletons rather than licensed, a
-  palette, a typeface or a whole new letter can be changed as data.
+- **Editability.** The type ships as path data compiled at build time, not as a font file read at
+  runtime, so a palette, a typeface or a letterform is a change to data.
 
 ## Contents
 

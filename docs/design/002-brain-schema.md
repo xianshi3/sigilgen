@@ -64,112 +64,38 @@ interface FontEntry {
 }
 ```
 
-Each `advance` is the glyph's **measured** ink width plus equal side bearings, and the glyph path is
-shifted so those bearings really are equal on both sides. Three invariants hold for every glyph, and the
-compiler fails the build if any breaks, because all are invisible in a path dump and obvious in a
-rendered word:
+Each `advance` is the font's own advance width, scaled to the brain's 1000-unit em, and the space carries
+the font's space advance. Real designs carry their spacing in those widths, so `letterSpacing` is `0` for
+every entry and nothing is added on top. Engines add optical tracking through
+`opticalTracking(font, fraction)`, expressed as a fraction of cap height rather than as a multiple of
+`letterSpacing`: multiplying an authoring constant put a wordmark's gap at 309 thousandths of cap height in
+one family and made a lettermark's letters overlap in another.
 
-- The ink lies inside the advance box. Deriving the advance from a skeleton's nominal width instead lets
-  a round letter overhang its box, and lets `J` collide with the letter before it.
-- The left and right bearings are equal. All the spacing sitting on one side makes a centred single
-  letter look off centre, because a run is centred on its advance box while its ink is not.
-- The bearings are proportional to the stroke. Authoring them as an absolute number of font units is
-  the mistake this replaced: a 66-unit gap is wide air on a 46-unit stem and near-contact on a
-  241-unit slab, so the light geometric faces came apart into visibly separate letters while the heavy
-  ones ran together. The gap across the library ranged from 34 to 345 thousandths of cap height; it is
-  now 68 to 117.
+The outlines are extracted from real, OFL-licensed fonts by `scripts/glyph-source.mjs` and committed as
+`src/brain/fonts.json`, so nothing parses a font at runtime. `scripts/build-brain.mjs` lists the entries —
+Inter (300, 400, 600, 700), Space Grotesk (500, 700), Archivo (400, 700), Work Sans (300, 500), IBM Plex
+Serif (Regular, SemiBold) and IBM Plex Mono (Regular) — and instances a variable font at the weight it
+names. The fonts and their licences live in `assets/fonts/`; `fontkit` is a devDependency. The letters
+used to be constructed from a skeleton of strokes; [the 1.1.0 changelog](../../CHANGELOG.md) says why that
+was replaced.
 
-#### Weight, and why there is no hairline in the library
+Coordinates are the brain's, not the font's: 1000 units per em, y down, cap top at `0` and the baseline at
+`capHeight`. Quadratic curves are converted to cubics, so every glyph uses only `M`, `L`, `C` and `Z` — the
+alphabet the parser and the path transforms already handle, and the reason
+[ADR-002](../architecture/decisions/ADR-002-no-elliptical-arcs.md) bans arcs. Coordinates are rounded to
+two decimals so the output is stable across platforms.
 
-Each family declares a nominal weight of 300–900 and a stroke, and the stroke is clamped into
-`cap × [0.12, 0.23]` — Regular to heavy.
+Only `A`–`Z` and a space are compiled, 26 outlines per entry. Three invariants are enforced:
 
-The floor exists because the library is a logo library. A text face can be a hairline; a mark cannot.
-At the size a wordmark fits an eighteen-character name into, a stroke of 7% of cap height is barely two
-pixels, and it is gone entirely at favicon size — which is the size a mark has to survive. Nine of the
-eighteen families were authored between 6.6% and 9.1%, so half the picker was offering hairline logos.
-The nominal weights are kept so the intended light-to-heavy ordering survives; only the absolute range
-moved.
+- **The ink lies inside the advance box.** Checked at build time with 1% slack for a design that lets a
+  terminal overhang on purpose, and again by `tests/brain.test.ts`. A letter outside its own advance
+  collides with the one after it.
+- **Every capital reaches the cap line and the baseline**, to within 3.5% of cap height. Round letters
+  overshoot both edges on purpose, which is why `O` is outside the guard, and `Q`'s tail descends.
+- **Only safe absolute commands.** No arcs, no relative commands, nothing a path parser could reinterpret.
 
-The ceiling keeps counters open. Past a fifth of the cap height the bowls of B, R, P and A begin to
-fill in, and a filled counter is not a heavier letter — it is a different one. `tests/brain.test.ts`
-checks this the hard way, sampling the winding number inside the counters of seven letters across all
-eighteen families, so a stroke that closes a bowl fails the build rather than shipping.
-
-#### Spacing, and why the space has an advance
-
-`leading = stroke^0.72 × (0.98 + sideBearing/1000 + tracking/2000)`
-
-The exponent is below one so a heavier stem gets proportionally _less_ air — a slab's stems already
-fill their counters, and giving it the same stroke multiple of gap as a light geometric would open
-the words up. The two authored terms are divided by 1000 so they enter as fractions, which keeps each
-family's character: a face designed open stays looser than one designed closed, without the absolute
-number deciding how loose. The base is calibrated so the library lands between 77 and 109 thousandths of
-cap height, against the 60 to 110 a type designer would specify for capitals.
-
-`advance[' ']` carries a word space with no outline behind it. It exists because a wordmark for a
-two-word name has to open a gap, and it is sized against the family's own letter gap rather than being
-a constant — sized at 3.2× the gap on the _advance_, which is 2.2× on the clear space a reader sees,
-since the space stands in for two bearings before it opens anything. A single hard-coded number came out
-narrower than the gap between letters in the loosest family, so `Northwind Coffee` read as one word in
-some faces and two in others.
-
-Engines add their own optical tracking on top, expressed through `opticalTracking(font, fraction)` as a
-fraction of cap height rather than as a multiple of `letterSpacing`. `letterSpacing` is retained as
-provenance for the compiler's own derivation, but depending on it from an engine is the trap this
-paragraph exists to close: it is an authoring constant with no relationship to the spacing the bearings
-produce, so multiplying it put a wordmark's gap at 309 thousandths of cap height in one family and made
-a lettermark's letters overlap in another.
-
-**Do not hand-edit `fonts.json`.** Run `pnpm run build:brain`. CI verifies the committed file matches
-what `scripts/build-brain.mjs` produces.
-
-Glyph outlines are authored with the cap top at `y = 0` and the baseline at `y = capHeight`, y growing
-downwards to match SVG. There are no `A` commands — see [ADR-002](../architecture/decisions/ADR-002-no-elliptical-arcs.md).
-
-#### Terminals: every capital spans `0..capHeight`
-
-**Every capital must reach the cap line and sit on the baseline.** Letters that do not share a baseline
-do not read as set at all, and the error scales with the mark — it is worst at exactly the sizes a logo
-is used at. This is enforced by `tests/brain.test.ts` against all eighteen families.
-
-Getting there is not a matter of nudging a number, because `stroke` reaches exactly as far as its
-centreline and no further. So `buildGlyphs` insets every endpoint by half a stroke and closes the gap
-with a terminal disc, which is `capRound`. Five separate things had to be true for that to work, and
-each of them was wrong at some point:
-
-- **The disc must exist.** `capRound` used to return an empty string for any family with `round: false`,
-  and `round` was read nowhere else — so the flag was not choosing a terminal style, it was choosing
-  whether a terminal existed, and ten of the eighteen families came out with their letters floating
-  clear of both edges. The disc is now unconditional and the flag is gone. A geometric sans with softly
-  rounded terminals is idiomatic, and it is the only arrangement whose geometry is expressible: running a
-  butt end all the way to the edge instead needs a different inset for the vertical axis than the side
-  bearing needs, and an audit of every diagonal.
-- **The disc must wind the same way as the stroke.** It sits centred on an endpoint, so half of it lies
-  inside the stroke's own rectangle, and under the non-zero fill rule that overlap only stays filled if
-  the two sub-paths wind alike. Wound the other way, every terminal in the library punched a white notch
-  through its own stem. Neither a bounding-box test nor the counter-sampling can see this, because a
-  terminal is neither out of bounds nor a counter; the guard asserts that filling a glyph as one path
-  agrees with filling each sub-path and taking the union, which differ exactly where opposite windings
-  overlap. Restricted to letters with no counter, since `ring` winding its inner ellipse against its
-  outer is a hole on purpose.
-- **A junction is not a terminal.** `U`'s stems end inside the bowl, and a disc there overlaps a band
-  wound the other way. `stem` takes a `freeTo` flag for that.
-- **The slab reaches the edge, not the stem's endpoint.** A slab centred on the inset endpoint stopped
-  half a stroke short, and since `serifOut` is added on top of the half stroke the four serif families
-  came out lowest of all, every letter of slab-serif between 62 and 72% of cap height.
-- **`inset` is two insets.** It was both the side bearing and the terminal inset, so a serif overhang —
-  which should only widen a letter — was also lowering its cap line. The vertical half is now `vInset`,
-  half a stroke and nothing else, and it is what `V` `W` `X` `Y` `A` `T` `U` use.
-
-Two arc-built letters needed geometry of their own. `U`'s bowl stopped a half stroke above the baseline,
-because `arcBand` measures thickness inward, so its outer edge is at `ry` and `ry` has to be `cap - side`.
-And `S`'s lower bowl swept 130 degrees from 40 to -90, the short way, which never passes the bottom of
-its own ellipse — so the letter's lowest point was its lower-right terminal and `S` stopped 9% of cap
-height above the baseline. It sweeps 230 now.
-
-`Q` is excluded from the guard: its tail is a descender and is _meant_ to pass the baseline, exactly as a
-round letter is meant to overshoot the cap line.
+**Do not hand-edit `fonts.json`.** Run `pnpm run build:brain`. CI verifies the committed file matches what
+`scripts/build-brain.mjs` produces.
 
 ### Icon
 
@@ -239,9 +165,9 @@ matches, so it needs to work for any brand.
 
 To add a palette, append to `palettes.json` and reference it from at least one mood.
 
-To add a typeface, add a style definition to `scripts/build-brain.mjs` and run `pnpm run build:brain`.
-Review the rendered specimen before committing: a family that is too heavy collapses its counters, and a
-serif whose slabs overflow the ink box produces letters that collide with their neighbours.
+To add a typeface, vendor its OFL files under `assets/fonts/`, add an entry to the spec list in
+`scripts/build-brain.mjs`, and run `pnpm run build:brain`. The build refuses a glyph whose ink leaves its
+advance box; review the rendered specimen before committing.
 
 To add an icon, append to `icons.json` and reference it from a mood.
 
