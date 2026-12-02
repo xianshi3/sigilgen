@@ -391,7 +391,7 @@ function commonFields(
   const scale = optionalNumber(raw['scale'], `element ${index + 1} scale`, 1)
   const opacity = optionalNumber(raw['opacity'], `element ${index + 1} opacity`, 1)
   const strokeWidth = optionalNumber(raw['strokeWidth'], `element ${index + 1} strokeWidth`, 2)
-  const fillRule = raw['fillRule']
+  const { fillRule } = raw
   if (fillRule !== undefined && fillRule !== 'nonzero' && fillRule !== 'evenodd') {
     throw new SceneError(`element ${index + 1}: fillRule must be "nonzero" or "evenodd"`)
   }
@@ -447,7 +447,7 @@ function normaliseElement(
     throw new SceneError(`element ${index + 1} must be an object`)
   }
   const common = commonFields(raw, index, size, palette, used)
-  const type = raw['type']
+  const { type } = raw
   switch (type) {
     case 'rect': {
       const x = clampCoordinate(numberField(raw['x'], `element ${index + 1} x`), size)
@@ -528,9 +528,6 @@ function normaliseElement(
       const d = raw['d'].trim()
       if (d.length > SCENE_MAX_PATH || !isSafePathData(d) || parsePath(d).length === 0) {
         throw new SceneError(`element ${index + 1}: path data is not safe or cannot be parsed`)
-      }
-      if (pathBounds(d) === null) {
-        throw new SceneError(`element ${index + 1}: path data has no drawable bounds`)
       }
       return { ...common, type, d }
     }
