@@ -81,6 +81,67 @@ jobs:
           # Prove a bitmap was really produced rather than trusting the exit code.
           ls "$RUNNER_TEMP"/smoke/*.png
 
+  # The studio and the MCP server are separate packages with their own lockfiles and gates, so the job
+  # above never sees them: a change to `apps/web` or `apps/mcp` can break them with CI green. Both import
+  # the library from source, and the MCP server imports its build output, so each installs the root
+  # first.
+  studio:
+    name: studio gate
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            apps/web/pnpm-lock.yaml
+
+      - name: Install the library
+        run: pnpm install --frozen-lockfile
+
+      - name: Install the studio
+        run: pnpm --dir apps/web install --frozen-lockfile
+
+      - name: Studio gate
+        run: pnpm --dir apps/web run check
+
+  mcp:
+    name: mcp gate
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            apps/mcp/pnpm-lock.yaml
+
+      - name: Install the library
+        run: pnpm install --frozen-lockfile
+
+      # The server links the built package (`link:../..`), not its source, so dist/ has to exist before
+      # its tests run — a stale build is the one failure mode this arrangement has.
+      - name: Build the library
+        run: pnpm build
+
+      - name: Install the MCP server
+        run: pnpm --dir apps/mcp install --frozen-lockfile
+
+      - name: MCP gate
+        run: pnpm --dir apps/mcp run check
+
   determinism:
     name: byte-identical output across platforms
     runs-on: ${{ matrix.os }}
