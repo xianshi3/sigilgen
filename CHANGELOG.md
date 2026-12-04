@@ -14,6 +14,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   only by chord. The empty sheet offers the generated logo in place, an armed tool names its next click,
   and the canvas shows a crosshair or a move cursor to match.
 
+### Changed
+
+- **A monochrome brand mark on a transparent tile.** The studio's favicon — and therefore the desktop
+  client's icon — is now a flat black hexagon with a white four-point spark, drawn through the MCP
+  server's `render_scene` tool. No type and no background: the previous black square is gone, and a
+  white hairline edge keeps the silhouette visible on a dark wallpaper.
+
 ### Fixed
 
 - **Native pickers follow the chosen theme.** `color-scheme` is declared per theme instead of

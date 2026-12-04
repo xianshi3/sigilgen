@@ -9,10 +9,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- **A new application mark.** The orange single-letter tile is replaced by an `SG` hexagon generated
-  through the MCP server (`name: "Sigil Gen"`, monogram, hexagon container, seed 1). The exact source
-  SVG and call are in `build/icon-source.svg` and `build/icon-source.md`; the browser favicon uses the
-  same artwork. This will ship in the next desktop version.
+- **A new application mark, with a transparent tile.** The orange single-letter tile is replaced by a
+  flat black hexagon holding a white four-point spark, drawn through the MCP server's `render_scene`
+  tool. No type, two colours, and `background: null`, so the tile no longer paints the black square
+  that showed on the desktop. The hexagon also carries a white hairline edge: on a dark wallpaper the
+  black fill disappears, and the edge keeps the silhouette legible there while staying invisible on a
+  pale page. The exact source SVG and scene are in `build/icon-source.svg` and `build/icon-source.md`;
+  the browser favicon uses the same artwork. This will ship in the next desktop version.
 
 - **The Draw workspace.** The shell inherits the studio's scene editor, including import of the
   generated concept, shapes, text, pictograms, layers, the scene inspector, SVG/scene-JSON export and
