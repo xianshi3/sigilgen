@@ -177,6 +177,12 @@ for the same reason.
 **The token sheet is the design system.** Components reference `text-ink`, `type-title`, `rounded-card`
 and never a literal colour or duration.
 
+**Native controls follow the chosen theme, not the system's.** `color-scheme` is declared per
+`data-theme` (`light` on `:root`, `dark` on `:root[data-theme='dark']`), and every `<select>`'s option
+rows are painted on `--surface-raised` with `--ink` in `tokens.css`. `light dark` would hand the picker
+to the operating system and paint the dark theme's ink on a white list; `tests/tokens.test.ts` fails if
+either declaration goes away.
+
 **Typography is locale-aware, not just translated.** Latin and Han script need different font stacks,
 leading and tracking at the same nominal size, so those live on `:root[lang='zh']` and every component
 picks them up without branching on the language. Components say `type-title`, not "18px semibold".

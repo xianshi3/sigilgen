@@ -142,6 +142,29 @@ describe('the token sheet on contrast', () => {
   })
 })
 
+describe('native controls', () => {
+  it('follow the app theme instead of the operating system', () => {
+    // `color-scheme: light dark` handed the select popup, number spinners and scrollbars to the operating
+    // system while the app chose its ink through `data-theme`. Choosing dark on a light system painted
+    // the dark theme's near-white text on a white option list, which is unreadable.
+    const lightScheme = bodies(sheet, ':root').join('\n')
+    expect(lightScheme).toMatch(/color-scheme:\s*light\s*;/)
+    expect(lightScheme).not.toMatch(/color-scheme:\s*light dark/)
+    expect(bodies(sheet, ":root[data-theme='dark']").join('\n')).toMatch(/color-scheme:\s*dark\s*;/)
+  })
+
+  it('paints option rows on the app surface, not the platform default', () => {
+    // `color-scheme` fixes the popup's surface, but an engine that still paints the list itself would
+    // otherwise inherit only the text colour. Styling the rows globally means a component never has to
+    // remember to do it, so a select added later cannot regress.
+    const start = sheet.indexOf('select option')
+    expect(start, 'select options must be styled in the token sheet').toBeGreaterThanOrEqual(0)
+    const rule = sheet.slice(start, sheet.indexOf('}', start))
+    expect(rule).toContain('background-color: var(--surface-raised)')
+    expect(rule).toContain('color: var(--ink)')
+  })
+})
+
 describe('scroll layout', () => {
   it('reserves the gutter inside panels, never on the document', () => {
     // The actual regression this guards: `html { scrollbar-gutter: stable }` reserved the scrollbar's

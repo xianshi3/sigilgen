@@ -119,7 +119,14 @@
 /* ---------------------------------------------------------------------------------------------- */
 
 :root {
-  color-scheme: light dark;
+  /* One palette per theme, never `light dark`.
+   *
+   * `light dark` let the operating system choose the palette for native pickers while the app chose its
+   * own through `data-theme`. A reader on a light system who selected the dark theme got a white select
+   * popup with the dark theme's light ink on it — invisible options. Declaring the scheme here, and the
+   * dark counterpart beside the dark tokens, makes every platform-drawn surface follow the same choice
+   * the rest of the app follows. */
+  color-scheme: light;
 
   /* Bone, sampled from the reference and re-derived for contrast. Chroma is almost zero and the hue sits
      at 70–75°: the warmth is the whole material, so a "neutral" grey here reads as a different product. */
@@ -177,6 +184,10 @@
  * writes `data-theme` accordingly, which keeps this to one block instead of two that must stay in step.
  */
 :root[data-theme='dark'] {
+  /* The counterpart of the light declaration above. Native controls — the select popup, number
+     spinners, scrollbars, date pickers — are painted by the platform and only read this property. */
+  color-scheme: dark;
+
   --ink: oklch(0.93 0.006 75);
   --ink-soft: oklch(0.75 0.008 75);
   /* 0.65 rather than the paper's own grey: on a raised card the lighter value measured 4.23:1, under AA.
@@ -267,6 +278,19 @@
 
   ::selection {
     background: var(--accent-soft);
+  }
+
+  /* Native pickers are drawn by the platform, so the theme has to be stated rather than inherited.
+   *
+   * `color-scheme` on the root decides the popup's surface; the rules below are the belt to that braces,
+   * because an engine that still paints the list on its own surface would otherwise inherit only the
+   * text colour. That is the failure this prevents: the dark theme's near-white ink on a white option
+   * list. Every native select in the app — present and future — gets this for free; a component never
+   * has to style its own options. */
+  select option,
+  select optgroup {
+    background-color: var(--surface-raised);
+    color: var(--ink);
   }
 
   /* Scrollbars as a breath rather than a mechanism.

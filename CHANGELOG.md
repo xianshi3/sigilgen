@@ -7,6 +7,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Undo, redo and snapping in the Draw workspace.** The draw panel now carries the history controls
+  and the snapping toggle the generated workspace already offered, so neither capability is reachable
+  only by chord. The empty sheet offers the generated logo in place, an armed tool names its next click,
+  and the canvas shows a crosshair or a move cursor to match.
+
+### Fixed
+
+- **Native pickers follow the chosen theme.** `color-scheme` is declared per theme instead of
+  `light dark`, and every `<select>`'s option rows are painted on the app surface. Choosing the dark
+  theme on a light system no longer produced a white option list with near-white text on it.
+
 ## [1.1.0] — 2026-11-30
 
 Nine engines, a scene document with a Draw workspace, an MCP server, real typefaces, a desktop client,

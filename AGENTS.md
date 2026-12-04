@@ -166,6 +166,11 @@ These are enforced by `apps/web` tests, and they are about what a reader sees ra
 - **Scrollbar gutters belong to scroll containers** (`.scroll-gutter`), never to `html`. A stable gutter
   on the document reserves about 10px on the right of the window even when nothing scrolls, which makes
   the side margins asymmetric.
+- **Native controls follow the app theme, not the operating system.** `color-scheme` is declared per
+  theme — `light` on `:root`, `dark` on `:root[data-theme='dark']` — never `light dark`. The latter hands
+  the select popup, number spinners and scrollbars to the OS while the app's ink comes from `data-theme`,
+  which paints light text on a white option list. Option rows are themed once in `tokens.css`; a
+  component never styles its own `<option>`, so a select added later inherits the fix.
 - **The desktop shell adds a 38px strip above this layout** on Windows and macOS; it must not change the
   studio's internal widths or breakpoint.
 
