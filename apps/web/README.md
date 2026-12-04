@@ -36,17 +36,19 @@ Other scripts:
 `tests/` runs in `jsdom`, which is the only way the browser-only surface is testable at all: persistence
 and its rehydration, the clipboard fallbacks, locale detection and switching.
 
-| File                  | What it holds                                           |
-| --------------------- | ------------------------------------------------------- |
-| `dimensions.test.ts`  | the dictionaries agree, and every offered value is real |
-| `studio.test.ts`      | the store, persistence, generation and file naming      |
-| `sceneStore.test.ts`  | the draw document, its history and persistence          |
-| `sceneStage.test.tsx` | placing and dragging scene elements with guides         |
-| `snapping.test.ts`    | alignment capture distances, targets and thresholds     |
-| `i18n.test.tsx`       | the provider, rendered rather than merely imported      |
-| `desktop.test.tsx`    | the shell bridge, native save and the window strip      |
-| `layout.test.tsx`     | wide/narrow branches, panel symmetry and drawer rules   |
-| `tokens.test.ts`      | contrast contract and scrollbar-gutter placement        |
+| File                      | What it holds                                           |
+| ------------------------- | ------------------------------------------------------- |
+| `dimensions.test.ts`      | the dictionaries agree, and every offered value is real |
+| `studio.test.ts`          | the store, persistence, generation and file naming      |
+| `sceneStore.test.ts`      | the draw document, its history and persistence          |
+| `sceneStage.test.tsx`     | placing and dragging scene elements with guides         |
+| `scenePanel.test.tsx`     | draw tools, history controls and layer selection        |
+| `sceneInspector.test.tsx` | draw inspector order and selected-element fields        |
+| `snapping.test.ts`        | alignment capture distances, targets and thresholds     |
+| `i18n.test.tsx`           | the provider, rendered rather than merely imported      |
+| `desktop.test.tsx`        | the shell bridge, native save and the window strip      |
+| `layout.test.tsx`         | wide/narrow branches, panel symmetry and drawer rules   |
+| `tokens.test.ts`          | contrast contract and scrollbar-gutter placement        |
 
 Three assertions are worth keeping an eye on, because each catches a way this app can quietly break:
 
@@ -139,9 +141,18 @@ panels stay 300px, the narrow breakpoint is unchanged, and the draw canvas uses 
 backdrops and snapping as the generated stage.
 
 - **Tools are one-shot.** Select, rectangle, circle, ellipse, star, ring, text and icon. Placing a shape
-  returns to the pointer, because the next thing a reader wants is usually to position it.
+  returns to the pointer, because the next thing a reader wants is usually to position it. The canvas
+  shows a crosshair and the stage names what the next click will do while a tool is armed, so the reset
+  is visible instead of being discovered by placing two shapes.
+- **Undo, redo and snapping sit with the tools.** The draw panel carries the same history controls as the
+  generated edit section, and the snapping toggle lives beside them because it applies to the drag the
+  reader is about to make. Both are pointer-reachable; the chords still work.
+- **Selection comes before Canvas in the inspector.** A shape is placed and then adjusted, while the
+  canvas size, palette and background are set once. On a 300px panel the old order pushed every element
+  control below the fold.
 - **Import current logo** runs `sceneFromLogo` on the generated concept. It is a snapshot of paths, not
-  a live link; editing the scene cannot change the generator's output and vice versa.
+  a live link; editing the scene cannot change the generator's output and vice versa. An empty sheet
+  offers the same action on the sheet itself, so the first move is where the reader is already looking.
 - **The scene is a document.** It holds ids, layer names, visibility, geometry, translation, rotation,
   scale, opacity, fill and stroke. Colours may be palette roles, so changing the palette recolours the
   drawing without breaking literal colours.

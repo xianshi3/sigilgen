@@ -4,8 +4,14 @@ import { SCENE_TOOL_KEYS } from '../../lib/sceneLabels'
 import { createSceneElement, type SceneTool } from '../../lib/sceneEdit'
 import { snapDrag, type ScreenBox } from '../../lib/snapping'
 import { useStudio } from '../../store/useStudio'
+import { Button } from '../primitives/Button'
 import { BACKDROP_PAPER, BACKDROP_STYLE } from './Stage'
 import { SceneSvg } from './SceneSvg'
+
+export interface SceneStageProps {
+  /** Replaces the drawing with the generated concept on screen. Omitted when there is none. */
+  onImport?: () => void
+}
 
 /** Reads a DOM rectangle into the screen-space shape the snapper uses. */
 function toScreenBox(rect: DOMRect): ScreenBox {
@@ -26,7 +32,7 @@ const SNAP_THRESHOLD_PX = 6
  * the pointer; a drag with the pointer tool moves the selected element and shows the same dashed guides
  * the generated editor uses.
  */
-export function SceneStage() {
+export function SceneStage({ onImport }: SceneStageProps) {
   const { t } = useI18n()
   const scene = useStudio(state => state.scene)
   const selection = useStudio(state => state.sceneSelection)
@@ -199,7 +205,11 @@ export function SceneStage() {
           <svg
             ref={svgRef}
             viewBox={`0 0 ${scene.size} ${scene.size}`}
-            className={zoom === 'fit' ? 'h-full w-full' : 'max-h-none max-w-none'}
+            // `touch-none` keeps a drag a drag on a touch screen instead of scrolling the page, and the
+            // cursor is the only hint that an armed tool places rather than selects. Without both the
+            // canvas felt inert right up until something appeared on it.
+            className={`${zoom === 'fit' ? 'h-full w-full' : 'max-h-none max-w-none'}
+              touch-none select-none ${tool === 'select' ? 'cursor-default' : 'cursor-crosshair'}`}
             style={zoom === 'fit' ? undefined : { width: `${zoom * 100}%` }}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
@@ -208,13 +218,31 @@ export function SceneStage() {
             role="img"
             aria-label={t('scene.canvasLabel')}
           >
-            <SceneSvg scene={scene} selection={selection} guides={guides} />
+            <SceneSvg scene={scene} selection={selection} guides={guides} tool={tool} />
           </svg>
         )}
         {scene === null || scene.elements.length === 0 ? (
-          <div className="pointer-events-none absolute inset-0 flex max-w-[min(22rem,80%)] flex-col items-center justify-center gap-2 text-center">
-            <p className="type-title text-[var(--sheet-ink)]">{t('scene.emptyTitle')}</p>
-            <p className="type-body text-[var(--sheet-ink-faint)]">{t('scene.emptyBody')}</p>
+          // The centring wrapper spans the sheet; the width cap belongs to the text block inside it.
+          // Applied to the absolutely positioned box itself, `max-width` shrank the box while `inset-0`
+          // kept its left edge at zero, so the copy sat against the left of the paper.
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
+            <div className="flex max-w-[min(22rem,80%)] flex-col items-center gap-2 text-center">
+              <p className="type-title text-[var(--sheet-ink)]">{t('scene.emptyTitle')}</p>
+              <p className="type-body text-[var(--sheet-ink-faint)]">{t('scene.emptyBody')}</p>
+              {/* The empty sheet is the focal point, so the one action worth taking from it belongs
+                  there rather than only in the panel beside it. `pointer-events-auto` lifts the button
+                  out of the overlay that otherwise lets clicks fall through to the canvas. */}
+              {onImport === undefined ? null : (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="pointer-events-auto mt-2"
+                  onClick={onImport}
+                >
+                  {t('scene.import')}
+                </Button>
+              )}
+            </div>
           </div>
         ) : null}
       </div>
@@ -228,7 +256,9 @@ export function SceneStage() {
         </span>
       </div>
       <div className="pointer-events-none absolute bottom-0 left-0 flex items-baseline gap-2 p-5 sm:p-10">
-        <span className="type-caps text-ink-faint">{t(SCENE_TOOL_KEYS[tool])}</span>
+        <span className={`type-caps ${tool === 'select' ? 'text-ink-faint' : 'text-ink'}`}>
+          {t(SCENE_TOOL_KEYS[tool])}
+        </span>
       </div>
     </div>
   )

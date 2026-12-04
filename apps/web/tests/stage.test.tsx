@@ -4,6 +4,7 @@ import { I18nProvider } from '../src/i18n/I18nProvider'
 import { useStudio } from '../src/store/useStudio'
 import { NARROW_QUERY } from '../src/hooks/useMediaQuery'
 import { Stage } from '../src/components/stage/Stage'
+import { StageBar } from '../src/components/stage/StageBar'
 import { ConceptStrip } from '../src/components/stage/ConceptStrip'
 import { Disclosure } from '../src/components/primitives/Disclosure'
 import { generate } from '../src/lib/generate'
@@ -214,6 +215,39 @@ describe('Stage', () => {
     )
     expect(screen.queryByRole('img')).toBeNull()
     expect(screen.getByText(/enter a name|brand name/i)).toBeTruthy()
+  })
+})
+
+describe('StageBar', () => {
+  it('names the armed draw tool and what the next click does', () => {
+    // The draw tools are one-shot, and the hint lives in the bar rather than on the sheet: a sentence
+    // long enough to read overlapped the paper and disappeared into it.
+    act(() => {
+      useStudio.setState({ mode: 'draw', sceneTool: 'star' })
+    })
+    render(
+      <I18nProvider initialLocale="en">
+        <StageBar />
+      </I18nProvider>
+    )
+    expect(screen.getByText('Star · Click the canvas to place')).toBeTruthy()
+  })
+
+  it('stays quiet with the pointer armed or in the generator', () => {
+    act(() => {
+      useStudio.setState({ mode: 'draw', sceneTool: 'select' })
+    })
+    render(
+      <I18nProvider initialLocale="en">
+        <StageBar />
+      </I18nProvider>
+    )
+    expect(screen.queryByText(/click the canvas to place/i)).toBeNull()
+
+    act(() => {
+      useStudio.setState({ mode: 'generate', sceneTool: 'star' })
+    })
+    expect(screen.queryByText(/click the canvas to place/i)).toBeNull()
   })
 })
 

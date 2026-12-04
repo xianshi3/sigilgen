@@ -86,10 +86,24 @@ export function InspectorPanel({ concept }: InspectorPanelProps) {
         action={
           editMode ? (
             <div className="flex gap-1">
-              <Button size="sm" variant="secondary" disabled={!canUndo} onClick={undo}>
+              <Button
+                size="sm"
+                variant="secondary"
+                title={t('edit.undo')}
+                aria-label={t('edit.undo')}
+                disabled={!canUndo}
+                onClick={undo}
+              >
                 ↩
               </Button>
-              <Button size="sm" variant="secondary" disabled={!canRedo} onClick={redo}>
+              <Button
+                size="sm"
+                variant="secondary"
+                title={t('edit.redo')}
+                aria-label={t('edit.redo')}
+                disabled={!canRedo}
+                onClick={redo}
+              >
                 ↪
               </Button>
             </div>

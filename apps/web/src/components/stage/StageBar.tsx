@@ -1,4 +1,5 @@
 import { useI18n } from '../../i18n/I18nProvider'
+import { SCENE_TOOL_KEYS } from '../../lib/sceneLabels'
 import { useStudio, type Backdrop } from '../../store/useStudio'
 import { Button } from '../primitives/Button'
 import { Segmented } from '../primitives/Segmented'
@@ -17,6 +18,8 @@ export function StageBar() {
   const zoom = useStudio(state => state.zoom)
   const setZoom = useStudio(state => state.setZoom)
   const zoomBy = useStudio(state => state.zoomBy)
+  const mode = useStudio(state => state.mode)
+  const tool = useStudio(state => state.sceneTool)
 
   return (
     <div className="hairline-t flex items-center justify-between gap-3 bg-[var(--stage)] px-gutter py-4">
@@ -30,6 +33,16 @@ export function StageBar() {
         ]}
         onChange={setBackdrop}
       />
+
+      {/* The tool is one-shot, so saying what the next click does is cheaper than letting the reader
+          discover the reset by placing two shapes. It lives here rather than on the sheet because a
+          hint long enough to read would overlap the paper and disappear into it; the bar is outside
+          both. Only at `xl`, where the stage is wide enough for three groups without crowding. */}
+      {mode === 'draw' && tool !== 'select' ? (
+        <span className="type-caption hidden min-w-0 truncate text-ink-faint xl:inline">
+          {t(SCENE_TOOL_KEYS[tool])} · {t('scene.placeHint')}
+        </span>
+      ) : null}
 
       <div className="flex items-center gap-1">
         <Button

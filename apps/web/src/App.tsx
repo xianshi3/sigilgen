@@ -274,7 +274,9 @@ export default function App() {
 
           <main className="relative flex min-w-0 flex-1 flex-col pt-16">
             {mode === 'draw' ? (
-              <SceneStage />
+              // Importing is offered from the empty sheet itself, but only when there is a concept to
+              // import — a button that does nothing is worse than no button.
+              <SceneStage onImport={activeConcept === undefined ? undefined : importCurrent} />
             ) : (
               <Stage
                 concept={activeConcept}

@@ -5,6 +5,7 @@ import { useStudio } from '../../store/useStudio'
 import { Button } from '../primitives/Button'
 import { ChoiceGrid } from '../primitives/ChoiceGrid'
 import { Section } from '../primitives/Section'
+import { Toggle } from '../primitives/Toggle'
 
 export interface ScenePanelProps {
   /** Replaces the scene with the generated concept currently on screen. */
@@ -31,12 +32,47 @@ export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
   const updateElement = useStudio(state => state.updateSceneElement)
   const removeElement = useStudio(state => state.removeSceneElement)
   const moveElement = useStudio(state => state.moveSceneElement)
+  const undo = useStudio(state => state.undo)
+  const redo = useStudio(state => state.redo)
+  const canUndo = useStudio(state => state.past.length > 0)
+  const canRedo = useStudio(state => state.future.length > 0)
+  const snap = useStudio(state => state.snap)
+  const setSnap = useStudio(state => state.setSnap)
 
   const elements = scene === null ? [] : [...scene.elements].toReversed()
 
   return (
     <>
-      <Section title={t('scene.tools')}>
+      <Section
+        title={t('scene.tools')}
+        // Undo belongs beside the tools that make the edits. The generated workspace already offers it
+        // this way; without a control here the draw workspace made the reader learn a chord to reach a
+        // capability, and a shortcut nobody can see is not an affordance.
+        action={
+          <div className="flex gap-1">
+            <Button
+              size="sm"
+              variant="secondary"
+              title={t('edit.undo')}
+              aria-label={t('edit.undo')}
+              disabled={!canUndo}
+              onClick={undo}
+            >
+              ↩
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              title={t('edit.redo')}
+              aria-label={t('edit.redo')}
+              disabled={!canRedo}
+              onClick={redo}
+            >
+              ↪
+            </Button>
+          </div>
+        }
+      >
         <ChoiceGrid
           aria-label={t('scene.tools')}
           value={tool}
@@ -51,6 +87,9 @@ export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
             {t('scene.new')}
           </Button>
         </div>
+        {/* Snapping is a preference rather than a mode, so it sits with the tools and survives a reload.
+            It applies to dragging on the canvas, which is exactly what the reader is about to do. */}
+        <Toggle checked={snap} onChange={setSnap} label={t('edit.snap')} />
       </Section>
 
       <Section
@@ -79,7 +118,7 @@ export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
                       beginEdit()
                       updateElement(element.id, { hidden: element.hidden !== true })
                     }}
-                    className="flex h-7 w-6 shrink-0 items-center justify-center rounded-chip
+                    className="flex h-8 w-7 shrink-0 items-center justify-center rounded-chip
                       text-caption text-ink-faint hover:text-ink"
                   >
                     {element.hidden === true ? '○' : '●'}
@@ -90,7 +129,7 @@ export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
                     onClick={() => {
                       selectElement(element.id)
                     }}
-                    className={`min-w-0 flex-1 truncate py-1 text-left text-caption
+                    className={`min-w-0 flex-1 truncate py-1.5 text-left text-caption
                       ${selected ? 'text-ink' : 'text-ink-soft hover:text-ink'}`}
                   >
                     {label}
@@ -103,7 +142,7 @@ export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
                     onClick={() => {
                       moveElement(element.id, 1)
                     }}
-                    className="flex h-7 w-5 shrink-0 items-center justify-center rounded-chip
+                    className="flex h-8 w-6 shrink-0 items-center justify-center rounded-chip
                       text-caption text-ink-faint hover:text-ink disabled:opacity-30"
                   >
                     ↑
@@ -116,7 +155,7 @@ export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
                     onClick={() => {
                       moveElement(element.id, -1)
                     }}
-                    className="flex h-7 w-5 shrink-0 items-center justify-center rounded-chip
+                    className="flex h-8 w-6 shrink-0 items-center justify-center rounded-chip
                       text-caption text-ink-faint hover:text-ink disabled:opacity-30"
                   >
                     ↓
@@ -128,7 +167,7 @@ export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
                     onClick={() => {
                       removeElement(element.id)
                     }}
-                    className="flex h-7 w-5 shrink-0 items-center justify-center rounded-chip
+                    className="flex h-8 w-6 shrink-0 items-center justify-center rounded-chip
                       text-caption text-ink-faint hover:text-ink"
                   >
                     ×

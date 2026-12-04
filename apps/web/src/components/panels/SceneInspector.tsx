@@ -206,6 +206,10 @@ function GeometryFields({
  * The coordinate fields show the element where the reader sees it, not its base geometry plus a separate
  * offset. A drag stores a translation so a path does not have to be rewritten; the field subtracts that
  * offset when the reader types an absolute value, so both routes move the same shape to the same place.
+ *
+ * Selection comes before Canvas. A shape is placed and then immediately adjusted, while the canvas size,
+ * palette and background are decisions made once; putting them first pushed every element control below
+ * the fold on a 300px panel. Export stays last because it is the end of the session, not the middle.
  */
 export function SceneInspector() {
   const { t } = useI18n()
@@ -248,52 +252,6 @@ export function SceneInspector() {
 
   return (
     <>
-      <Section title={t('scene.canvas')}>
-        <TextField
-          id="scene-title"
-          label={t('scene.title')}
-          value={scene.title ?? ''}
-          onFocus={beginEdit}
-          onChange={event => {
-            setTitle(event.currentTarget.value)
-          }}
-        />
-        <SelectField
-          label={t('scene.size')}
-          value={String(scene.size)}
-          options={[...new Set([256, 512, 1024, 2048, scene.size])]
-            .toSorted((a, b) => a - b)
-            .map(size => ({ value: String(size), label: `${size} × ${size}` }))}
-          onChange={value => {
-            setSize(Number(value))
-          }}
-        />
-        <div className="flex flex-col gap-1.5">
-          <span className="type-caption text-ink-soft">{t('scene.palette')}</span>
-          <SwatchGrid selected={scene.palette ?? ''} onSelect={setPalette} allowAuto={false} />
-        </div>
-        <SelectField
-          label={t('scene.defaultFont')}
-          value={scene.font ?? 'inter-bold'}
-          options={ALL_FONTS.map(font => ({
-            value: font.id,
-            label: `${font.family} · ${font.weight}`,
-          }))}
-          onChange={setFont}
-        />
-        <ScenePaintField
-          label={t('scene.background')}
-          value={scene.background ?? 'none'}
-          fallback="none"
-          scene={scene}
-          allowNone
-          onBegin={beginEdit}
-          onChange={value => {
-            setBackground(value === 'none' ? null : value)
-          }}
-        />
-      </Section>
-
       <Section
         title={t('scene.selection')}
         action={
@@ -303,6 +261,7 @@ export function SceneInspector() {
                 size="sm"
                 variant="secondary"
                 title={t('scene.duplicate')}
+                aria-label={t('scene.duplicate')}
                 onClick={() => {
                   duplicate(selected.id)
                 }}
@@ -313,6 +272,7 @@ export function SceneInspector() {
                 size="sm"
                 variant="secondary"
                 title={t('scene.delete')}
+                aria-label={t('scene.delete')}
                 onClick={() => {
                   removeElement(selected.id)
                 }}
@@ -429,6 +389,52 @@ export function SceneInspector() {
             </div>
           </>
         )}
+      </Section>
+
+      <Section title={t('scene.canvas')}>
+        <TextField
+          id="scene-title"
+          label={t('scene.title')}
+          value={scene.title ?? ''}
+          onFocus={beginEdit}
+          onChange={event => {
+            setTitle(event.currentTarget.value)
+          }}
+        />
+        <SelectField
+          label={t('scene.size')}
+          value={String(scene.size)}
+          options={[...new Set([256, 512, 1024, 2048, scene.size])]
+            .toSorted((a, b) => a - b)
+            .map(size => ({ value: String(size), label: `${size} × ${size}` }))}
+          onChange={value => {
+            setSize(Number(value))
+          }}
+        />
+        <div className="flex flex-col gap-1.5">
+          <span className="type-caption text-ink-soft">{t('scene.palette')}</span>
+          <SwatchGrid selected={scene.palette ?? ''} onSelect={setPalette} allowAuto={false} />
+        </div>
+        <SelectField
+          label={t('scene.defaultFont')}
+          value={scene.font ?? 'inter-bold'}
+          options={ALL_FONTS.map(font => ({
+            value: font.id,
+            label: `${font.family} · ${font.weight}`,
+          }))}
+          onChange={setFont}
+        />
+        <ScenePaintField
+          label={t('scene.background')}
+          value={scene.background ?? 'none'}
+          fallback="none"
+          scene={scene}
+          allowNone
+          onBegin={beginEdit}
+          onChange={value => {
+            setBackground(value === 'none' ? null : value)
+          }}
+        />
       </Section>
 
       <Section title={t('scene.export')}>

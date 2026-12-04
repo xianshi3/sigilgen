@@ -7,6 +7,7 @@ import {
   sceneElementTransform,
   type LogoScene,
 } from '@sigilgen/scene'
+import type { SceneTool } from '../../lib/sceneEdit'
 
 /** Renders one compiled SVG node. */
 function renderNode(node: SVGElement, key: string): ReactNode {
@@ -27,6 +28,8 @@ export interface SceneSvgProps {
   selection: string | null
   /** Active alignment guides in user units. */
   guides: { x: number | null; y: number | null }
+  /** The armed tool. Only the pointer makes an element draggable, so only it shows a move cursor. */
+  tool: SceneTool
 }
 
 /**
@@ -40,7 +43,7 @@ export interface SceneSvgProps {
  * @param props - The scene, selection and guides.
  * @returns The drawing's child nodes.
  */
-export function SceneSvg({ scene, selection, guides }: SceneSvgProps) {
+export function SceneSvg({ scene, selection, guides, tool }: SceneSvgProps) {
   const background =
     scene.background === null ? 'none' : resolveSceneColour(scene.background, scene)
   const selected =
@@ -63,7 +66,11 @@ export function SceneSvg({ scene, selection, guides }: SceneSvgProps) {
         const rendered =
           transform === null ? node : { tag: 'g', attrs: { transform }, children: [node] }
         return (
-          <g key={element.id} data-scene-id={element.id}>
+          <g
+            key={element.id}
+            data-scene-id={element.id}
+            className={tool === 'select' ? 'cursor-move' : undefined}
+          >
             {renderNode(rendered, element.id)}
           </g>
         )

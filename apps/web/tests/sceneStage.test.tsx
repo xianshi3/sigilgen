@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { normaliseScene } from '@sigilgen/scene'
 import { I18nProvider } from '../src/i18n/I18nProvider'
 import { SceneStage } from '../src/components/stage/SceneStage'
@@ -146,5 +146,53 @@ describe('SceneStage', () => {
     expect(state.sceneSelection).toBe(state.scene?.elements[0]?.id)
     expect(state.sceneTool).toBe('select')
     expect(container.querySelector('[data-scene-id]')).not.toBeNull()
+  })
+
+  it('offers the generated logo from the empty sheet', () => {
+    // The empty sheet is the focal point, so the one action worth taking from it belongs there rather
+    // than only in the panel beside it. Without this, a reader who has just switched to Draw sees a
+    // sentence telling them to go and find a button somewhere else.
+    act(() => {
+      useStudio.setState({
+        scene: normaliseScene({ version: 1, size: 512, palette: 'ink-monolith', elements: [] }),
+        sceneSelection: null,
+      })
+    })
+    const onImport = vi.fn()
+    render(
+      <I18nProvider initialLocale="en">
+        <SceneStage onImport={onImport} />
+      </I18nProvider>
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Import current logo' }))
+    expect(onImport).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows a crosshair, a move cursor and the placement hint that match the armed tool', () => {
+    // The canvas used to look identical whatever the tool, and an armed tool is one-shot: saying what
+    // the next click does is how the reader learns the reset without placing two shapes to find out.
+    const { container } = render(
+      <I18nProvider initialLocale="en">
+        <SceneStage />
+      </I18nProvider>
+    )
+    const svg = (): Element | null => container.querySelector('svg')
+    expect(svg()?.getAttribute('class')).toContain('cursor-default')
+    expect(svg()?.getAttribute('class')).toContain('touch-none')
+    expect(
+      container.querySelector('[data-scene-id]')?.getAttribute('class'),
+      'the pointer should advertise that an element can be dragged'
+    ).toContain('cursor-move')
+    expect(screen.getByText('Select').className.split(/\s+/)).toContain('text-ink-faint')
+
+    act(() => {
+      useStudio.setState({ sceneTool: 'star' })
+    })
+
+    expect(svg()?.getAttribute('class')).toContain('cursor-crosshair')
+    expect(container.querySelector('[data-scene-id]')?.getAttribute('class')).toBeNull()
+    // The armed tool is called out in ink rather than faint grey, so the stage itself says which mode
+    // the next click is in.
+    expect(screen.getByText('Star').className.split(/\s+/)).toContain('text-ink')
   })
 })
