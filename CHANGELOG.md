@@ -17,9 +17,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - **A monochrome brand mark on a transparent tile.** The studio's favicon — and therefore the desktop
-  client's icon — is now a flat black hexagon with a white four-point spark, drawn through the MCP
-  server's `render_scene` tool. No type and no background: the previous black square is gone, and a
-  white hairline edge keeps the silhouette visible on a dark wallpaper.
+  client's icon — is now three chamfered sheets stepped up and to the left, drawn through the MCP
+  server's `render_scene` tool. The front sheet carries the two long 45° facets, and a white seam
+  separates every layer. No type and no background: the previous black square is gone, and a widened
+  outer edge keeps the silhouette readable on a dark wallpaper while staying invisible on a pale page.
 
 ### Fixed
 
