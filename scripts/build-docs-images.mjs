@@ -67,6 +67,9 @@ const iconSource = readFileSync(
 const iconPaths = [...iconSource.matchAll(/<path d="([^"]+)" fill="(#[0-9a-fA-F]{6})"\/>/g)].map(
   ([, d, fill]) => ({ d, white: fill === '#ffffff' })
 )
+if (iconPaths.length !== 9) {
+  throw new Error(`expected 9 paths in the app mark, found ${iconPaths.length}`)
+}
 
 /**
  * Places the app mark by its measured ink, not by its 1024-unit box.
@@ -239,6 +242,9 @@ function hero(tone) {
   const plateHeight = height - inset * 2
 
   const font = FONTS.find(entry => entry.id === 'space-grotesk-bold')
+  if (font === undefined) {
+    throw new Error('the brain has no space-grotesk-bold typeface to set the banner in')
+  }
   const wordmark = 'SIGILGEN'
   const capHeight = 78
   const scale = capHeight / font.metrics.capHeight
