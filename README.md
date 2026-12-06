@@ -1,21 +1,78 @@
-# Sigilgen
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.svg">
+    <img src="docs/images/hero-light.svg" alt="Sigilgen — deterministic flat-geometric SVG logos" width="100%">
+  </picture>
+</h1>
 
-[![CI](https://github.com/xianshi3/sigilgen/actions/workflows/ci.yml/badge.svg)](https://github.com/xianshi3/sigilgen/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-0b7285.svg)](LICENSE)
-[![Node](https://img.shields.io/badge/node-%3E%3D22-5fa04e.svg)](https://nodejs.org)
-[![Dependencies](https://img.shields.io/badge/runtime%20deps-0-success.svg)](package.json)
-[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6.svg)](tsconfig.json)
+<p align="center">
+  <strong>Brand marks as code.</strong><br>
+  A curated JSON brain and a deterministic renderer. Give it a name and a few keywords and get flat
+  geometric SVG logos — the same bytes every time — plus notes explaining every choice. No image
+  model, no API key, no network, no runtime dependencies.
+</p>
 
-Deterministic, flat geometric SVG logos from a brand name and a few keywords.
+<p align="center">
+  <a href="https://github.com/xianshi3/sigilgen/actions/workflows/ci.yml"><img src="https://github.com/xianshi3/sigilgen/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1d1a16?style=flat-square" alt="MIT licence"></a>
+  <a href="https://nodejs.org"><img src="https://img.shields.io/badge/node-22.12%2B-1d1a16?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node 22.12 or newer"></a>
+  <a href="package.json"><img src="https://img.shields.io/badge/runtime_deps-0-1d1a16?style=flat-square" alt="Zero runtime dependencies"></a>
+  <a href="tsconfig.json"><img src="https://img.shields.io/badge/typescript-strict-1d1a16?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript strict"></a>
+</p>
 
-Sigilgen is not an image model. It is a curated knowledge base plus a deterministic renderer: give it
-`Acme` and `tech, minimal` and you get the same flat geometric SVG every time, on every platform, plus a
-short note explaining each choice. No network, no API key, no runtime dependencies.
+<p align="center">
+  <a href="#quick-start"><b>Quick start</b></a> ·
+  <a href="#studio">Studio</a> ·
+  <a href="#desktop-app">Desktop</a> ·
+  <a href="#cli">CLI</a> ·
+  <a href="#mcp-server">MCP</a> ·
+  <a href="#api">API</a> ·
+  <a href="docs/README.md">Docs</a>
+</p>
+
+## Why Sigilgen
+
+Most logo generators are a diffusion model behind an API: you get one image, you cannot ask for it
+again, and you cannot ask why. Sigilgen takes the opposite position. Every decision — the mood, the
+engine, the palette, the typeface, the container — comes from a curated table the project ships, and
+every one of them is reported back to you in words.
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><strong>Reproducible</strong><br>The same input gives the same bytes on any machine, any Node version, any working directory. CI asserts it against a recorded hash across Linux, macOS, Windows and two Node versions.</td>
+    <td width="33%" valign="top"><strong>Explainable</strong><br>A mark you dislike can be <em>diagnosed</em> rather than rerolled: the notes name the pool it drew from and the reason it chose.</td>
+    <td width="33%" valign="top"><strong>Editable</strong><br>Type ships as path data compiled at build time, not as a font file read at runtime, so a palette, a typeface or a letterform is a change to data.</td>
+  </tr>
+</table>
+
+### At a glance
+
+- **Nine engines.** `monogram`, `wordmark`, `lettermark`, `apparatus`, `abstract`, `emblem`,
+  `pictogram`, `halftone` and `scanline` — each a different structural reading of the same input, not a
+  recolouring. `apparatus` is the technical one: initials reversed out of a chamfered core, with arcs,
+  ticks and brackets drawn as hairlines, in four styles. `pictogram` is the mark on its own, ringed or
+  reversed out of a disc; `halftone` sets the initial as a screen of dots sized by the ink's depth;
+  `scanline` cuts it into horizontal bars.
+- **Fifteen abstract modes.** The abstract engine draws seed-driven geometry with no type at all,
+  grouped as orbital (`orbit`, `scatter`), interference (`venn`, `lattice`), radiating (`arcs`,
+  `portal`, `burst`), continuous (`waves`, `helix`), faceted (`aperture`, `prism`, `stacked`) and
+  instrument (`gridframe`, `meridian`, `chevrons`). Every one is centred on measured ink and kept on
+  the canvas at any output size.
+- **Name-aware.** The brand name is evidence too. Its words carry 0.65 of a keyword's weight in mood
+  matching, and a name that says `coffee`, `rocket`, `forge` or `leaf` selects that pictogram directly
+  and lifts the engines that can show it. A coined name gets no invented meaning; it falls back to the
+  wordmark, lettermark or monogram that spells it.
+- **Flat SVG only.** No gradients, filters, masks, clips, patterns, images, text or scripts. A `viewBox`
+  is always present, so output scales cleanly.
+- **One to six concepts per call.** Variations differ in engine, palette, typeface and composition.
+- **Unicode-safe.** Type, geometry and colour names are all Unicode-aware.
+
+## Six concepts from one call
 
 ![Six concepts from one call](docs/images/concepts.svg)
 
 <sub>Unedited output of
-`generateLogos({ name: 'Northwind Coffee', keywords: 'coffee, artisan', variations: 6 })`, drawn by
+`generateLogos({ name: 'Lumen', keywords: 'light, studio', variations: 6 })`, drawn by
 `scripts/build-docs-images.mjs`.</sub>
 
 ```ts
@@ -30,69 +87,13 @@ logo.font.family // 'Orbit Grotesk'
 logo.conceptNotes // why this palette, this typeface, this engine
 ```
 
-### Why this exists
+## Nine engines
 
-Most logo generators are a diffusion model behind an API: you get one image, you cannot ask for it
-again, and you cannot ask why. Sigilgen takes the opposite position. Every decision — the mood, the
-engine, the palette, the typeface, the container — comes from a curated table the project ships, and
-every one of them is reported back to you in words. That buys three things an image model cannot offer:
+![Nine engines, one name](docs/images/engines.svg)
 
-- **Reproducibility.** The same input gives the same bytes on any machine, any Node version, any
-  working directory. CI asserts it against a recorded hash across Linux, macOS, Windows and two Node
-  versions.
-- **Explainability.** A mark you dislike can be _diagnosed_ rather than rerolled: the notes name the
-  pool it drew from and the reason it chose.
-- **Editability.** The type ships as path data compiled at build time, not as a font file read at
-  runtime, so a palette, a typeface or a letterform is a change to data.
+<sub>One name through each engine. Unedited output, drawn by `scripts/build-docs-images.mjs`.</sub>
 
-## Contents
-
-- [Features](#features)
-- [Installation](#installation)
-- [Studio](#studio-browser-app)
-- [Desktop app](#desktop-app)
-- [CLI](#cli)
-- [MCP server](#mcp-server)
-- [API](#api)
-- [How a logo is decided](#how-a-logo-is-decided)
-- [Guarantees](#guarantees)
-- [The curated brain](#the-curated-brain)
-- [Documentation](#documentation)
-- [Contributing](#contributing)
-- [Security](#security)
-- [License](#license)
-
-## Features
-
-- **Deterministic.** The same input always produces byte-identical output. Not "visually similar" —
-  the same bytes.
-- **Zero AI dependency.** Every decision comes from a curated JSON knowledge base: 33 palettes, 13
-  typeface families with 338 pre-generated glyph outlines, 70 pictograms from Material Design Icons, and
-  34 mood rules.
-- **Zero runtime dependencies.** SVG output needs nothing installed. PNG output is optional.
-- **Explainable.** Every concept carries notes naming the mood that matched, the pool it drew from, and
-  the structural reason for the engine it chose.
-- **Name-aware.** The brand name is evidence too. Its words carry 0.65 of a keyword's weight in mood
-  matching, and a name that says `coffee`, `rocket`, `forge` or `leaf` selects that pictogram directly
-  and lifts the engines that can show it. A coined name gets no invented meaning; it falls back to the
-  wordmark, lettermark or monogram that spells it.
-- **Nine engines.** `monogram`, `wordmark`, `lettermark`, `apparatus`, `abstract`, `emblem`,
-  `pictogram`, `halftone` and `scanline` — each a different structural reading of the same input, not a
-  recolouring. `apparatus` is the technical one: initials reversed out of a chamfered core, with the
-  arcs, ticks and brackets around it drawn as hairlines, in four styles. `pictogram` is the mark on its
-  own, ringed or reversed out of a disc; `halftone` sets the initial as a screen of dots sized by the
-  ink's depth; `scanline` cuts it into horizontal bars.
-- **Fifteen abstract modes.** The abstract engine draws seed-driven geometry with no type at all, grouped
-  as orbital (`orbit`, `scatter`), interference (`venn`, `lattice`), radiating (`arcs`, `portal`,
-  `burst`), continuous (`waves`, `helix`), faceted (`aperture`, `prism`, `stacked`) and instrument
-  (`gridframe`, `meridian`, `chevrons`). Every one is centred on measured ink and kept on the canvas at
-  any output size.
-- **Flat SVG only.** No gradients, filters, masks, clips, patterns, images, text or scripts. A `viewBox`
-  is always present, so output scales cleanly.
-- **One to six concepts per call.** Variations differ in engine, palette, typeface and composition.
-- **Unicode-safe.** Type, geometry and colour names are all Unicode-aware.
-
-## Installation
+## Quick start
 
 Not yet on npm. Install straight from the repository — the `prepare` script builds it for you:
 
@@ -121,7 +122,7 @@ Once installed, the CLI is on your path:
 npx sigilgen --name "Acme" --keywords "tech, minimal"
 ```
 
-## Studio (browser app)
+## Studio
 
 `apps/web` is a bilingual browser interface for the same generator: type a name, pick a concept, hold
 the decisions you like still while the rest vary, and copy or download the SVG. It also has a **Draw**
@@ -175,13 +176,6 @@ On Windows the native caption buttons sit on the custom strip, which keeps Snap 
 double-click-to-maximize working; macOS keeps its traffic lights; Linux uses its ordinary window frame.
 Packaging is `pnpm --dir apps/desktop run dist`, and builds are unsigned until a release pipeline
 supplies certificates. See [apps/desktop/README.md](apps/desktop/README.md).
-
-## Nine engines
-
-![Nine engines, one name](docs/images/engines.svg)
-
-<sub>One name through each engine. Unedited output, drawn by
-`scripts/build-docs-images.mjs`.</sub>
 
 ## CLI
 
@@ -555,6 +549,11 @@ needs `pnpm --dir apps/desktop run check`.
 
 Please do not report vulnerabilities through public issues. See [SECURITY.md](SECURITY.md) for the
 private reporting channel, supported versions, response expectations and scope.
+
+## If Sigilgen is useful
+
+Star the repository, or send it to one person who is naming something. There is no marketing budget
+behind this project; that is how it gets found.
 
 ## License
 
