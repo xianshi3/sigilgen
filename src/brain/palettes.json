@@ -331,6 +331,25 @@
       "highlight": "#f9a8d4",
       "background": "#fff1f2",
       "tags": ["floral", "wedding", "beauty", "boutique", "romantic", "pink", "elegant", "bloom"]
+    },
+    {
+      "id": "vision-blue",
+      "primary": "#0A84FF",
+      "secondary": "#1C1C1E",
+      "accent": "#F5F5F7",
+      "highlight": "#0057C2",
+      "background": null,
+      "tags": [
+        "vision",
+        "machine-vision",
+        "camera",
+        "3d",
+        "industrial",
+        "precision",
+        "blue",
+        "tech",
+        "apple"
+      ]
     }
   ]
 }

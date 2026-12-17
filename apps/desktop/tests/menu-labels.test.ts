@@ -9,7 +9,7 @@ import { menuLabels, PROJECT_URL } from '../src/main/menu-labels'
 describe('menuLabels', () => {
   it('uses Chinese for Chinese locales, including regional tags', () => {
     expect(menuLabels('zh-CN').file).toBe('文件')
-    expect(menuLabels('zh-TW').saveSvg).toBe('保存 SVG…')
+    expect(menuLabels('zh-TW').save).toBe('保存…')
   })
 
   it('uses English for everything else', () => {

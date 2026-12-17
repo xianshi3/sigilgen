@@ -1,24 +1,27 @@
 import { useEffect } from 'react'
 import type { LogoResult } from '@sigilgen/types'
-import { renderScene } from '@sigilgen/scene'
+import { useI18n } from '../i18n/I18nProvider'
 import { desktopBridge } from '../lib/desktop'
-import { downloadSvg, fileStem, saveSvg } from '../lib/export'
-import { applyEdits } from '../lib/svgParts'
+import { saveCurrentDocument } from '../lib/documentActions'
 import { isTypingTarget } from '../lib/typing'
 import { useStudio } from '../store/useStudio'
 
 /**
  * Connects the native menu to the studio.
  *
- * The menu's Save item has to export the concept that is on screen, edits included, and its Undo/Redo
- * items have to respect the same rule the keyboard shortcut does: inside a field they mean "undo my
- * typing", everywhere else they mean "undo my edit". Keeping that decision here rather than in the main
- * process means the menu and the shortcut cannot disagree.
+ * The menu's Save item writes whatever the workspace holds — the drawing document in the draw
+ * workspace, the concept on screen with its edits otherwise — and it shares that decision with the save
+ * chord, so a reader who learns one has learned the other. Its Undo/Redo items respect the same rule the
+ * keyboard shortcut does: inside a field they mean "undo my typing", everywhere else they mean "undo my
+ * edit". Keeping that decision here rather than in the main process means the menu and the shortcut
+ * cannot disagree.
  *
  * @param concept - The concept currently on screen, if any.
  * @param name - The brand name, used for the suggested file name.
  */
 export function useDesktopCommands(concept: LogoResult | undefined, name: string): void {
+  const { t } = useI18n()
+
   useEffect(() => {
     const bridge = desktopBridge()
     if (bridge === null) {
@@ -27,21 +30,7 @@ export function useDesktopCommands(concept: LogoResult | undefined, name: string
     return bridge.onMenuAction(action => {
       const state = useStudio.getState()
       if (action === 'save') {
-        if (state.mode === 'draw') {
-          if (state.scene === null) {
-            return
-          }
-          void saveSvg(
-            `${fileStem(state.scene.title?.trim() || name || 'scene')}.svg`,
-            renderScene(state.scene)
-          )
-          return
-        }
-        if (concept === undefined) {
-          return
-        }
-        const edits = state.edits[concept.seed] ?? []
-        void downloadSvg(concept, fileStem(name), applyEdits(concept.svg, edits))
+        void saveCurrentDocument(concept, name, t('file.untitled'))
         return
       }
 
@@ -58,5 +47,5 @@ export function useDesktopCommands(concept: LogoResult | undefined, name: string
         state.redo()
       }
     })
-  }, [concept, name])
+  }, [concept, name, t])
 }

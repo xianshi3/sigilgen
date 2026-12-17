@@ -170,9 +170,10 @@ describe('fonts', () => {
         const advance = font.metrics.advance[letter] ?? 0
         const left = (bounds as { minX: number }).minX
         const right = advance - (bounds as { maxX: number }).maxX
-        // One unit of slack: a few designs let a terminal overhang its advance on purpose.
-        expect(left, `${font.id}/${letter} left overhang`).toBeGreaterThanOrEqual(-1)
-        expect(right, `${font.id}/${letter} right overhang`).toBeGreaterThanOrEqual(-1)
+        // Tiny optical overhangs are part of real designs: Archivo Expanded Black lets `X` reach six
+        // units past its advance, and the extractor's own guard allows up to 1% of the em.
+        expect(left, `${font.id}/${letter} left overhang`).toBeGreaterThanOrEqual(-10)
+        expect(right, `${font.id}/${letter} right overhang`).toBeGreaterThanOrEqual(-10)
       }
     }
   })

@@ -1,9 +1,19 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as exportModule from '../src/lib/export'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { normaliseScene, type LogoScene } from '@sigilgen/scene'
 import { I18nProvider } from '../src/i18n/I18nProvider'
+import { downloadJson } from '../src/lib/export'
+import { loadRecentFiles } from '../src/lib/recentFiles'
 import { ScenePanel } from '../src/components/panels/ScenePanel'
 import { useStudio } from '../src/store/useStudio'
+
+// Saving writes through the download helper; the test asserts the file name and the document it was
+// handed, not the browser's download machinery.
+vi.mock('../src/lib/export', async importOriginal => {
+  const actual = await importOriginal<typeof exportModule>()
+  return { ...actual, downloadJson: vi.fn() }
+})
 
 /**
  * The draw workspace's left panel.
@@ -17,6 +27,7 @@ import { useStudio } from '../src/store/useStudio'
 function scene(): LogoScene {
   return normaliseScene({
     version: 1,
+    title: 'Acme',
     size: 512,
     palette: 'ink-monolith',
     elements: [
@@ -37,8 +48,10 @@ function scene(): LogoScene {
 
 beforeEach(() => {
   localStorage.clear()
+  vi.clearAllMocks()
   act(() => {
     useStudio.setState({
+      name: 'Acme',
       mode: 'draw',
       scene: scene(),
       sceneSelection: null,
@@ -46,6 +59,7 @@ beforeEach(() => {
       snap: true,
       past: [],
       future: [],
+      recentFiles: [],
     })
   })
 })
@@ -101,5 +115,81 @@ describe('ScenePanel', () => {
     const hideButtons = screen.getAllByRole('button', { name: 'Hide' })
     expect(hideButtons).toHaveLength(2)
     expect(hideButtons.every(button => button.className.includes('h-8'))).toBe(true)
+  })
+
+  it('saves the document as a scene file and remembers it', async () => {
+    renderPanel()
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    })
+    expect(vi.mocked(downloadJson)).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(downloadJson)).toHaveBeenCalledWith(
+      'acme.scene.json',
+      expect.objectContaining({ size: 512 })
+    )
+    // The button confirms the save for a moment rather than leaving the reader guessing.
+    await screen.findByRole('button', { name: 'Saved' })
+    expect(loadRecentFiles().map(file => file.title)).toEqual(['Acme'])
+    expect(useStudio.getState().recentFiles.map(file => file.title)).toEqual(['Acme'])
+  })
+
+  it('opens a scene file the reader picks', async () => {
+    const { container } = renderPanel()
+    const input = container.querySelector('input[type="file"]')
+    if (input === null) {
+      throw new Error('the panel needs a file input')
+    }
+    const loaded = normaliseScene({
+      version: 1,
+      title: 'Loaded',
+      size: 512,
+      palette: null,
+      elements: [],
+    })
+    const file = new File([JSON.stringify(loaded)], 'loaded.scene.json', {
+      type: 'application/json',
+    })
+    await act(async () => {
+      fireEvent.change(input, { target: { files: [file] } })
+    })
+    expect(useStudio.getState().scene?.title).toBe('Loaded')
+    expect(useStudio.getState().mode).toBe('draw')
+    expect(useStudio.getState().recentFiles.map(entry => entry.title)).toEqual(['Loaded'])
+  })
+
+  it('says why a file could not be opened and keeps the drawing', async () => {
+    const { container } = renderPanel()
+    const input = container.querySelector('input[type="file"]')
+    if (input === null) {
+      throw new Error('the panel needs a file input')
+    }
+    const file = new File(['{ not json'], 'broken.json', { type: 'application/json' })
+    await act(async () => {
+      fireEvent.change(input, { target: { files: [file] } })
+    })
+    expect(screen.getByRole('alert').textContent).toBe('That file is not valid JSON.')
+    expect(useStudio.getState().scene?.elements).toHaveLength(2)
+  })
+
+  it('reopens a recent document and can forget one', async () => {
+    const other = normaliseScene({
+      version: 1,
+      title: 'Poster',
+      size: 512,
+      palette: null,
+      elements: [],
+    })
+    act(() => {
+      useStudio.getState().rememberRecent(other, 'Poster')
+    })
+    renderPanel()
+    fireEvent.click(screen.getByRole('button', { name: /Recent files/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Poster/ }))
+    expect(useStudio.getState().scene?.title).toBe('Poster')
+    expect(useStudio.getState().scene?.elements).toHaveLength(0)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove from recent files' }))
+    expect(useStudio.getState().recentFiles).toEqual([])
+    expect(loadRecentFiles()).toEqual([])
   })
 })

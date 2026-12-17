@@ -93,7 +93,8 @@ export function blankScene(paletteId: string): LogoScene {
   const palette = ALL_PALETTES.find(entry => entry.id === paletteId)?.id ?? null
   return normaliseScene({
     version: 1,
-    title: 'Untitled',
+    // No title rather than a hardcoded English one: an unnamed document is named by whatever the
+    // reader calls it, and the interface supplies its own word for "untitled" until they do.
     size: 512,
     palette,
     font: 'inter-bold',

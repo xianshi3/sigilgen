@@ -2,7 +2,7 @@ import { app, clipboard, dialog, ipcMain, type BrowserWindow, type WebContents }
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { SaveResult, TitlebarTheme } from '../../../web/src/lib/desktop'
-import { safeSvgName } from './validation'
+import { isSceneDocument, safeDocumentName, safeSvgName } from './validation'
 
 /**
  * The main-process half of the desktop bridge.
@@ -65,6 +65,49 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
         title: 'Save SVG',
         defaultPath: join(app.getPath('documents'), name),
         filters: [{ name: 'SVG image', extensions: ['svg'] }],
+        properties: ['createDirectory', 'showOverwriteConfirmation'],
+      })
+      if (result.canceled || result.filePath === undefined) {
+        return { saved: false }
+      }
+      try {
+        await writeFile(result.filePath, contents, 'utf8')
+        return { saved: true, filePath: result.filePath }
+      } catch (error) {
+        return {
+          saved: false,
+          error: error instanceof Error ? error.message : String(error),
+        }
+      }
+    }
+  )
+
+  /**
+   * Writes a drawing document.
+   *
+   * A scene is the studio's own format rather than an image, so the check is on the JSON shape: a file
+   * that the studio or the MCP server would refuse to open must not be written under a name that
+   * claims it is one.
+   */
+  ipcMain.handle(
+    'desktop:save-document',
+    async (event, suggested: unknown, contents: unknown): Promise<SaveResult> => {
+      const window = getWindow()
+      if (!isTrusted(event.sender, window)) {
+        return { saved: false, error: 'Untrusted sender.' }
+      }
+      const name = safeDocumentName(suggested)
+      if (name === null) {
+        return { saved: false, error: 'Invalid file name.' }
+      }
+      if (!isSceneDocument(contents)) {
+        return { saved: false, error: 'Invalid document contents.' }
+      }
+
+      const result = await dialog.showSaveDialog(window, {
+        title: 'Save scene',
+        defaultPath: join(app.getPath('documents'), name),
+        filters: [{ name: 'Sigilgen scene', extensions: ['json'] }],
         properties: ['createDirectory', 'showOverwriteConfirmation'],
       })
       if (result.canceled || result.filePath === undefined) {

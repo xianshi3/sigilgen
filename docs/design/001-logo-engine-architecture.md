@@ -93,6 +93,8 @@ interface LogoConfig {
     | 'abstract'
     | 'emblem'
     | 'pictogram'
+    | 'badge'
+    | 'plate'
     | 'halftone'
     | 'scanline'
   palette?: string // palette id, or a colour list
@@ -153,20 +155,22 @@ keyword's weight: a reader who typed `tech` on a coffee brand meant the style, w
 
 ### 4.3 EngineRouter
 
-| Engine       | Selected when                                        | Output                                            |
-| ------------ | ---------------------------------------------------- | ------------------------------------------------- |
-| `monogram`   | Name has ≤ 3 letters, or the mood weights it heavily | Initials inside a geometric container             |
-| `wordmark`   | Name has 4–12 letters                                | Pictogram plus brand name, horizontal or stacked  |
-| `lettermark` | Minimal or abbreviation brands                       | Letters only, no pictogram                        |
-| `apparatus`  | Technical, instrument or signage briefs              | Initials in a chamfered core, framed by hairlines |
-| `abstract`   | Abstract or generative concepts                      | Seed-driven pure geometry                         |
-| `emblem`     | Badge, manufacturing or hospitality concepts         | Pictogram and name inside one frame               |
-| `pictogram`  | Product, app or icon-led briefs                      | The pictogram alone, ringed or reversed out       |
-| `halftone`   | Print, craft or editorial briefs                     | The initial set as a dot screen                   |
-| `scanline`   | Developer, cyber or signal briefs                    | The initial cut into horizontal bars              |
+| Engine       | Selected when                                        | Output                                                                  |
+| ------------ | ---------------------------------------------------- | ----------------------------------------------------------------------- |
+| `monogram`   | Name has ≤ 3 letters, or the mood weights it heavily | Initials inside a geometric container                                   |
+| `wordmark`   | Name has 4–12 letters                                | Pictogram plus brand name, horizontal or stacked                        |
+| `lettermark` | Minimal or abbreviation brands                       | Letters only, no pictogram                                              |
+| `apparatus`  | Technical, instrument or signage briefs              | Initials in a chamfered core, framed by hairlines                       |
+| `abstract`   | Abstract or generative concepts                      | Seed-driven pure geometry                                               |
+| `emblem`     | Badge, manufacturing or hospitality concepts         | Pictogram and name inside one frame                                     |
+| `pictogram`  | Product, app or icon-led briefs                      | The pictogram alone, ringed or reversed out                             |
+| `badge`      | Industrial, vision or institutional briefs           | A circular instrument badge with a graduated bezel and a centred symbol |
+| `plate`      | Modern product, app or vision briefs                 | A flat tile with concentric depth and pictogram                         |
+| `halftone`   | Print, craft or editorial briefs                     | The initial set as a dot screen                                         |
+| `scanline`   | Developer, cyber or signal briefs                    | The initial cut into horizontal bars                                    |
 
-When the name itself names an object, the router lifts `wordmark`, `emblem` and `pictogram` and trims
-`abstract`: an abstract mark cannot carry a name. A coined name has no cue and keeps the normal weights,
+When the name itself names an object, the router lifts `wordmark`, `emblem`, `pictogram`, `badge` and
+`plate` and trims `abstract`: an abstract mark cannot carry a name. A coined name has no cue and keeps the normal weights,
 so `Zephyr` is free to become a wordmark or an abstract composition.
 
 ### 4.4 Resolvers
@@ -194,6 +198,7 @@ ones it has candidates for:
 | Dimension   | Read by    | Candidates                                        |
 | ----------- | ---------- | ------------------------------------------------- |
 | `container` | monogram   | `circle`, `squircle`, `hexagon`, `shield`, `seal` |
+| `container` | plate      | `squircle`, `circle`, `hexagon`                   |
 | `layout`    | monogram   | `side-by-side`, `stacked`, `overlap`              |
 | `layout`    | wordmark   | `horizontal`, `vertical`                          |
 | `treatment` | wordmark   | `plain`, `badge`, `rule`                          |
@@ -202,6 +207,8 @@ ones it has candidates for:
 | `frame`     | emblem     | `shield`, `hexagon`, `circle`, `banner`           |
 | `mode`      | abstract   | 15 modes, `orbit` … `stacked`                     |
 | `mode`      | pictogram  | `plain`, `ring`, `disc`                           |
+| `mode`      | badge      | `scale`, `segmented`, `reticle`                   |
+| `mode`      | plate      | `solid`, `ring`, `lens`                           |
 
 Three rules keep it safe, and all three are enforced by tests:
 
@@ -377,6 +384,29 @@ grammar of an app icon or a favicon rather than of a lockup. `plain` sets the ma
 `ring` seals it inside a band with clear space measured from the ring's _inner_ edge, and `disc`
 reverses it out of a filled plate in the page's own colour. The emblem engine is the one that puts a
 name under a pictogram; asking both to do it would produce two engines with the same reading.
+
+### Badge
+
+The badge engine is the circular instrument seal: a closed outer rim, a coloured bezel band, a
+graduated tick scale, an inner ring and a solid core carrying the resolved pictogram (or the initials
+when none resolves). Every radius and weight is a fixed fraction of the canvas and every layer shares
+the canvas centre, so nothing can drift off-axis. Its three modes are `scale` (continuous band and a
+32- or 40-tick scale), `segmented` (four quadrant arcs bridged by four ink index bars) and `reticle`
+(accent arms on the cardinals through a diagonal-only tick ring). The band uses the palette's primary
+colour, the structure uses its dominant contrast ink, and the symbol uses the lightest ink against the
+core — all flat fills. It answers industrial software, machine-vision and institutional briefs where
+an emblem's single frame is too plain; short names stay in the monogram and lettermark.
+
+### Plate
+
+The plate engine is the flat app-tile grammar: one rounded field — squircle, circle or hexagon — with a
+centred pictogram (or initials when no pictogram resolves) and depth built from concentric layers
+rather than gradients or shadows. Its three modes are `solid` (one filled field), `ring` (a concentric
+ring around the content) and `lens` (an inset contrasting disc, so the content sits in a portal). The
+tile fill is chosen from the palette colours that clear a legibility floor against the canvas, and
+content colour is contrast-picked against the layer beneath it. It answers modern product, camera and
+3D-vision briefs, where a solid tile with a clean pictogram reads as an app icon rather than a
+monogram; the short-name router keeps two- and three-letter names in the monogram and lettermark.
 
 ### Halftone
 

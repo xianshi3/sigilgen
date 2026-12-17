@@ -1,8 +1,10 @@
+import { BADGE_MODES } from '@sigilgen/engines/badge'
 import { MODES } from '@sigilgen/engines/abstract'
 import { APPARATUS_STYLES } from '@sigilgen/engines/apparatus'
 import { FRAMES } from '@sigilgen/engines/emblem'
 import { ACCENTS } from '@sigilgen/engines/lettermark'
 import { PICTOGRAM_MODES } from '@sigilgen/engines/pictogram'
+import { PLATE_MODES, PLATE_SHAPES } from '@sigilgen/engines/plate'
 import { CONTAINERS, LETTER_LAYOUTS } from '@sigilgen/engines/shared'
 import { LAYOUTS, TREATMENTS } from '@sigilgen/engines/wordmark'
 import type { DesignDimension, EngineName } from '@sigilgen/types'
@@ -43,6 +45,11 @@ export const DIMENSIONS: Record<EngineName, readonly DimensionSpec[]> = {
   emblem: [{ dimension: 'frame', label: 'dimension.frame', values: FRAMES }],
   abstract: [{ dimension: 'mode', label: 'dimension.mode', values: MODES }],
   pictogram: [{ dimension: 'mode', label: 'dimension.mode', values: PICTOGRAM_MODES }],
+  badge: [{ dimension: 'mode', label: 'dimension.mode', values: BADGE_MODES }],
+  plate: [
+    { dimension: 'container', label: 'dimension.container', values: PLATE_SHAPES },
+    { dimension: 'mode', label: 'dimension.mode', values: PLATE_MODES },
+  ],
   // The two letterform engines draw their ink from the glyph itself; there is nothing to hold still.
   halftone: [],
   scanline: [],

@@ -9,7 +9,7 @@ import type {
 /**
  * The sandboxed bridge.
  *
- * The page gets four verbs and three subscriptions — never `ipcRenderer`, never `require`, never a
+ * The page gets five verbs and three subscriptions — never `ipcRenderer`, never `require`, never a
  * filesystem path. `contextIsolation` is only worth having if the surface behind it is narrow.
  */
 
@@ -37,6 +37,8 @@ const bridge: DesktopBridge = {
   platform,
   saveSvg: (suggestedName, contents) =>
     ipcRenderer.invoke('desktop:save-svg', suggestedName, contents),
+  saveDocument: (suggestedName, contents) =>
+    ipcRenderer.invoke('desktop:save-document', suggestedName, contents),
   copyText: text => ipcRenderer.invoke('desktop:copy-text', text),
   onFullScreenChange: listener => subscribe('desktop:full-screen', listener),
   onMenuAction: listener => subscribe<MenuAction>('desktop:menu-action', listener),

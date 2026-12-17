@@ -20,6 +20,12 @@ import {
 } from '../lib/sceneEdit'
 import { NARROW_QUERY } from '../lib/layout'
 import { contrastRatio } from '../lib/contrast'
+import {
+  forgetRecentFile,
+  loadRecentFiles,
+  rememberRecentFile,
+  type RecentFile,
+} from '../lib/recentFiles'
 import { ALL_PALETTES } from '../lib/resources'
 
 /** The two workspaces: the deterministic generator, or a freeform scene. */
@@ -280,6 +286,14 @@ export interface StudioState extends StudioConfig {
   sceneSelection: string | null
   /** The shape tool armed for the next canvas click. */
   sceneTool: SceneTool
+  /**
+   * The documents the reader opened or saved, newest first.
+   *
+   * It lives in the store because more than one surface saves: the panel's own button, the Cmd/Ctrl+S
+   * chord and the shell's File menu. Each of them has to leave the same list on screen, and a list
+   * held inside one component could not be updated by the other two.
+   */
+  recentFiles: RecentFile[]
 
   setField: <K extends keyof StudioConfig>(key: K, value: StudioConfig[K]) => void
   setActiveConcept: (index: number) => void
@@ -329,6 +343,13 @@ export interface StudioState extends StudioConfig {
   createScene: (paletteId: string) => void
   /** Replaces the current scene with a generated concept, converted to editable paths. */
   importScene: (logo: LogoResult, title: string) => void
+  /**
+   * Opens a document read from a file.
+   *
+   * A file is an edit like any other: the open document is snapshotted first, so undo returns to it.
+   * The reader who opened the wrong file has a way back that does not involve finding the old one.
+   */
+  openScene: (scene: LogoScene) => void
   /** Selects the palette roles resolve against. */
   setScenePalette: (paletteId: string) => void
   /** Sets the scene background, or clears it. */
@@ -348,6 +369,10 @@ export interface StudioState extends StudioConfig {
   duplicateSceneElementById: (id: string) => void
   /** Moves an element one step through the paint order; `1` is towards the front. */
   moveSceneElement: (id: string, direction: -1 | 1) => void
+  /** Puts a saved or opened document at the front of the recent list and stores it. */
+  rememberRecent: (scene: LogoScene, title: string) => void
+  /** Drops one document from the recent list and from storage. */
+  forgetRecent: (title: string) => void
 }
 
 /**
@@ -484,6 +509,7 @@ export const useStudio = create<StudioState>()(
       scene: null,
       sceneSelection: null,
       sceneTool: 'select',
+      recentFiles: loadRecentFiles(),
 
       setField: (key, value) => {
         set({ [key]: value } as Partial<StudioState>)
@@ -674,6 +700,18 @@ export const useStudio = create<StudioState>()(
         })
       },
 
+      openScene: scene => {
+        if (get().scene !== null) {
+          get().beginEdit()
+        }
+        set({
+          mode: 'draw',
+          scene,
+          sceneSelection: null,
+          sceneTool: 'select',
+        })
+      },
+
       setScenePalette: paletteId => {
         const scene = get().scene
         if (scene === null || scene.palette === paletteId) {
@@ -802,6 +840,14 @@ export const useStudio = create<StudioState>()(
         }
         elements.splice(target, 0, element)
         set({ scene: { ...scene, elements } })
+      },
+
+      rememberRecent: (scene, title) => {
+        set({ recentFiles: rememberRecentFile(scene, title) })
+      },
+
+      forgetRecent: title => {
+        set({ recentFiles: forgetRecentFile(title) })
       },
     }),
     {

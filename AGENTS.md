@@ -186,6 +186,14 @@ These are enforced by `apps/web` tests, and they are about what a reader sees ra
 - **Draw mode is a workspace, not a layout.** It swaps the panels and the stage content but keeps the
   same 300px panel widths, derived breakpoint, sheet, zoom, backdrops and alignment guides. A scene is a
   document (`src/scene.ts`), not a tenth engine; do not route it through the mood rules.
+- **A drawing is a file.** The File section opens and saves the same `.scene.json` the MCP server's
+  `render_scene` accepts, keeps the last five documents in local storage by title, and treats opening
+  one as an undoable edit. The draft autosaves either way. Do not introduce a second studio-only
+  document format: a file the studio writes must be one the MCP server can draw.
+- **Save has one meaning.** The File section, `Cmd/Ctrl+S` and the desktop File menu all call
+  `saveCurrentDocument`: the document in the draw workspace, the edited SVG in the generator. The
+  recent list lives in the store, not in the panel, because all three routes update it. A cancelled
+  dialog is not a save.
 
 ### Determinism Rules
 

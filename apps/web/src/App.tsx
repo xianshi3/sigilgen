@@ -17,6 +17,7 @@ import { useI18n } from './i18n/I18nProvider'
 import { useDesktopCommands } from './hooks/useDesktopCommands'
 import { useIsNarrow, useReducedMotion } from './hooks/useMediaQuery'
 import { useHotkeys } from './hooks/useHotkeys'
+import { useSaveShortcut } from './hooks/useSaveShortcut'
 import { useThemeEffect } from './hooks/useThemeEffect'
 import { generate } from './lib/generate'
 import { PANEL_WIDTH_LEFT, PANEL_WIDTH_RIGHT } from './lib/layout'
@@ -82,6 +83,8 @@ export default function App() {
 
   const activeConcept = concepts[studio.activeConcept] ?? concepts[0]
   useDesktopCommands(activeConcept, name)
+  // The chord and the shell's File menu are the same save; only the surface differs.
+  useSaveShortcut(activeConcept, name)
 
   const mode = useStudio(state => state.mode)
   const scene = useStudio(state => state.scene)
@@ -100,7 +103,7 @@ export default function App() {
   /** Replaces the drawing with the generated concept currently on screen. */
   const importCurrent = (): void => {
     if (activeConcept !== undefined) {
-      importScene(activeConcept, name.trim() || 'Untitled')
+      importScene(activeConcept, name.trim() || t('file.untitled'))
     }
   }
 

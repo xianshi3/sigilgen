@@ -47,12 +47,15 @@ every one of them is reported back to you in words.
 
 ### At a glance
 
-- **Nine engines.** `monogram`, `wordmark`, `lettermark`, `apparatus`, `abstract`, `emblem`,
-  `pictogram`, `halftone` and `scanline` — each a different structural reading of the same input, not a
-  recolouring. `apparatus` is the technical one: initials reversed out of a chamfered core, with arcs,
-  ticks and brackets drawn as hairlines, in four styles. `pictogram` is the mark on its own, ringed or
-  reversed out of a disc; `halftone` sets the initial as a screen of dots sized by the ink's depth;
-  `scanline` cuts it into horizontal bars.
+- **Eleven engines.** `monogram`, `wordmark`, `lettermark`, `apparatus`, `abstract`, `emblem`,
+  `pictogram`, `badge`, `plate`, `halftone` and `scanline` — each a different structural reading of the
+  same input, not a recolouring. `apparatus` is the technical one: initials reversed out of a
+  chamfered core, with arcs, ticks and brackets drawn as hairlines, in four styles. `pictogram` is the
+  mark on its own, ringed or reversed out of a disc; `badge` is the circular instrument badge: a
+  closed rim, a graduated bezel and a solid core carrying the pictogram, in scale, segmented or
+  reticle mode; `plate` is the flat app tile: a rounded field carrying a pictogram or initials, with
+  solid, ring or lens depth in pure colour; `halftone` sets the initial as a screen of dots sized by
+  the ink's depth; `scanline` cuts it into horizontal bars.
 - **Fifteen abstract modes.** The abstract engine draws seed-driven geometry with no type at all,
   grouped as orbital (`orbit`, `scatter`), interference (`venn`, `lattice`), radiating (`arcs`,
   `portal`, `burst`), continuous (`waves`, `helix`), faceted (`aperture`, `prism`, `stacked`) and
@@ -81,15 +84,15 @@ import { generateLogo } from 'sigilgen'
 const logo = generateLogo({ name: 'Acme', keywords: 'tech, minimal' })
 
 logo.svg // '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" ...>'
-logo.engine // 'monogram' | 'wordmark' | 'lettermark' | 'apparatus' | 'abstract' | 'emblem' | 'pictogram' | 'halftone' | 'scanline'
+logo.engine // 'monogram' | 'wordmark' | 'lettermark' | 'apparatus' | 'abstract' | 'emblem' | 'pictogram' | 'badge' | 'plate' | 'halftone' | 'scanline'
 logo.palette.id // 'graphite-signal'
 logo.font.family // 'Orbit Grotesk'
 logo.conceptNotes // why this palette, this typeface, this engine
 ```
 
-## Nine engines
+## Eleven engines
 
-![Nine engines, one name](docs/images/engines.svg)
+![Eleven engines, one name](docs/images/engines.svg)
 
 <sub>One name through each engine. Unedited output, drawn by `scripts/build-docs-images.mjs`.</sub>
 
@@ -189,26 +192,26 @@ sigilgen --name "Acme" --keywords owl --png --png-size 1024
 
 ### Options
 
-| Flag                       | Meaning                                                                                                                        |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `-n`, `--name <brand>`     | **Required.** Brand name. Letters `A`–`Z` are used; others are ignored.                                                        |
-| `-k`, `--keywords <list>`  | Comma or space separated keywords, e.g. `"tech, minimal"`.                                                                     |
-| `-b`, `--brief <text>`     | Free-text brief. Keywords are extracted from it too.                                                                           |
-| `-e`, `--engine <id>`      | Force an engine: `monogram`, `wordmark`, `lettermark`, `apparatus`, `abstract`, `emblem`, `pictogram`, `halftone`, `scanline`. |
-| `-c`, `--palette <spec>`   | A palette id, or a colour list. Colours may be hex or a name from the brain.                                                   |
-| `--font <id>`              | Force a typeface id.                                                                                                           |
-| `--icon <key>`             | Force a pictogram key.                                                                                                         |
-| `-s`, `--seed <number>`    | Numeric seed mixed into the hash. Default `0`.                                                                                 |
-| `--size <number>`          | Square canvas size, 16–4096. Default `512`.                                                                                    |
-| `-N`, `--variations <1-6>` | Number of concepts. Default `3`.                                                                                               |
-| `--background`             | Emit an opaque background rectangle.                                                                                           |
-| `-o`, `--output <path>`    | Write files instead of stdout. Directories are created.                                                                        |
-| `--json`                   | Print a machine-readable summary instead of SVG.                                                                               |
-| `--png`                    | Also write a PNG. Requires the optional `sharp` dependency.                                                                    |
-| `--png-size <number>`      | PNG edge length in pixels. Default `1024`.                                                                                     |
-| `-q`, `--quiet`            | Suppress the summary line on stderr.                                                                                           |
-| `-h`, `--help`             | Show help.                                                                                                                     |
-| `-v`, `--version`          | Show the version.                                                                                                              |
+| Flag                       | Meaning                                                                                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `-n`, `--name <brand>`     | **Required.** Brand name. Letters `A`–`Z` are used; others are ignored.                                                                          |
+| `-k`, `--keywords <list>`  | Comma or space separated keywords, e.g. `"tech, minimal"`.                                                                                       |
+| `-b`, `--brief <text>`     | Free-text brief. Keywords are extracted from it too.                                                                                             |
+| `-e`, `--engine <id>`      | Force an engine: `monogram`, `wordmark`, `lettermark`, `apparatus`, `abstract`, `emblem`, `pictogram`, `badge`, `plate`, `halftone`, `scanline`. |
+| `-c`, `--palette <spec>`   | A palette id, or a colour list. Colours may be hex or a name from the brain.                                                                     |
+| `--font <id>`              | Force a typeface id.                                                                                                                             |
+| `--icon <key>`             | Force a pictogram key.                                                                                                                           |
+| `-s`, `--seed <number>`    | Numeric seed mixed into the hash. Default `0`.                                                                                                   |
+| `--size <number>`          | Square canvas size, 16–4096. Default `512`.                                                                                                      |
+| `-N`, `--variations <1-6>` | Number of concepts. Default `3`.                                                                                                                 |
+| `--background`             | Emit an opaque background rectangle.                                                                                                             |
+| `-o`, `--output <path>`    | Write files instead of stdout. Directories are created.                                                                                          |
+| `--json`                   | Print a machine-readable summary instead of SVG.                                                                                                 |
+| `--png`                    | Also write a PNG. Requires the optional `sharp` dependency.                                                                                      |
+| `--png-size <number>`      | PNG edge length in pixels. Default `1024`.                                                                                                       |
+| `-q`, `--quiet`            | Suppress the summary line on stderr.                                                                                                             |
+| `-h`, `--help`             | Show help.                                                                                                                                       |
+| `-v`, `--version`          | Show the version.                                                                                                                                |
 
 ### Exit codes
 
@@ -356,6 +359,8 @@ interface LogoConfig {
     | 'abstract'
     | 'emblem'
     | 'pictogram'
+    | 'badge'
+    | 'plate'
     | 'halftone'
     | 'scanline'
   palette?: string // palette id, or "#2B1B12,cream,rust"
@@ -387,6 +392,14 @@ interface LogoConfig {
       | 'meridian'
       | 'chevrons'
       | 'stacked'
+      // badge bezel modes
+      | 'scale'
+      | 'segmented'
+      | 'reticle'
+      // plate depth modes
+      | 'solid'
+      | 'ring'
+      | 'lens'
   }
 }
 ```
@@ -450,7 +463,7 @@ The pipeline is a pure function, and every stage says what it did.
 1. **Normalise.** The name is validated, letters and words are extracted, numbers are clamped. Word
    splitting distinguishes the name's own words from keywords, so `Ledgerly` with a `fintech` brief
    produces an `L` monogram rather than an accidental `LF`.
-2. **Match a mood.** Keywords, the brief and the name's own words are matched against 34 mood rules by
+2. **Match a mood.** Keywords, the brief and the name's own words are matched against 35 mood rules by
    prefix; name words count at 0.65 of a keyword, so explicit direction still wins. `sustainable
 outdoor` selects the `nature` mood, and `Northwind Coffee` reaches `coffee` without a keyword. The
    mood's pools narrow the choice to a handful of palettes, typefaces and pictograms; a name that
@@ -502,10 +515,10 @@ All design decisions live in data, under `src/brain/`.
 
 | Data       | Size                    | Purpose                                                                  |
 | ---------- | ----------------------- | ------------------------------------------------------------------------ |
-| Palettes   | 33                      | Colour schemes with matching tags                                        |
-| Typefaces  | 13 families, 338 glyphs | Generated by `pnpm run build:brain`                                      |
-| Pictograms | 70                      | Flat icons on a `0 0 24 24` grid                                         |
-| Mood rules | 34                      | Keywords and name words to palettes, typefaces, icons and engine weights |
+| Palettes   | 34                      | Colour schemes with matching tags                                        |
+| Typefaces  | 15 families, 390 glyphs | Generated by `pnpm run build:brain`                                      |
+| Pictograms | 73                      | Flat icons on a `0 0 24 24` grid                                         |
+| Mood rules | 35                      | Keywords and name words to palettes, typefaces, icons and engine weights |
 
 Browse it:
 

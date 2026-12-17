@@ -18,6 +18,8 @@ export const ENGINE_LABEL: Record<EngineName, MessageKey> = {
   abstract: 'engine.abstract',
   emblem: 'engine.emblem',
   pictogram: 'engine.pictogram',
+  badge: 'engine.badge',
+  plate: 'engine.plate',
   halftone: 'engine.halftone',
   scanline: 'engine.scanline',
 }
@@ -31,6 +33,8 @@ export const ENGINE_HINT: Record<EngineName, MessageKey> = {
   abstract: 'engine.abstractHint',
   emblem: 'engine.emblemHint',
   pictogram: 'engine.pictogramHint',
+  badge: 'engine.badgeHint',
+  plate: 'engine.plateHint',
   halftone: 'engine.halftoneHint',
   scanline: 'engine.scanlineHint',
 }
@@ -38,9 +42,10 @@ export const ENGINE_HINT: Record<EngineName, MessageKey> = {
 /**
  * Whether an engine places a pictogram.
  *
- * Three do: a wordmark pairs the name with one, an emblem puts one inside its frame, and a pictogram is
- * nothing but one. The rest draw letterforms or pure geometry and never touch `resources.icon`. Offering
- * seventy icons to those engines would be offering controls that do nothing.
+ * Five do: a wordmark pairs the name with one, an emblem puts one inside its frame, a badge centres
+ * one in a precision seal, a plate centres one in a tile, and a pictogram is nothing but one. The
+ * rest draw letterforms or pure geometry and never touch `resources.icon`. Offering seventy-three
+ * icons to those engines would be offering controls that do nothing.
  *
  * `'auto'` counts as using one, because the router may land on an icon-led engine and the reader is not
  * in a position to know which before generating.
@@ -55,5 +60,7 @@ export const ENGINE_USES_ICON: Record<EngineName | 'auto', boolean> = {
   wordmark: true,
   emblem: true,
   pictogram: true,
+  badge: true,
+  plate: true,
   auto: true,
 }

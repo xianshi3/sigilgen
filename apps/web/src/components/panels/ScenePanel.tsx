@@ -1,9 +1,12 @@
+import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../../i18n/I18nProvider'
+import { readSceneFile, saveSceneDocument, SceneFileError, sceneTitle } from '../../lib/sceneFile'
 import { SCENE_TOOLS } from '../../lib/sceneEdit'
 import { SCENE_TOOL_KEYS, SCENE_TYPE_KEYS } from '../../lib/sceneLabels'
 import { useStudio } from '../../store/useStudio'
 import { Button } from '../primitives/Button'
 import { ChoiceGrid } from '../primitives/ChoiceGrid'
+import { Disclosure } from '../primitives/Disclosure'
 import { Section } from '../primitives/Section'
 import { Toggle } from '../primitives/Toggle'
 
@@ -15,15 +18,20 @@ export interface ScenePanelProps {
 }
 
 /**
- * The drawing tools and the layer list.
+ * The document, the drawing tools and the layer list.
+ *
+ * Files come first because that is the order a design tool is read in: what am I working on, what can
+ * I do to it, what is in it. Saving writes the same `.scene.json` the MCP server accepts, so a
+ * document can move between the studio, a file on disk and a conversation without a conversion step.
  *
  * Tools are one-shot: after a shape is placed the stage returns to the pointer, because the next thing a
  * reader wants is almost always to place it, not to stamp five more. Layers are listed front to back,
  * the way the paint order reads on screen, even though the document stores them back to front.
  */
 export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const scene = useStudio(state => state.scene)
+  const openScene = useStudio(state => state.openScene)
   const tool = useStudio(state => state.sceneTool)
   const setTool = useStudio(state => state.setSceneTool)
   const selection = useStudio(state => state.sceneSelection)
@@ -39,10 +47,181 @@ export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
   const snap = useStudio(state => state.snap)
   const setSnap = useStudio(state => state.setSnap)
 
+  const fileInput = useRef<HTMLInputElement>(null)
+  const recent = useStudio(state => state.recentFiles)
+  const rememberRecent = useStudio(state => state.rememberRecent)
+  const forgetRecent = useStudio(state => state.forgetRecent)
+  const [error, setError] = useState<'json' | 'shape' | 'size' | null>(null)
+  const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
+
   const elements = scene === null ? [] : [...scene.elements].toReversed()
+  const title = sceneTitle(scene, t('file.untitled'))
+  const date = new Intl.DateTimeFormat(locale === 'zh' ? 'zh-CN' : 'en', {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+  const errorText =
+    error === null
+      ? null
+      : t(
+          error === 'json'
+            ? 'file.errorJson'
+            : error === 'size'
+              ? 'file.errorSize'
+              : 'file.errorShape'
+        )
+
+  // The confirmation is a state change rather than a timer started by the click: a reader who closes
+  // the panel mid-flash must not leave a timeout that sets state on an unmounted component.
+  useEffect(() => {
+    if (!saved) {
+      return
+    }
+    const timer = window.setTimeout(() => {
+      setSaved(false)
+    }, 1400)
+    return () => {
+      window.clearTimeout(timer)
+    }
+  }, [saved])
+
+  /**
+   * Writes the document to a file, then keeps it in the recent list.
+   *
+   * A cancelled desktop dialog is not a save: the file was never written, so the document does not join
+   * the recent list and the button does not claim it did.
+   */
+  const saveFile = (): void => {
+    if (scene === null || saving) {
+      return
+    }
+    setSaving(true)
+    void saveSceneDocument(scene, title)
+      .then(ok => {
+        if (ok) {
+          rememberRecent(scene, title)
+          setSaved(true)
+        }
+      })
+      .finally(() => {
+        setSaving(false)
+      })
+  }
+
+  /**
+   * Opens a file the reader picked.
+   *
+   * The input is cleared before the read resolves, so picking the same file twice fires again — a
+   * reader who fixed the document outside the studio expects the second pick to reload it.
+   */
+  const openFile = (file: File | undefined): void => {
+    if (file === undefined) {
+      return
+    }
+    void readSceneFile(file)
+      .then(next => {
+        openScene(next)
+        rememberRecent(next, sceneTitle(next, t('file.untitled')))
+        setError(null)
+      })
+      .catch((cause: unknown) => {
+        setError(cause instanceof SceneFileError ? cause.code : 'shape')
+      })
+  }
 
   return (
     <>
+      <Section title={t('file.title')}>
+        <div className="flex flex-col gap-0.5">
+          <span className="type-caption min-w-0 truncate text-ink" title={title}>
+            {title}
+          </span>
+          <span className="type-caption text-ink-faint">{t('file.autosave')}</span>
+        </div>
+        <div className="flex gap-1.5">
+          <Button
+            size="sm"
+            variant="secondary"
+            className="flex-1"
+            onClick={() => fileInput.current?.click()}
+          >
+            {t('file.open')}
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            className="flex-1"
+            disabled={scene === null || saving}
+            onClick={saveFile}
+          >
+            {saved ? t('file.saved') : t('file.save')}
+          </Button>
+          <Button size="sm" variant="secondary" className="flex-1" onClick={onNew}>
+            {t('file.new')}
+          </Button>
+        </div>
+        {/* A hidden input rather than the File System Access API: the picker is the one route every
+            browser supports, and it is what the desktop shell's page runs on too. */}
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".json,application/json"
+          className="hidden"
+          onChange={event => {
+            const file = event.currentTarget.files?.[0]
+            event.currentTarget.value = ''
+            openFile(file)
+          }}
+        />
+        {errorText === null ? null : (
+          <p role="alert" className="type-caption text-ink">
+            {errorText}
+          </p>
+        )}
+        {recent.length === 0 ? null : (
+          <Disclosure title={t('file.recent')} summary={recent.length}>
+            <ul className="flex flex-col gap-0.5">
+              {recent.map(entry => (
+                <li key={entry.title} className="flex items-center gap-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      openScene(entry.scene)
+                      rememberRecent(entry.scene, entry.title)
+                      setError(null)
+                    }}
+                    className="flex min-w-0 flex-1 flex-col items-start rounded-control px-2 py-1.5
+                      text-left transition-colors hover:bg-[var(--surface-sunken)]"
+                  >
+                    <span className="w-full type-caption truncate text-ink-soft">
+                      {entry.title}
+                    </span>
+                    <span className="type-caption text-ink-faint">
+                      {date.format(new Date(entry.savedAt))}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={t('file.removeRecent')}
+                    title={t('file.removeRecent')}
+                    onClick={() => {
+                      forgetRecent(entry.title)
+                    }}
+                    className="flex h-8 w-6 shrink-0 items-center justify-center rounded-chip
+                      text-caption text-ink-faint hover:text-ink"
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Disclosure>
+        )}
+      </Section>
+
       <Section
         title={t('scene.tools')}
         // Undo belongs beside the tools that make the edits. The generated workspace already offers it
@@ -79,14 +258,9 @@ export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
           options={SCENE_TOOLS.map(value => ({ value, label: t(SCENE_TOOL_KEYS[value]) }))}
           onChange={setTool}
         />
-        <div className="flex gap-1.5">
-          <Button size="sm" variant="secondary" className="flex-1" onClick={onImport}>
-            {t('scene.import')}
-          </Button>
-          <Button size="sm" variant="secondary" onClick={onNew}>
-            {t('scene.new')}
-          </Button>
-        </div>
+        <Button size="sm" variant="secondary" className="w-full" onClick={onImport}>
+          {t('scene.import')}
+        </Button>
         {/* Snapping is a preference rather than a mode, so it sits with the tools and survives a reload.
             It applies to dragging on the canvas, which is exactly what the reader is about to do. */}
         <Toggle checked={snap} onChange={setSnap} label={t('edit.snap')} />

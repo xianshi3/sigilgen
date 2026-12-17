@@ -1,5 +1,5 @@
 /**
- * Chooses which of the nine engines draws a concept.
+ * Chooses which of the eleven engines draws a concept.
  *
  * Routing combines three inputs: the mood's declared engine weights, structural facts about the name
  * (how many letters, how many words), and any engine the caller forced.
@@ -15,17 +15,21 @@
  * | `abstract` | abstract or generative concepts | seed-driven pure geometry, no text |
  * | `emblem` | badge, manufacturing or hospitality concepts | icon inside a frame with the name below |
  * | `pictogram` | product, app or icon-led briefs | the pictogram alone, sealed or reversed out |
+ * | `badge` | industrial, vision or institutional briefs | a circular instrument badge with a graduated bezel and a centred symbol |
+ * | `plate` | modern product, app or vision briefs | a flat tile with concentric depth and a centred pictogram |
  * | `halftone` | print, craft or editorial briefs | the initial set as a dot screen |
  * | `scanline` | developer, cyber or signal briefs | the initial cut into horizontal bars |
  */
 
 import { abstract } from './engines/abstract'
 import { apparatus } from './engines/apparatus'
+import { badge } from './engines/badge'
 import { emblem } from './engines/emblem'
 import { halftone } from './engines/halftone'
 import { lettermark } from './engines/lettermark'
 import { monogram } from './engines/monogram'
 import { pictogram } from './engines/pictogram'
+import { plate } from './engines/plate'
 import { scanline } from './engines/scanline'
 import { wordmark } from './engines/wordmark'
 import { findNameCue } from './name-cues'
@@ -52,6 +56,8 @@ export const ENGINES: Readonly<Record<EngineName, Engine>> = Object.freeze({
   abstract,
   emblem,
   pictogram,
+  badge,
+  plate,
   halftone,
   scanline,
 })
@@ -82,6 +88,8 @@ export function engineWeights(
     abstract: 0,
     emblem: 0,
     pictogram: 0,
+    badge: 0,
+    plate: 0,
     halftone: 0,
     scanline: 0,
   }
@@ -105,6 +113,11 @@ export function engineWeights(
     // a dot field or a bar stack is a texture, and a texture of two letters is a texture of noise. Kept
     // possible, damped against the two engines that set those letters as letters.
     weights.pictogram = Math.max(0, weights.pictogram - 0.75)
+    // Two or three letters belong inside the monogram or lettermark, not in a tile that would shrink
+    // them again; the plate engine is for icon-led and longer-name briefs.
+    weights.plate = 0
+    // A circular badge is a composite emblem; a two-letter name belongs in a monogram or lettermark.
+    weights.badge = 0
     weights.halftone = Math.max(0, weights.halftone - 0.75)
     weights.scanline = Math.max(0, weights.scanline - 0.75)
   } else if (nameLength <= WORDMARK_MAX) {
@@ -131,6 +144,8 @@ export function engineWeights(
     weights.wordmark += 1.5
     weights.emblem += 1.5
     weights.pictogram += 1.5
+    weights.badge += 1.5
+    weights.plate += 1.5
     weights.abstract = Math.max(0, weights.abstract - 0.5)
   }
 

@@ -2,7 +2,7 @@
 
 ## Why a second document type
 
-The nine engines answer one question: given a brand and a mood, what mark should this be? Every answer
+The generator engines answer one question: given a brand and a mood, what mark should this be? Every answer
 comes from the curated brain, and every answer is reproducible from the request. That is the product's
 contract, and it is the right contract for a generator.
 

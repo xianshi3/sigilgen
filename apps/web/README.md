@@ -102,15 +102,15 @@ The three columns are built from one panel width:
 
 The left sidebar answers, in order: _what is it called_, _what shape_, _what colours_, _what details_.
 
-| Panel            | Control                                                            |
-| ---------------- | ------------------------------------------------------------------ |
-| `InputPanel`     | Brand name, keywords, brief                                        |
-| `DesignPanel`    | Engine, concept count, canvas size, opaque background              |
-| `ResourcePanel`  | Palette swatches and a custom colour list, typefaces, pictograms   |
-| `OptionPanel`    | Tri-state pins for the dimensions the active engine actually reads |
-| `InspectorPanel` | What was chosen, and how to export it                              |
-| `ScenePanel`     | Draw tools, import/new scene, layer list (Draw workspace)          |
-| `SceneInspector` | Canvas, palette, selected element and export (Draw workspace)      |
+| Panel            | Control                                                             |
+| ---------------- | ------------------------------------------------------------------- |
+| `InputPanel`     | Brand name, keywords, brief                                         |
+| `DesignPanel`    | Engine, concept count, canvas size, opaque background               |
+| `ResourcePanel`  | Palette swatches and a custom colour list, typefaces, pictograms    |
+| `OptionPanel`    | Tri-state pins for the dimensions the active engine actually reads  |
+| `InspectorPanel` | What was chosen, and how to export it                               |
+| `ScenePanel`     | File open/save and recents, draw tools, layer list (Draw workspace) |
+| `SceneInspector` | Canvas, palette, selected element and SVG export (Draw workspace)   |
 
 A few details are worth knowing before changing them.
 
@@ -160,9 +160,17 @@ backdrops and snapping as the generated stage.
   `textPath`; a pictogram is a brain key, not an uploaded file. No font is parsed in the browser.
 - **The same undo stack covers both workspaces.** The history entry stores the generated edits map and
   the scene together. A drag is one step, and a snap that leaves the element where it was records none.
-- **Export** writes SVG, scene JSON, or both; the desktop shell routes SVG through its native Save
-  dialog. The scene and the active workspace persist with the design, and an invalid stored scene is
-  dropped rather than crashing the first render.
+- **A drawing is a file.** The File section opens and saves `.scene.json` — the same document the MCP
+  server's `render_scene` accepts — and keeps the last five by title in local storage, so a document can
+  be reopened without finding the download. Opening a file is an undoable edit, and the draft
+  autosaves with the design. **Export** in the inspector still writes SVG.
+- **Save has one meaning, whichever surface triggers it.** The File section's button, the `Cmd/Ctrl+S`
+  chord and the desktop shell's File menu all go through `saveCurrentDocument`: the drawing document in
+  the draw workspace, the edited concept's SVG in the generator. In the shell both ask through the
+  native Save dialog (`bridge.saveDocument` writes `.scene.json`, `bridge.saveSvg` writes SVG); in a
+  browser the download is the file. A cancelled dialog is not a save — the recent list is not touched
+  and the button does not flash "saved". The scene and the active workspace persist with the design, and
+  an invalid stored scene is dropped rather than crashing the first render.
 
 The document schema and the MCP tools are in
 [docs/design/004-scene-document.md](../../docs/design/004-scene-document.md).

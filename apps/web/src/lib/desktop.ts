@@ -38,6 +38,8 @@ export interface DesktopBridge {
   readonly platform: DesktopPlatform
   /** Opens a native Save dialog and writes the SVG. */
   saveSvg(suggestedName: string, contents: string): Promise<SaveResult>
+  /** Opens a native Save dialog and writes a drawing document. */
+  saveDocument(suggestedName: string, contents: string): Promise<SaveResult>
   /** Writes text through Electron's clipboard rather than the web API. */
   copyText(text: string): Promise<boolean>
   /** Subscribes to full-screen transitions; returns the unsubscribe function. */

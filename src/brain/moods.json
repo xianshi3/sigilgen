@@ -7,6 +7,8 @@
       "fontIds": ["inter-semibold", "work-sans-medium", "archivo-bold"],
       "iconKeys": ["hexagon-node", "diamond-shape", "asterisk-spark"],
       "engineWeights": {
+        "plate": 1.5,
+        "badge": 0.5,
         "monogram": 2,
         "wordmark": 3,
         "lettermark": 2,
@@ -38,6 +40,8 @@
       "fontIds": ["inter-light", "inter-regular", "work-sans-light", "work-sans-medium"],
       "iconKeys": ["hexagon-node", "ring-orbit", "chevron-double"],
       "engineWeights": {
+        "plate": 1.5,
+        "badge": 0.5,
         "monogram": 2,
         "wordmark": 2,
         "lettermark": 4,
@@ -68,6 +72,8 @@
       "fontIds": ["plex-mono-regular", "inter-regular", "plex-serif-regular", "inter-bold"],
       "iconKeys": ["plus-cross", "diamond-shape", "plus-cross"],
       "engineWeights": {
+        "plate": 0,
+        "badge": 0.5,
         "monogram": 1,
         "wordmark": 4,
         "lettermark": 3,
@@ -109,6 +115,8 @@
         "cpu-chip"
       ],
       "engineWeights": {
+        "plate": 2.5,
+        "badge": 1.5,
         "monogram": 2,
         "wordmark": 4,
         "lettermark": 3,
@@ -142,6 +150,8 @@
       "fontIds": ["inter-semibold", "inter-bold"],
       "iconKeys": ["terminal-window", "brackets-code", "circuit-node", "cube-iso"],
       "engineWeights": {
+        "plate": 1,
+        "badge": 1.5,
         "monogram": 2,
         "wordmark": 3,
         "lettermark": 4,
@@ -174,6 +184,8 @@
       "fontIds": ["inter-semibold", "archivo-bold", "inter-bold"],
       "iconKeys": ["network-nodes", "database", "cloud-server", "satellite"],
       "engineWeights": {
+        "plate": 2,
+        "badge": 1.5,
         "monogram": 1.5,
         "wordmark": 3,
         "lettermark": 3,
@@ -204,6 +216,8 @@
       "fontIds": ["inter-bold", "inter-semibold", "space-grotesk-bold", "plex-mono-regular"],
       "iconKeys": ["network-nodes", "cpu-chip", "hexagon-node", "spiral-vortex"],
       "engineWeights": {
+        "plate": 2.5,
+        "badge": 1.5,
         "monogram": 2,
         "wordmark": 3,
         "lettermark": 3,
@@ -233,6 +247,8 @@
       "fontIds": ["inter-bold", "inter-semibold"],
       "iconKeys": ["shield-lock", "cpu-chip", "circuit-node", "cube-iso"],
       "engineWeights": {
+        "plate": 1,
+        "badge": 1.5,
         "monogram": 2.5,
         "wordmark": 2,
         "lettermark": 3,
@@ -268,6 +284,8 @@
       "fontIds": ["plex-serif-regular", "archivo-bold", "inter-semibold", "plex-serif-semibold"],
       "iconKeys": ["coin-stack", "bank-columns", "chart-up", "diamond-gem", "wallet", "receipt"],
       "engineWeights": {
+        "plate": 1,
+        "badge": 1,
         "monogram": 2,
         "wordmark": 3,
         "lettermark": 2.5,
@@ -298,6 +316,8 @@
       "fontIds": ["archivo-bold", "work-sans-medium", "inter-semibold", "plex-serif-regular"],
       "iconKeys": ["network-nodes", "cube-iso", "chart-up", "hexagon-node"],
       "engineWeights": {
+        "plate": 1.5,
+        "badge": 1.5,
         "monogram": 1.5,
         "wordmark": 4,
         "lettermark": 2,
@@ -329,6 +349,8 @@
       "fontIds": ["plex-serif-regular", "archivo-regular", "space-grotesk-bold"],
       "iconKeys": ["coffee-cup", "wheat", "leaf-tea", "flame-kitchen"],
       "engineWeights": {
+        "plate": 0,
+        "badge": 0,
         "monogram": 1.5,
         "wordmark": 3,
         "lettermark": 1.5,
@@ -364,6 +386,8 @@
       ],
       "iconKeys": ["flame-kitchen", "bread-loaf", "apple-fruit", "wheat"],
       "engineWeights": {
+        "plate": 0,
+        "badge": 0,
         "monogram": 1.5,
         "wordmark": 3,
         "lettermark": 1.5,
@@ -394,6 +418,8 @@
       "fontIds": ["plex-serif-regular", "plex-serif-semibold", "space-grotesk-bold"],
       "iconKeys": ["hexagon-beer", "leaf-tea", "coffee-cup", "apple-fruit"],
       "engineWeights": {
+        "plate": 0,
+        "badge": 0,
         "monogram": 1.5,
         "wordmark": 3,
         "lettermark": 1.5,
@@ -424,6 +450,8 @@
       "fontIds": ["plex-serif-regular", "archivo-regular", "plex-serif-semibold"],
       "iconKeys": ["compass-draft", "hammer", "blueprint-draft", "hexagon-node"],
       "engineWeights": {
+        "plate": 0,
+        "badge": 0,
         "monogram": 2,
         "wordmark": 2.5,
         "lettermark": 2,
@@ -461,6 +489,8 @@
       "fontIds": ["archivo-regular", "work-sans-medium", "work-sans-light", "plex-serif-regular"],
       "iconKeys": ["mountain-peak", "pine-tree", "leaf", "sprout", "feather", "snowflake", "moon"],
       "engineWeights": {
+        "plate": 0,
+        "badge": 0,
         "monogram": 1.5,
         "wordmark": 3,
         "lettermark": 2,
@@ -491,6 +521,8 @@
       "fontIds": ["archivo-bold", "archivo-regular", "work-sans-medium"],
       "iconKeys": ["sprout", "wheat", "leaf", "sun"],
       "engineWeights": {
+        "plate": 1,
+        "badge": 0.5,
         "monogram": 1.5,
         "wordmark": 3,
         "lettermark": 2,
@@ -525,6 +557,8 @@
       "fontIds": ["inter-regular", "work-sans-medium", "space-grotesk-medium"],
       "iconKeys": ["wave", "ship-wheel", "anchor", "hot-air-balloon"],
       "engineWeights": {
+        "plate": 0,
+        "badge": 0.5,
         "monogram": 1.5,
         "wordmark": 3,
         "lettermark": 2,
@@ -555,6 +589,8 @@
       "fontIds": ["space-grotesk-medium", "inter-regular", "space-grotesk-bold", "archivo-regular"],
       "iconKeys": ["hot-air-balloon", "ship-wheel", "mountain-peak", "compass-draft"],
       "engineWeights": {
+        "plate": 1,
+        "badge": 0.5,
         "monogram": 1.5,
         "wordmark": 3.5,
         "lettermark": 2,
@@ -590,6 +626,8 @@
       "fontIds": ["work-sans-medium", "archivo-regular", "work-sans-light", "inter-semibold"],
       "iconKeys": ["heart-pulse", "pill-cross", "tooth", "bandage-cross"],
       "engineWeights": {
+        "plate": 1,
+        "badge": 1,
         "monogram": 2,
         "wordmark": 3,
         "lettermark": 2.5,
@@ -621,6 +659,8 @@
       "fontIds": ["inter-bold", "space-grotesk-bold"],
       "iconKeys": ["dumbbell", "target-bullseye", "mountain-flag", "trophy"],
       "engineWeights": {
+        "plate": 0,
+        "badge": 1,
         "monogram": 2,
         "wordmark": 3,
         "lettermark": 3,
@@ -651,6 +691,8 @@
       "fontIds": ["inter-semibold", "inter-bold", "archivo-bold"],
       "iconKeys": ["truck-box", "road-arrow", "cube-iso", "ship-wheel"],
       "engineWeights": {
+        "plate": 1,
+        "badge": 1,
         "monogram": 1.5,
         "wordmark": 3,
         "lettermark": 2,
@@ -681,6 +723,8 @@
       "fontIds": ["plex-mono-regular", "inter-semibold", "inter-bold"],
       "iconKeys": ["rocket", "satellite", "ring-orbit", "chevron-double"],
       "engineWeights": {
+        "plate": 1.5,
+        "badge": 2,
         "monogram": 2,
         "wordmark": 2.5,
         "lettermark": 3,
@@ -717,6 +761,8 @@
       "fontIds": ["inter-semibold", "inter-bold", "plex-serif-semibold"],
       "iconKeys": ["hard-hat", "hammer", "wrench", "blueprint-draft"],
       "engineWeights": {
+        "plate": 2,
+        "badge": 1,
         "monogram": 2,
         "wordmark": 2.5,
         "lettermark": 2.5,
@@ -743,9 +789,11 @@
         "electric-vehicle"
       ],
       "paletteIds": ["carbon-transit", "crimson-pulse", "ink-monolith", "steel-forge"],
-      "fontIds": ["inter-bold", "inter-semibold"],
+      "fontIds": ["inter-bold", "inter-semibold", "archivo-expanded-black"],
       "iconKeys": ["road-arrow", "gear-cog", "wrench", "truck-box"],
       "engineWeights": {
+        "plate": 1.5,
+        "badge": 1.5,
         "monogram": 2,
         "wordmark": 2.5,
         "lettermark": 3,
@@ -772,9 +820,11 @@
         "creator"
       ],
       "paletteIds": ["neon-synth", "plum-editorial", "cobalt-arcade", "ink-monolith"],
-      "fontIds": ["space-grotesk-bold", "space-grotesk-medium", "inter-semibold"],
+      "fontIds": ["space-grotesk-bold", "space-grotesk-medium", "inter-semibold", "archivo-black"],
       "iconKeys": ["play-triangle", "music-note", "film-strip", "camera-lens", "headphones"],
       "engineWeights": {
+        "plate": 1,
+        "badge": 0.5,
         "monogram": 2,
         "wordmark": 3,
         "lettermark": 3,
@@ -804,6 +854,8 @@
       "fontIds": ["space-grotesk-bold", "inter-bold"],
       "iconKeys": ["cube-iso", "play-triangle", "star-burst", "target-bullseye"],
       "engineWeights": {
+        "plate": 1,
+        "badge": 1,
         "monogram": 2.5,
         "wordmark": 2,
         "lettermark": 3.5,
@@ -843,6 +895,8 @@
       ],
       "iconKeys": ["asterisk-spark", "star-burst", "spiral-vortex", "camera-lens"],
       "engineWeights": {
+        "plate": 1.5,
+        "badge": 1,
         "monogram": 2,
         "wordmark": 3,
         "lettermark": 2.5,
@@ -873,6 +927,8 @@
       "fontIds": ["space-grotesk-bold", "archivo-regular", "space-grotesk-medium"],
       "iconKeys": ["star-burst", "plus-cross", "apple-fruit", "target-bullseye"],
       "engineWeights": {
+        "plate": 0,
+        "badge": 0,
         "monogram": 2.5,
         "wordmark": 2.5,
         "lettermark": 3,
@@ -903,6 +959,8 @@
       "fontIds": ["plex-serif-regular", "space-grotesk-medium", "plex-mono-regular"],
       "iconKeys": ["diamond-gem", "hexagon-node", "star-burst", "link-chain"],
       "engineWeights": {
+        "plate": 0,
+        "badge": 1,
         "monogram": 2,
         "wordmark": 3,
         "lettermark": 2.5,
@@ -932,6 +990,8 @@
       "fontIds": ["plex-serif-regular", "space-grotesk-medium", "archivo-regular"],
       "iconKeys": ["leaf", "leaf-herb", "star-burst", "ring-orbit"],
       "engineWeights": {
+        "plate": 0,
+        "badge": 0,
         "monogram": 2,
         "wordmark": 3,
         "lettermark": 2,
@@ -961,6 +1021,8 @@
       "fontIds": ["plex-serif-regular", "work-sans-medium", "work-sans-light", "inter-regular"],
       "iconKeys": ["blueprint-draft", "compass-draft", "star-burst"],
       "engineWeights": {
+        "plate": 1,
+        "badge": 1,
         "monogram": 1.5,
         "wordmark": 3.5,
         "lettermark": 2.5,
@@ -989,6 +1051,8 @@
       "fontIds": ["work-sans-medium", "archivo-regular", "plex-serif-regular", "inter-semibold"],
       "iconKeys": ["heart-pulse", "sprout", "mountain-peak", "link-chain"],
       "engineWeights": {
+        "plate": 1,
+        "badge": 0.5,
         "monogram": 1.5,
         "wordmark": 3,
         "lettermark": 2,
@@ -1016,6 +1080,8 @@
       "fontIds": ["inter-regular", "inter-semibold", "inter-bold"],
       "iconKeys": ["sprout", "cpu-chip", "droplet", "hexagon-node"],
       "engineWeights": {
+        "plate": 1,
+        "badge": 0.5,
         "monogram": 2,
         "wordmark": 2.5,
         "lettermark": 3,
@@ -1047,6 +1113,8 @@
       "fontIds": ["inter-bold", "space-grotesk-bold", "plex-mono-regular"],
       "iconKeys": ["hexagon-node", "spiral-vortex", "star-burst", "infinity-loop"],
       "engineWeights": {
+        "plate": 1,
+        "badge": 1,
         "monogram": 1,
         "wordmark": 1.5,
         "lettermark": 2,
@@ -1056,6 +1124,57 @@
         "pictogram": 1,
         "halftone": 1,
         "scanline": 0.5
+      }
+    },
+    {
+      "id": "machine-vision",
+      "keywords": [
+        "machine-vision",
+        "vision",
+        "camera",
+        "optical",
+        "lens",
+        "inspection",
+        "imaging",
+        "scanning",
+        "measurement",
+        "metrology",
+        "tracking",
+        "3d",
+        "depth",
+        "point-cloud",
+        "pointcloud",
+        "photogrammetry",
+        "lidar",
+        "opencv",
+        "reticle",
+        "focus"
+      ],
+      "paletteIds": ["vision-blue", "electric-signal", "cobalt-forge", "azure-current"],
+      "fontIds": ["inter-semibold", "inter-bold", "space-grotesk-bold", "plex-mono-regular"],
+      "iconKeys": [
+        "focus-frame",
+        "camera-lens",
+        "target-bullseye",
+        "cube-scan",
+        "cube-iso",
+        "vector-polyline",
+        "ring-orbit",
+        "network-nodes",
+        "circuit-node"
+      ],
+      "engineWeights": {
+        "plate": 4,
+        "badge": 5,
+        "monogram": 1,
+        "wordmark": 1.5,
+        "lettermark": 1.5,
+        "apparatus": 1.5,
+        "abstract": 2,
+        "emblem": 1,
+        "pictogram": 2,
+        "halftone": 0.3,
+        "scanline": 0.8
       }
     }
   ]

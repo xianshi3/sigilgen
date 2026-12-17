@@ -1,6 +1,7 @@
 import type { LogoResult } from '@sigilgen/types'
 import { act, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { I18nProvider } from '../src/i18n/I18nProvider'
 import { useDesktopCommands } from '../src/hooks/useDesktopCommands'
 import type { DesktopBridge, MenuAction } from '../src/lib/desktop'
 import { useStudio } from '../src/store/useStudio'
@@ -23,6 +24,7 @@ function menuBridge(): { bridge: DesktopBridge; dispatch: (action: MenuAction) =
   const bridge: DesktopBridge = {
     platform: 'win32',
     saveSvg: vi.fn(async () => ({ saved: true, filePath: 'C:/acme.svg' })),
+    saveDocument: vi.fn(async () => ({ saved: true, filePath: 'C:/acme.scene.json' })),
     copyText: vi.fn(async () => true),
     onFullScreenChange: vi.fn(() => () => {}),
     onMenuAction: vi.fn(callback => {
@@ -58,7 +60,7 @@ describe('useDesktopCommands', () => {
   it('saves the active concept through the native dialog', async () => {
     const { bridge, dispatch } = menuBridge()
     window.sigilgenDesktop = bridge
-    render(<Harness />)
+    mountHarness()
 
     await act(async () => {
       dispatch('save')
@@ -74,7 +76,7 @@ describe('useDesktopCommands', () => {
     const { bridge, dispatch } = menuBridge()
     window.sigilgenDesktop = bridge
     const undo = vi.spyOn(useStudio.getState(), 'undo').mockImplementation(() => {})
-    render(<Harness />)
+    mountHarness()
 
     act(() => {
       dispatch('undo')
@@ -91,7 +93,7 @@ describe('useDesktopCommands', () => {
     const input = document.createElement('input')
     document.body.append(input)
     input.focus()
-    render(<Harness />)
+    mountHarness()
 
     act(() => {
       dispatch('undo')
@@ -106,4 +108,13 @@ describe('useDesktopCommands', () => {
 function Harness() {
   useDesktopCommands(CONCEPT, 'Acme')
   return null
+}
+
+/** Mounts the hook where it runs in the app: inside the localization provider. */
+function mountHarness(): void {
+  render(
+    <I18nProvider initialLocale="en">
+      <Harness />
+    </I18nProvider>
+  )
 }

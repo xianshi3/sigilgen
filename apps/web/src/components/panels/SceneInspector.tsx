@@ -3,7 +3,7 @@ import { renderScene, type LogoScene, type SceneElement } from '@sigilgen/scene'
 import { useI18n } from '../../i18n/I18nProvider'
 import { ALL_FONTS, ALL_ICONS } from '../../lib/resources'
 import type { SceneElementPatch } from '../../lib/sceneEdit'
-import { copyText, downloadJson, fileStem, saveSvg } from '../../lib/export'
+import { copyText, fileStem, saveSvg } from '../../lib/export'
 import { useStudio } from '../../store/useStudio'
 import { Button } from '../primitives/Button'
 import { NumberField } from '../primitives/NumberField'
@@ -396,6 +396,7 @@ export function SceneInspector() {
           id="scene-title"
           label={t('scene.title')}
           value={scene.title ?? ''}
+          placeholder={t('file.untitled')}
           onFocus={beginEdit}
           onChange={event => {
             setTitle(event.currentTarget.value)
@@ -478,16 +479,6 @@ export function SceneInspector() {
             {saved ? t('scene.saved') : t('scene.saveSvg')}
           </Button>
         </div>
-        <Button
-          size="sm"
-          variant="secondary"
-          className="w-full"
-          onClick={() => {
-            downloadJson(`${stem}.scene.json`, scene)
-          }}
-        >
-          {t('scene.saveScene')}
-        </Button>
       </Section>
     </>
   )

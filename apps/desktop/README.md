@@ -115,7 +115,7 @@ strip behind them is ours.
 | Surface   | Behaviour                                                                          |
 | --------- | ---------------------------------------------------------------------------------- |
 | Menu      | Localized from the OS locale; Save, Undo/Redo, edit roles, zoom, full screen, help |
-| Save      | Native Save dialog, `.svg` filter, suggested name from the brand name              |
+| Save      | Native Save dialog: `.svg` in the generator, `.scene.json` in the draw workspace   |
 | Clipboard | Electron's clipboard, with the web path kept as a fallback                         |
 | Links     | `http`/`https` only, opened in the default browser                                 |
 | Undo/Redo | Routed through the studio, so a field undo stays a field undo                      |
@@ -127,7 +127,8 @@ The renderer is treated as a hostile page:
 - `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`, `webviewTag: false`
 - a preload bridge with named verbs, never `ipcRenderer` or a filesystem path
 - every IPC handler checks the sender and validates the payload; SVG writes are capped at 8 MB and
-  must start with `<svg`
+  must start with `<svg`, and scene document writes are capped at 8 MB and must parse as a version-1
+  scene with an `elements` array
 - external navigation is denied and only http(s) URLs reach `shell.openExternal`
 - camera, microphone, location and notification permissions are denied
 - the production page carries a CSP; `object-src`, `base-uri` and form submissions are disabled

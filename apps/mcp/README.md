@@ -22,21 +22,21 @@ when the two disagree.
 
 ### `generate_logo` arguments
 
-| Argument        | Type               | Notes                                                                                                                          |
-| --------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `name`          | string             | **Required.** Letters `A`–`Z` are used; other characters are ignored.                                                          |
-| `keywords`      | string             | Comma or space separated, e.g. `"tech, minimal"`.                                                                              |
-| `brief`         | string             | Free text; its words are matched alongside the keywords.                                                                       |
-| `engine`        | string             | Force an engine: `monogram`, `wordmark`, `lettermark`, `apparatus`, `abstract`, `emblem`, `pictogram`, `halftone`, `scanline`. |
-| `palette`       | string             | A palette id, or a colour list such as `"ink, copper"`.                                                                        |
-| `font` / `icon` | string             | Force a typeface id / pictogram key.                                                                                           |
-| `seed`          | integer            | Mixed into the hash. Default `0`.                                                                                              |
-| `size`          | integer            | Square canvas, 16–4096. Default `512`.                                                                                         |
-| `variations`    | integer            | 1–6 concepts. Default `3`.                                                                                                     |
-| `background`    | boolean            | Emit an opaque background rectangle. Default transparent.                                                                      |
-| `preferences`   | object             | Hold decisions still, e.g. `{"container": "hexagon"}`.                                                                         |
-| `format`        | `svg` \| `summary` | `svg` (default) returns the markup; `summary` returns JSON metadata only.                                                      |
-| `outputDir`     | string             | When set, writes `<stem>-<n>.svg` into that directory.                                                                         |
+| Argument        | Type               | Notes                                                                                                                                            |
+| --------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`          | string             | **Required.** Letters `A`–`Z` are used; other characters are ignored.                                                                            |
+| `keywords`      | string             | Comma or space separated, e.g. `"tech, minimal"`.                                                                                                |
+| `brief`         | string             | Free text; its words are matched alongside the keywords.                                                                                         |
+| `engine`        | string             | Force an engine: `monogram`, `wordmark`, `lettermark`, `apparatus`, `abstract`, `emblem`, `pictogram`, `badge`, `plate`, `halftone`, `scanline`. |
+| `palette`       | string             | A palette id, or a colour list such as `"ink, copper"`.                                                                                          |
+| `font` / `icon` | string             | Force a typeface id / pictogram key.                                                                                                             |
+| `seed`          | integer            | Mixed into the hash. Default `0`.                                                                                                                |
+| `size`          | integer            | Square canvas, 16–4096. Default `512`.                                                                                                           |
+| `variations`    | integer            | 1–6 concepts. Default `3`.                                                                                                                       |
+| `background`    | boolean            | Emit an opaque background rectangle. Default transparent.                                                                                        |
+| `preferences`   | object             | Hold decisions still, e.g. `{"container": "hexagon"}`.                                                                                           |
+| `format`        | `svg` \| `summary` | `svg` (default) returns the markup; `summary` returns JSON metadata only.                                                                        |
+| `outputDir`     | string             | When set, writes `<stem>-<n>.svg` into that directory.                                                                                           |
 
 ## Resources
 

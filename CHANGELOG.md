@@ -9,6 +9,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **A badge engine, a machine-vision mood and a vision-blue palette.** `generate_logo` can draw flat
+  app-tile marks through the `plate` engine (squircle, circle or hexagon field with solid, ring or
+  lens concentric depth and a centred pictogram) and circular instrument seals through the `badge`
+  engine (closed rim, bezel band, graduated tick scale and solid core, in scale, segmented or reticle
+  mode). The brain carries a `machine-vision` mood with camera/3D/tracking keywords, three new
+  pictograms (`focus-frame`, `cube-scan`, `vector-polyline`) and a `vision-blue` palette matching the
+  application accent.
+- **Two heavy Archivo display cuts.** The brain gains `archivo-black` (weight 900) and
+  `archivo-expanded-black` (weight 900, width 125) from the vendored Archivo variable font, giving
+  scene text and wordmarks a wide poster-weight display face. `fonts.json` is now 15 family-weight
+  entries with 390 glyph outlines.
 - **Undo, redo and snapping in the Draw workspace.** The draw panel now carries the history controls
   and the snapping toggle the generated workspace already offered, so neither capability is reachable
   only by chord. The empty sheet offers the generated logo in place, an armed tool names its next click,

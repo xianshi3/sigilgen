@@ -1,9 +1,11 @@
 import type { LogoResult } from '@sigilgen/types'
+import { normaliseScene } from '@sigilgen/scene'
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WindowChrome } from '../src/components/chrome/WindowChrome'
 import type { DesktopBridge } from '../src/lib/desktop'
 import { copyText, downloadSvg } from '../src/lib/export'
+import { saveSceneDocument } from '../src/lib/sceneFile'
 
 /**
  * The desktop contract as the studio sees it.
@@ -23,6 +25,7 @@ function createBridge(overrides: Partial<DesktopBridge> = {}): DesktopBridge {
   return {
     platform: 'win32',
     saveSvg: vi.fn(async () => ({ saved: true, filePath: 'C:/acme.svg' })),
+    saveDocument: vi.fn(async () => ({ saved: true, filePath: 'C:/acme.scene.json' })),
     copyText: vi.fn(async () => true),
     onFullScreenChange: vi.fn(() => () => {}),
     onMenuAction: vi.fn(() => () => {}),
@@ -104,6 +107,24 @@ describe('native export', () => {
     window.sigilgenDesktop = createBridge({ saveSvg: vi.fn(async () => ({ saved: false })) })
 
     await expect(downloadSvg({ svg: '<svg/>' } as LogoResult, 'acme')).resolves.toBe(false)
+  })
+
+  it('writes a drawing document through the same dialog', async () => {
+    const bridge = createBridge()
+    window.sigilgenDesktop = bridge
+    const scene = normaliseScene({ version: 1, size: 512, elements: [] })
+
+    await expect(saveSceneDocument(scene, 'Acme')).resolves.toBe(true)
+    const [name, contents] = vi.mocked(bridge.saveDocument).mock.calls[0] ?? []
+    expect(name).toBe('acme.scene.json')
+    expect(JSON.parse(String(contents))).toMatchObject({ version: 1, size: 512 })
+  })
+
+  it('does not claim a save the reader cancelled', async () => {
+    window.sigilgenDesktop = createBridge({ saveDocument: vi.fn(async () => ({ saved: false })) })
+    const scene = normaliseScene({ version: 1, size: 512, elements: [] })
+
+    await expect(saveSceneDocument(scene, 'Acme')).resolves.toBe(false)
   })
 
   it('uses the native clipboard when one is available', async () => {

@@ -325,8 +325,10 @@ describe('list_options', () => {
       arguments: { kind: 'engines' },
     })
     const engines = JSON.parse(texts(result).join('')) as { id: string; hint: string }[]
-    expect(engines).toHaveLength(9)
+    expect(engines).toHaveLength(11)
     expect(engines.map(engine => engine.id)).toContain('pictogram')
+    expect(engines.map(engine => engine.id)).toContain('badge')
+    expect(engines.map(engine => engine.id)).toContain('plate')
     for (const engine of engines) {
       expect(engine.hint.length).toBeGreaterThan(0)
     }

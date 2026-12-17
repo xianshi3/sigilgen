@@ -1,16 +1,16 @@
 {
   "cases": {
-    "wordmark|graphite-signal|inter-light|ring-orbit|fd5182a780c9": "9be7c2e8437f66d184c9eaafb84b2beca571992e83c0343e5a64192fb7b6864b",
+    "lettermark|graphite-signal|inter-light|-|fd5182a780c9": "bb114dfcf377fcbf78dd39814851dcb5e635fd319f2efe0ce6c0d490d49034a9",
     "monogram|neon-synth|inter-semibold|terminal-window|45c95219ae0d": "d9393adf68a08b26e6e6bf3f54f6539839f60adab06b4aac456aac73e89bb547",
     "wordmark|signal-amber|space-grotesk-bold|coffee-cup|17567241434e": "81b51a032879525016bab14c0828e9cb9d6ee2f5eb8d7bc5575b33a9ca5f109c",
-    "pictogram|gold-atelier|plex-serif-regular|diamond-gem|ce0c746da272": "f9c7bed30958f636eb65d132319f89ab32bd70a1e719b6300f47b2dc0f94d662",
+    "badge|gold-atelier|plex-serif-regular|diamond-gem|ce0c746da272": "19f8269e33a8a9d67b5db89a6ed4d96459e33a6252c91084c171b6a7a021a876",
     "wordmark|paper-ledger|space-grotesk-bold|coffee-cup|2f05a12f3174": "54bbe96e1a6ec698220d211c072b4afc1907e3cf3dff17bc288a50b8251e8eab",
-    "emblem|azure-current|space-grotesk-medium|ship-wheel|eb5e61c8085d, abstract|signal-amber|space-grotesk-bold|-|037d32adf0d4, pictogram|signal-amber|space-grotesk-medium|compass-draft|b912c417a1d8, emblem|citrus-pop|archivo-regular|compass-draft|f38c0962789f, wordmark|turquoise-tide|inter-regular|compass-draft|35817d964746, pictogram|citrus-pop|space-grotesk-bold|hot-air-balloon|2a83bf4edf6e": "9bd104a4e958c87122ee58c4a982aaa1279ed52e5a8d5735a5c585ca4dc2f2cb",
-    "monogram|steel-forge|inter-bold|hard-hat|966b431d42b7, pictogram|cobalt-forge|inter-semibold|wrench|d83d90363bf9, lettermark|cobalt-forge|inter-bold|-|98fdce69fbe8, emblem|cobalt-forge|inter-bold|wrench|bfb7e6fbb7fc, emblem|cobalt-forge|inter-semibold|wrench|b0ec8c7f443f, wordmark|cobalt-forge|inter-bold|hard-hat|d5519ec8984f": "37c59d3f615d11df5e485f20a79f6ea9e384535edce5fafb8fc437f799ee68f4",
+    "emblem|azure-current|space-grotesk-medium|ship-wheel|eb5e61c8085d, emblem|signal-amber|space-grotesk-bold|hot-air-balloon|037d32adf0d4, plate|signal-amber|space-grotesk-medium|compass-draft|b912c417a1d8, emblem|citrus-pop|archivo-regular|compass-draft|f38c0962789f, wordmark|turquoise-tide|inter-regular|compass-draft|35817d964746, plate|citrus-pop|space-grotesk-bold|hot-air-balloon|2a83bf4edf6e": "6b4b8fd8aa34e3763ddaf452ecae2f092e42689991c3b0661e2ffa212a8ed66f",
+    "wordmark|steel-forge|inter-bold|hard-hat|966b431d42b7, plate|cobalt-forge|inter-semibold|wrench|d83d90363bf9, abstract|cobalt-forge|inter-bold|-|98fdce69fbe8, emblem|cobalt-forge|inter-bold|wrench|bfb7e6fbb7fc, badge|cobalt-forge|plex-serif-semibold|wrench|b0ec8c7f443f, wordmark|cobalt-forge|inter-bold|hard-hat|d5519ec8984f": "46e941900c53ce89a5ea17c2e194518daa26c61b57830e825b5fbd6e42993040",
     "emblem|custom-coffee|archivo-regular|flame-kitchen|280972664eb4": "2f40c553fe911a2eca4e3ff882be0a4e591e20028bc10ad25b282ade7bc167c1",
     "abstract|cobalt-forge|inter-bold|-|e4e4505adedb": "0648cf14d874efe7bdf44faac237b831bd3f7ed3831350b8f97592440e37cd82",
     "emblem|deep-ocean|work-sans-medium|shield-lock|014f24674f0b": "270e304c4b553ebe3abb39eed64a8e443be25c4061a9b01d62d7ce8e4298a984",
     "lettermark|violet-studio|inter-bold|-|0e395306aed0, lettermark|ink-monolith|inter-bold|-|5734cc883028, lettermark|ink-monolith|inter-bold|-|7ea7e023681e, lettermark|cobalt-forge|inter-bold|-|572d5b1232e7, lettermark|violet-studio|inter-bold|-|8076f511c5e6, lettermark|violet-studio|inter-bold|-|f48064f6c0d7": "20ed31742bd7a9d5d0bb8c5165c8e69e5d468fee6c6125abd0cd396ffbf4f471"
   },
-  "combined": "afb37dd34a4e778a1616bedefb732fb9333436a04da832c2ed217656a7248400"
+  "combined": "ca76ac09e78e2ebb9032d7e6b3c19fa796aba0da83fad853ae42d03d9c225514"
 }

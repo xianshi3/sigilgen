@@ -305,7 +305,14 @@ describe('generateLogo', () => {
       'lettermark',
       'scanline',
     ])
-    expect(withIcon.toSorted()).toEqual(['emblem', 'monogram', 'pictogram', 'wordmark'])
+    expect(withIcon.toSorted()).toEqual([
+      'badge',
+      'emblem',
+      'monogram',
+      'pictogram',
+      'plate',
+      'wordmark',
+    ])
   })
 
   it('explains every decision in the concept notes', () => {

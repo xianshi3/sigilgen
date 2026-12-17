@@ -51,7 +51,7 @@ export function installApplicationMenu(options: {
     label: labels.file,
     submenu: [
       {
-        label: labels.saveSvg,
+        label: labels.save,
         accelerator: 'CmdOrCtrl+S',
         click: () => options.onAction('save'),
       },

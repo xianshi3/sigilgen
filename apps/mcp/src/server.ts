@@ -55,6 +55,10 @@ const ENGINE_HINTS: Record<EngineName, string> = {
   abstract: 'Pure geometry, no type at all: orbits, lattices, waves, portals and ten more modes.',
   emblem: 'Pictogram and name inside one frame — badge, label, hospitality.',
   pictogram: 'The pictogram alone: on the page, sealed in a ring, or reversed out of a disc.',
+  badge:
+    'A circular precision badge: concentric rim, bezel band, graduated scale and a centred icon, in scale, segmented or reticle mode.',
+  plate:
+    'A flat app-tile with concentric depth (solid, ring or lens) carrying a centred pictogram or initials.',
   halftone: 'The initial screened as a field of dots sized by how deep the ink is.',
   scanline: 'The initial cut into horizontal bars — terminal, signal, developer.',
 }

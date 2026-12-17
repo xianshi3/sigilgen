@@ -9,7 +9,7 @@
 /** The localized strings the menu is built from. */
 export interface MenuLabels {
   file: string
-  saveSvg: string
+  save: string
   close: string
   quit: string
   edit: string
@@ -36,7 +36,7 @@ export interface MenuLabels {
 
 const EN: MenuLabels = {
   file: 'File',
-  saveSvg: 'Save SVG…',
+  save: 'Save…',
   close: 'Close Window',
   quit: 'Quit',
   edit: 'Edit',
@@ -63,7 +63,7 @@ const EN: MenuLabels = {
 
 const ZH: MenuLabels = {
   file: '文件',
-  saveSvg: '保存 SVG…',
+  save: '保存…',
   close: '关闭窗口',
   quit: '退出',
   edit: '编辑',
