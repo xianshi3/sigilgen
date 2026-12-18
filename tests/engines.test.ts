@@ -179,7 +179,7 @@ describe('route', () => {
     let letterish = 0
     for (let round = 0; round < 300; round++) {
       const engine = route(normaliseConfig({ name: 'QB' }), mood, new SeedResolver('short', round))
-      if (engine === 'monogram' || engine === 'lettermark') {
+      if (engine === 'monogram' || engine === 'lettermark' || engine === 'construct') {
         letterish++
       }
     }

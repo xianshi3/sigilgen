@@ -330,8 +330,8 @@ describe('scene errors', () => {
     expect(() => one({ type: 'text', text: 42, x: 0, y: 0, width: 10, height: 10 })).toThrow(
       /text must be a string/
     )
-    expect(() => one({ type: 'text', text: '123 !', x: 0, y: 0, width: 10, height: 10 })).toThrow(
-      /text needs at least one letter A–Z/
+    expect(() => one({ type: 'text', text: '!!!', x: 0, y: 0, width: 10, height: 10 })).toThrow(
+      /text needs at least one letter or digit/
     )
   })
 
@@ -377,6 +377,48 @@ describe('paint attributes', () => {
   it('resolves a background role to none when the palette has no background', () => {
     const scene = one({ type: 'circle', cx: 10, cy: 10, r: 5 }, { palette: 'graphite-signal' })
     expect(resolveSceneColour('background', scene)).toBe('none')
+  })
+
+  it('emits crisp caps, joins, miter limit and dash when asked', () => {
+    const { element, scene } = first({
+      type: 'path',
+      d: 'M 10 10 L 90 10 L 90 90',
+      fill: 'none',
+      stroke: '#000000',
+      strokeWidth: 6,
+      strokeLinecap: 'butt',
+      strokeLinejoin: 'miter',
+      strokeMiterlimit: 8,
+      dash: [12, 6],
+    })
+    expect(sceneElementToSvg(element, scene).attrs).toMatchObject({
+      fill: 'none',
+      stroke: '#000000',
+      'stroke-width': 6,
+      'stroke-linecap': 'butt',
+      'stroke-linejoin': 'miter',
+      'stroke-miterlimit': 8,
+      'stroke-dasharray': '12 6',
+    })
+    const svg = renderScene(scene)
+    expect(svg).toContain('stroke-linecap="butt"')
+    expect(svg).toContain('stroke-linejoin="miter"')
+    expect(svg).toContain('stroke-dasharray="12 6"')
+  })
+
+  it('refuses invalid stroke caps, joins and dash patterns', () => {
+    expect(() =>
+      one({ type: 'rect', x: 0, y: 0, width: 10, height: 10, strokeLinecap: 'flat' })
+    ).toThrow(/strokeLinecap must be one of/)
+    expect(() =>
+      one({ type: 'rect', x: 0, y: 0, width: 10, height: 10, strokeLinejoin: 'sharp' })
+    ).toThrow(/strokeLinejoin must be one of/)
+    expect(() => one({ type: 'rect', x: 0, y: 0, width: 10, height: 10, dash: [] })).toThrow(
+      /dash must be an array of 1 to 8 positive numbers/
+    )
+    expect(() => one({ type: 'rect', x: 0, y: 0, width: 10, height: 10, dash: [0] })).toThrow(
+      /dash 1 must be greater than zero/
+    )
   })
 })
 

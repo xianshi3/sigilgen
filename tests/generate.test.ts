@@ -296,11 +296,12 @@ describe('generateLogo', () => {
       const logo = generateLogo({ name: 'Acme', keywords: 'tech', engine })
       ;(logo.icon === null ? withoutIcon : withIcon).push(engine)
     }
-    // `abstract` draws only geometry, and `lettermark`, `apparatus`, `halftone` and `scanline` are
-    // type-only by definition.
+    // `abstract` draws only geometry, and `lettermark`, `apparatus`, `construct`, `halftone` and
+    // `scanline` are type-only by definition.
     expect(withoutIcon.toSorted()).toEqual([
       'abstract',
       'apparatus',
+      'construct',
       'halftone',
       'lettermark',
       'scanline',

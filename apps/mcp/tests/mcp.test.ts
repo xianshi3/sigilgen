@@ -119,7 +119,13 @@ describe('handshake', () => {
     expect(client.getServerVersion()?.name).toBe(SERVER_NAME)
     const { tools } = await client.listTools()
     const names = tools.map(tool => tool.name).toSorted()
-    expect(names).toEqual(['generate_logo', 'import_logo', 'list_options', 'render_scene'])
+    expect(names).toEqual([
+      'generate_logo',
+      'import_logo',
+      'list_options',
+      'measure_scene',
+      'render_scene',
+    ])
     const generate = tools.find(tool => tool.name === 'generate_logo')
     expect(generate?.inputSchema.required).toContain('name')
     const render = tools.find(tool => tool.name === 'render_scene')
@@ -285,6 +291,59 @@ describe('render_scene', () => {
   })
 })
 
+describe('measure_scene', () => {
+  it('reports the painted ink and per-element bounds as JSON', async () => {
+    const { client } = await connect()
+    const result = await client.callTool({
+      name: 'measure_scene',
+      arguments: {
+        scene: {
+          size: 512,
+          elements: [
+            { type: 'rect', name: 'Tile', x: 100, y: 100, width: 120, height: 80, fill: '#000000' },
+            {
+              type: 'text',
+              name: 'Label',
+              text: 'MES-01',
+              font: 'inter-bold',
+              x: 100,
+              y: 300,
+              width: 312,
+              height: 60,
+              fill: '#000000',
+            },
+          ],
+        },
+      },
+    })
+    expect(result.isError).toBeFalsy()
+    const measured = JSON.parse(texts(result).join('')) as {
+      size: number
+      centre: { x: number; y: number }
+      ink: { x: number; y: number; width: number; height: number }
+      offset: { x: number; y: number }
+      elements: { name?: string; type: string; bounds: { width: number } | null }[]
+    }
+    expect(measured.size).toBe(512)
+    expect(measured.centre).toEqual({ x: 256, y: 256 })
+    expect(measured.elements).toHaveLength(2)
+    expect(measured.elements[1]?.name).toBe('Label')
+    expect(measured.elements[1]?.bounds?.width).toBeLessThan(312)
+    expect(measured.ink.width).toBeGreaterThan(0)
+    expect(typeof measured.offset.x).toBe('number')
+  })
+
+  it('rejects a bad scene without throwing', async () => {
+    const { client } = await connect()
+    const result = await client.callTool({
+      name: 'measure_scene',
+      arguments: { scene: { elements: [{ type: 'circle', cx: 10, cy: 10 }] } },
+    })
+    expect(result.isError).toBe(true)
+    expect(texts(result).join(' ')).toContain('scene')
+  })
+})
+
 describe('import_logo', () => {
   it('returns an editable scene and a preview', async () => {
     const { client } = await connect()
@@ -325,10 +384,11 @@ describe('list_options', () => {
       arguments: { kind: 'engines' },
     })
     const engines = JSON.parse(texts(result).join('')) as { id: string; hint: string }[]
-    expect(engines).toHaveLength(11)
+    expect(engines).toHaveLength(12)
     expect(engines.map(engine => engine.id)).toContain('pictogram')
     expect(engines.map(engine => engine.id)).toContain('badge')
     expect(engines.map(engine => engine.id)).toContain('plate')
+    expect(engines.map(engine => engine.id)).toContain('construct')
     for (const engine of engines) {
       expect(engine.hint.length).toBeGreaterThan(0)
     }

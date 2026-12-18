@@ -54,6 +54,8 @@ describe('public API', () => {
       'sceneFromLogo',
       'sceneElementToSvg',
       'sceneElementBounds',
+      'sceneElementInkBounds',
+      'measureScene',
       'sceneElementTransform',
       'sceneToSvgElements',
       'SCENE_DEFAULT_SIZE',

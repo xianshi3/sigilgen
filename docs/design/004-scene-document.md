@@ -30,19 +30,23 @@ interface LogoScene {
 
 Every element shares:
 
-| Field         | Meaning                                                        |
-| ------------- | -------------------------------------------------------------- |
-| `id`          | Stable identity for selection and layer operations             |
-| `name`        | Optional layer label                                           |
-| `hidden`      | Kept in the document, skipped when drawing                     |
-| `translate`   | `[x, y]` applied after the element's own geometry              |
-| `rotate`      | Degrees, clockwise around the element's own centre             |
-| `scale`       | Uniform, around the element's own centre                       |
-| `opacity`     | `0..1`                                                         |
-| `fill`        | Colour, palette role, or `none`                                |
-| `stroke`      | Colour, palette role, or `none`                                |
-| `strokeWidth` | User units, default `2`                                        |
-| `fillRule`    | `nonzero` or `evenodd` for paths that cut holes with sub-paths |
+| Field              | Meaning                                                        |
+| ------------------ | -------------------------------------------------------------- |
+| `id`               | Stable identity for selection and layer operations             |
+| `name`             | Optional layer label                                           |
+| `hidden`           | Kept in the document, skipped when drawing                     |
+| `translate`        | `[x, y]` applied after the element's own geometry              |
+| `rotate`           | Degrees, clockwise around the element's own centre             |
+| `scale`            | Uniform, around the element's own centre                       |
+| `opacity`          | `0..1`                                                         |
+| `fill`             | Colour, palette role, or `none`                                |
+| `stroke`           | Colour, palette role, or `none`                                |
+| `strokeWidth`      | User units, default `2`                                        |
+| `strokeLinecap`    | `butt`, `round` (default) or `square`                          |
+| `strokeLinejoin`   | `miter`, `round` (default) or `bevel`                          |
+| `strokeMiterlimit` | `1..20` when joining with `miter`                              |
+| `dash`             | Stroke dash pattern, 1–8 positive lengths in user units        |
+| `fillRule`         | `nonzero` or `evenodd` for paths that cut holes with sub-paths |
 
 The primitive types are:
 
@@ -71,6 +75,19 @@ A text element is fitted into its box with `fitText`, then compiled to outlines 
 brain's `fonts.json`. Nothing measures text in the browser, nothing parses a font at runtime, and the
 exported document contains paths rather than `<text>`. That keeps the flat-SVG contract and makes the
 same scene render identically in the browser, in Node and through MCP.
+
+The brain's font data covers uppercase `A`–`Z`, digits `0`–`9` and the technical punctuation
+`. , : - / + & % # ( )` (plus the space advance). Scene text is uppercased and stripped to that set,
+so labels such as `MES-01`, `REV A` or `24/7` compile to outlines without a system font.
+
+## Measuring ink
+
+`sceneElementBounds` answers the editor's question — the box the selection outline should wrap — and
+measures a text run by its layout box. `sceneElementInkBounds` answers the drawing question: it
+compiles the element and measures what is actually painted, including strokes at half their width and
+the element's translate/rotate/scale. `measureScene(scene)` returns the canvas centre, the union of
+visible ink, the offset of that ink centre from the canvas centre, and per-element ink bounds. That
+is what an alignment pass or a model should use to centre and place a mark.
 
 ## Pipeline
 
@@ -124,12 +141,14 @@ becomes absence rather than a white screen; the workspace then opens a blank can
 
 ## MCP
 
-Two tools expose the same document:
+Three tools expose the same document:
 
 - `import_logo` runs the generator once and returns the resulting scene, so a model can start from a
   curated concept.
 - `render_scene` validates and renders a complete scene, returning SVG and a PNG preview (when `sharp` is
   available). `sigilgen://scene/schema` carries the grammar and a worked example.
+- `measure_scene` validates a scene and returns its painted ink bounds, per element and overall, plus
+  the offset of the ink centre from the canvas centre, so a model can align with real numbers.
 
 A stateless full-scene call was chosen over server-side sessions: the model already holds the document
 in context, the call is deterministic, and there is no hidden state to expire or corrupt. Large scenes

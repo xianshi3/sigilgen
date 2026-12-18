@@ -97,9 +97,9 @@ describe('textPath', () => {
   })
 
   it('draws no letter the font does not define, rather than substituting one', () => {
-    // Silently substituting a wrong letter would be worse than a gap. Digits are not in the brain, so
-    // `A1B` must contribute exactly the sub-paths of `A` and `B` and nothing else.
-    expect(subPathCount('A1B')).toBe(subPathCount('AB'))
+    // Silently substituting a wrong letter would be worse than a gap. `!` is not in the brain, so
+    // `A!B` must contribute exactly the sub-paths of `A` and `B` and nothing else.
+    expect(subPathCount('A!B')).toBe(subPathCount('AB'))
   })
 
   it('advances past a letter it cannot draw, so measuring and drawing agree', () => {

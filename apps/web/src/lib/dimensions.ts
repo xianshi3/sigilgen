@@ -1,6 +1,7 @@
 import { BADGE_MODES } from '@sigilgen/engines/badge'
 import { MODES } from '@sigilgen/engines/abstract'
 import { APPARATUS_STYLES } from '@sigilgen/engines/apparatus'
+import { CONSTRUCT_STYLES } from '@sigilgen/engines/construct'
 import { FRAMES } from '@sigilgen/engines/emblem'
 import { ACCENTS } from '@sigilgen/engines/lettermark'
 import { PICTOGRAM_MODES } from '@sigilgen/engines/pictogram'
@@ -42,6 +43,7 @@ export const DIMENSIONS: Record<EngineName, readonly DimensionSpec[]> = {
   ],
   lettermark: [{ dimension: 'accent', label: 'dimension.accent', values: ACCENTS }],
   apparatus: [{ dimension: 'style', label: 'dimension.style', values: APPARATUS_STYLES }],
+  construct: [{ dimension: 'style', label: 'dimension.style', values: CONSTRUCT_STYLES }],
   emblem: [{ dimension: 'frame', label: 'dimension.frame', values: FRAMES }],
   abstract: [{ dimension: 'mode', label: 'dimension.mode', values: MODES }],
   pictogram: [{ dimension: 'mode', label: 'dimension.mode', values: PICTOGRAM_MODES }],

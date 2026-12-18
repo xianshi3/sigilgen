@@ -18,6 +18,7 @@ import type { SeedResolver } from '../seed-resolver'
 const ICONLESS_ENGINES: ReadonlySet<EngineName> = new Set([
   'lettermark',
   'apparatus',
+  'construct',
   'abstract',
   'halftone',
   'scanline',

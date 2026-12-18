@@ -130,6 +130,15 @@ describe('fonts', () => {
     }
   })
 
+  it('defines the digits and technical punctuation scene text accepts', () => {
+    for (const font of FONTS) {
+      for (const character of '0123456789.,:-/+&%#()') {
+        expect(font.glyphs[character], `${font.id}/${character}`).toBeTypeOf('string')
+        expect((font.glyphs[character] ?? '').length, `${font.id}/${character}`).toBeGreaterThan(0)
+      }
+    }
+  })
+
   it('emits only safe absolute path commands', () => {
     for (const font of FONTS) {
       for (const [letter, d] of Object.entries(font.glyphs)) {
@@ -171,9 +180,11 @@ describe('fonts', () => {
         const left = (bounds as { minX: number }).minX
         const right = advance - (bounds as { maxX: number }).maxX
         // Tiny optical overhangs are part of real designs: Archivo Expanded Black lets `X` reach six
-        // units past its advance, and the extractor's own guard allows up to 1% of the em.
-        expect(left, `${font.id}/${letter} left overhang`).toBeGreaterThanOrEqual(-10)
-        expect(right, `${font.id}/${letter} right overhang`).toBeGreaterThanOrEqual(-10)
+        // units past its advance. Letters get 1% of the em; punctuation gets 5% because slashes and
+        // parentheses lean into their neighbours, matching the extractor's own guard.
+        const tolerance = /^[A-Z]$/.test(letter) ? 10 : 50
+        expect(left, `${font.id}/${letter} left overhang`).toBeGreaterThanOrEqual(-tolerance)
+        expect(right, `${font.id}/${letter} right overhang`).toBeGreaterThanOrEqual(-tolerance)
       }
     }
   })

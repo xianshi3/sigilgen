@@ -14,8 +14,9 @@
  *
  * Output contains no `<linearGradient>`, `<radialGradient>`, `<filter>`, `<mask>`, `<clipPath>`,
  * `<pattern>`, `<image>`, `<foreignObject>`, `<script>` or `<use>`. Only `fill`, `stroke`,
- * `stroke-width`, `stroke-linecap`, `stroke-linejoin`, `opacity`, `fill-rule`, `d`, `x`, `y`, `width`,
- * `height`, `cx`, `cy`, `r`, `rx`, `ry`, `x1`, `y1`, `x2`, `y2`, `points` and `viewBox` survive.
+ * `stroke-width`, `stroke-linecap`, `stroke-linejoin`, `stroke-miterlimit`, `stroke-dasharray`,
+ * `opacity`, `fill-rule`, `d`, `x`, `y`, `width`, `height`, `cx`, `cy`, `r`, `rx`, `ry`, `x1`, `y1`,
+ * `x2`, `y2`, `points` and `viewBox` survive.
  *
  * A `viewBox` is always used instead of fixed pixel dimensions, so the output scales.
  */
@@ -44,6 +45,7 @@ const GLOBAL_ATTRS: ReadonlySet<string> = new Set([
   'stroke-width',
   'stroke-linecap',
   'stroke-linejoin',
+  'stroke-miterlimit',
   'stroke-dasharray',
   'stroke-dashoffset',
   'opacity',

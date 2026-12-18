@@ -107,6 +107,7 @@ export function resolveFont(
     engine === 'monogram' ||
     engine === 'lettermark' ||
     engine === 'apparatus' ||
+    engine === 'construct' ||
     engine === 'halftone' ||
     engine === 'scanline'
   ) {
@@ -164,6 +165,7 @@ export function explainFont(font: FontEntry, engine: EngineName, forced: string 
     engine === 'monogram' ||
     engine === 'lettermark' ||
     engine === 'apparatus' ||
+    engine === 'construct' ||
     engine === 'halftone' ||
     engine === 'scanline'
       ? 'letterforms must survive at icon size'

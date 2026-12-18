@@ -1,5 +1,5 @@
 /**
- * Chooses which of the eleven engines draws a concept.
+ * Chooses which of the twelve engines draws a concept.
  *
  * Routing combines three inputs: the mood's declared engine weights, structural facts about the name
  * (how many letters, how many words), and any engine the caller forced.
@@ -12,6 +12,7 @@
  * | `wordmark` | name has 4–14 letters | icon plus brand name, horizontal or stacked |
  * | `lettermark` | minimal or abbreviation brands | letters only, no icon |
  * | `apparatus` | technical, instrument or signage briefs | initials in a chamfered core, framed by hairlines |
+ * | `construct` | industrial-software, automation or manufacturing briefs | initials reversed out of a rigid chamfered plate with a built accent |
  * | `abstract` | abstract or generative concepts | seed-driven pure geometry, no text |
  * | `emblem` | badge, manufacturing or hospitality concepts | icon inside a frame with the name below |
  * | `pictogram` | product, app or icon-led briefs | the pictogram alone, sealed or reversed out |
@@ -24,6 +25,7 @@
 import { abstract } from './engines/abstract'
 import { apparatus } from './engines/apparatus'
 import { badge } from './engines/badge'
+import { construct } from './engines/construct'
 import { emblem } from './engines/emblem'
 import { halftone } from './engines/halftone'
 import { lettermark } from './engines/lettermark'
@@ -53,6 +55,7 @@ export const ENGINES: Readonly<Record<EngineName, Engine>> = Object.freeze({
   wordmark,
   lettermark,
   apparatus,
+  construct,
   abstract,
   emblem,
   pictogram,
@@ -85,6 +88,7 @@ export function engineWeights(
     wordmark: 0,
     lettermark: 0,
     apparatus: 0,
+    construct: 0,
     abstract: 0,
     emblem: 0,
     pictogram: 0,

@@ -14,6 +14,7 @@ curated JSON brain, and the same call always returns the same bytes.
 | `generate_logo` | Generate 1–6 concepts for a brand. Returns each concept's SVG (default) or a JSON summary. Can write files into a directory. |
 | `import_logo`   | Run the generator once and return that concept as an editable scene, with a PNG preview by default.                          |
 | `render_scene`  | Draw an explicit scene of shapes, text and pictograms. Returns SVG and a PNG preview by default.                             |
+| `measure_scene` | Measure the painted ink bounds of a scene and the offset of its centre from the canvas centre, as JSON.                      |
 | `list_options`  | The ids the generator accepts, one catalogue at a time: `engines`, `palettes`, `fonts`, `icons`, `moods`.                    |
 
 The brand name's own words are matched as well: `Northwind Coffee` reaches the coffee mood and a
@@ -22,21 +23,21 @@ when the two disagree.
 
 ### `generate_logo` arguments
 
-| Argument        | Type               | Notes                                                                                                                                            |
-| --------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `name`          | string             | **Required.** Letters `A`–`Z` are used; other characters are ignored.                                                                            |
-| `keywords`      | string             | Comma or space separated, e.g. `"tech, minimal"`.                                                                                                |
-| `brief`         | string             | Free text; its words are matched alongside the keywords.                                                                                         |
-| `engine`        | string             | Force an engine: `monogram`, `wordmark`, `lettermark`, `apparatus`, `abstract`, `emblem`, `pictogram`, `badge`, `plate`, `halftone`, `scanline`. |
-| `palette`       | string             | A palette id, or a colour list such as `"ink, copper"`.                                                                                          |
-| `font` / `icon` | string             | Force a typeface id / pictogram key.                                                                                                             |
-| `seed`          | integer            | Mixed into the hash. Default `0`.                                                                                                                |
-| `size`          | integer            | Square canvas, 16–4096. Default `512`.                                                                                                           |
-| `variations`    | integer            | 1–6 concepts. Default `3`.                                                                                                                       |
-| `background`    | boolean            | Emit an opaque background rectangle. Default transparent.                                                                                        |
-| `preferences`   | object             | Hold decisions still, e.g. `{"container": "hexagon"}`.                                                                                           |
-| `format`        | `svg` \| `summary` | `svg` (default) returns the markup; `summary` returns JSON metadata only.                                                                        |
-| `outputDir`     | string             | When set, writes `<stem>-<n>.svg` into that directory.                                                                                           |
+| Argument        | Type               | Notes                                                                                                                                                         |
+| --------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`          | string             | **Required.** Letters `A`–`Z` are used; other characters are ignored.                                                                                         |
+| `keywords`      | string             | Comma or space separated, e.g. `"tech, minimal"`.                                                                                                             |
+| `brief`         | string             | Free text; its words are matched alongside the keywords.                                                                                                      |
+| `engine`        | string             | Force an engine: `monogram`, `wordmark`, `lettermark`, `apparatus`, `construct`, `abstract`, `emblem`, `pictogram`, `badge`, `plate`, `halftone`, `scanline`. |
+| `palette`       | string             | A palette id, or a colour list such as `"ink, copper"`.                                                                                                       |
+| `font` / `icon` | string             | Force a typeface id / pictogram key.                                                                                                                          |
+| `seed`          | integer            | Mixed into the hash. Default `0`.                                                                                                                             |
+| `size`          | integer            | Square canvas, 16–4096. Default `512`.                                                                                                                        |
+| `variations`    | integer            | 1–6 concepts. Default `3`.                                                                                                                                    |
+| `background`    | boolean            | Emit an opaque background rectangle. Default transparent.                                                                                                     |
+| `preferences`   | object             | Hold decisions still, e.g. `{"container": "hexagon"}`.                                                                                                        |
+| `format`        | `svg` \| `summary` | `svg` (default) returns the markup; `summary` returns JSON metadata only.                                                                                     |
+| `outputDir`     | string             | When set, writes `<stem>-<n>.svg` into that directory.                                                                                                        |
 
 ## Resources
 
@@ -56,6 +57,13 @@ stateless, reproducible, and cannot expire between messages. A scene is a square
 painted in order. Coordinates are user units with the origin at the top-left, and colours may be a hex
 literal, a CSS colour name, or a palette role (`primary`, `secondary`, `accent`, `highlight`,
 `background`). Roles need a `palette` id; text uses a brain font and is compiled to outlines.
+
+Strokes default to round caps and joins. Set `strokeLinecap: "butt"`, `strokeLinejoin: "miter"` and
+`strokeMiterlimit` for crisp machined corners, and `dash` for dashed drafting guides. Text draws
+letters `A`–`Z`, digits `0`–`9`, spaces and `. , : - / + & % # ( )`; anything else is removed. Before
+finalising a layout, call `measure_scene` with the same scene: it returns each element's painted ink
+bounds (text measured from its compiled outlines, strokes at half width) and the offset of the overall
+ink centre from the canvas centre.
 
 ```json
 {
@@ -79,10 +87,11 @@ A model cannot see SVG text, which is why the preview is a PNG image content blo
 display images still receives the SVG and the scene JSON. PNG needs the optional `sharp` dependency; SVG
 works without it.
 
-| Tool           | Arguments                                                                                          |
-| -------------- | -------------------------------------------------------------------------------------------------- |
-| `render_scene` | `scene` (required), `format` (`svg`, `png`, `both`, `summary`), `previewSize`, `outputDir`         |
-| `import_logo`  | the brand arguments from `generate_logo`, plus `format` (`scene`, `svg`, `png`, `both`, `summary`) |
+| Tool            | Arguments                                                                                          |
+| --------------- | -------------------------------------------------------------------------------------------------- |
+| `render_scene`  | `scene` (required), `format` (`svg`, `png`, `both`, `summary`), `previewSize`, `outputDir`         |
+| `measure_scene` | `scene` (required)                                                                                 |
+| `import_logo`   | the brand arguments from `generate_logo`, plus `format` (`scene`, `svg`, `png`, `both`, `summary`) |
 
 ## Install and run
 

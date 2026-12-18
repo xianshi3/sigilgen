@@ -7,12 +7,13 @@
 
 import type { SeedResolver } from './seed-resolver'
 
-/** Identifier of one of the eleven rendering engines. */
+/** Identifier of one of the twelve rendering engines. */
 export type EngineName =
   | 'monogram'
   | 'wordmark'
   | 'lettermark'
   | 'apparatus'
+  | 'construct'
   | 'abstract'
   | 'emblem'
   | 'pictogram'
@@ -27,6 +28,7 @@ export const ENGINE_NAMES: readonly EngineName[] = [
   'wordmark',
   'lettermark',
   'apparatus',
+  'construct',
   'abstract',
   'emblem',
   'pictogram',

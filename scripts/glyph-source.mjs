@@ -25,8 +25,12 @@ import * as fontkit from 'fontkit'
 /** The brain's coordinate space. */
 const UPEM = 1000
 
-/** Uppercase letters, plus the space that wordmarks need. */
-export const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+/**
+ * Characters the brain can draw: uppercase letters, digits and the small punctuation set technical
+ * labels need (decimals, ranges, ratios, units, revision marks). A space is added by the extractor
+ * below because it carries an advance rather than an outline.
+ */
+export const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:-/+&%#()'
 
 /**
  * Formats a coordinate for path data: at most 2 decimals, no trailing zeros, no negative zero.
@@ -68,7 +72,7 @@ export function extractFamily(spec) {
   /** @type {Record<string, number>} */
   const advance = {}
 
-  for (const letter of `${LETTERS} `) {
+  for (const letter of `${GLYPHS} `) {
     const glyph = font.glyphForCodePoint(letter.codePointAt(0) ?? 0)
     advance[letter] = Math.round(glyph.advanceWidth * scale)
     if (letter === ' ') {
@@ -77,18 +81,19 @@ export function extractFamily(spec) {
     }
     const d = toPath(glyph, scale, cap)
     if (d === '') {
-      throw new Error(`font ${spec.id}: glyph ${letter} has no outline`)
+      throw new Error(`font ${spec.id}: glyph ${JSON.stringify(letter)} has no outline`)
     }
     // Ink has to sit inside its own advance box, or letters collide and centred marks drift off centre.
-    // Both failures are invisible in a path dump and obvious in a rendered word. A little slack because
-    // a few designs let a terminal overhang its advance on purpose.
-    const slack = UPEM * 0.01
+    // Both failures are invisible in a path dump and obvious in a rendered word. Letters get 1% of the
+    // em of slack because a few designs let a terminal overhang its advance on purpose; punctuation
+    // gets 5% because slashes and parentheses are drawn to lean into their neighbours.
+    const slack = UPEM * (/^[A-Z]$/.test(letter) ? 0.01 : 0.05)
     const ink = glyph.bbox
     if (ink.minX * scale < -slack || ink.maxX * scale > advance[letter] + slack) {
       throw new Error(
-        `font ${spec.id}: glyph ${letter} ink spans ${fmt(ink.minX * scale)}..${fmt(
+        `font ${spec.id}: glyph ${JSON.stringify(letter)} ink spans ${fmt(ink.minX * scale)}..${fmt(
           ink.maxX * scale
-        )} but its advance is ${advance[letter]}`
+        )} but its advance is ${advance[letter]} (slack ${fmt(slack)})`
       )
     }
     glyphs[letter] = d

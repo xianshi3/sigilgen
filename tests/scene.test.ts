@@ -90,7 +90,7 @@ describe('normaliseScene', () => {
       elements: [
         {
           type: 'text',
-          text: 'a1b-2c',
+          text: 'a1b-2c!',
           x: 0,
           y: 0,
           width: 100,
@@ -98,7 +98,7 @@ describe('normaliseScene', () => {
         },
       ],
     })
-    expect(normal.elements[0]).toMatchObject({ type: 'text', text: 'ABC' })
+    expect(normal.elements[0]).toMatchObject({ type: 'text', text: 'A1B-2C' })
   })
 })
 

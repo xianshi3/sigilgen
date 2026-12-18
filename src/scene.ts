@@ -95,6 +95,20 @@ export interface SceneElementBase {
   stroke?: SceneColour
   /** Stroke width in user units. Defaults to 2 when a stroke is present. */
   strokeWidth?: number
+  /**
+   * Stroke end caps. Defaults to `round` when omitted; set `butt` for ruled and machined geometry
+   * where a rounded terminal would look soft.
+   */
+  strokeLinecap?: 'butt' | 'round' | 'square'
+  /**
+   * Stroke corner joins. Defaults to `round` when omitted; set `miter` for crisp 90° and 45°
+   * corners, optionally with {@link strokeMiterlimit}.
+   */
+  strokeLinejoin?: 'miter' | 'round' | 'bevel'
+  /** Miter join limit (1–20) when `strokeLinejoin` is `miter`. SVG's default is 4. */
+  strokeMiterlimit?: number
+  /** Dash pattern in user units (SVG `stroke-dasharray`), e.g. `[8, 6]` for drafting guides. */
+  dash?: number[]
   /** Fill rule for paths that cut holes with sub-paths. */
   fillRule?: 'nonzero' | 'evenodd'
 }
@@ -167,7 +181,9 @@ export interface ScenePath extends SceneElementBase {
 /** A text run set from the brain's own outlines. */
 export interface SceneText extends SceneElementBase {
   type: 'text'
-  /** Letters A–Z and spaces; other characters are removed. */
+  /**
+   * Letters A–Z, digits 0–9, spaces and the punctuation `.,:-/+&%#()`; other characters are removed.
+   */
   text: string
   /** A brain font id. Defaults to the scene's font, then `inter-regular`. */
   font?: string
@@ -364,6 +380,38 @@ function uniqueId(base: string, used: Set<string>): string {
   return candidate
 }
 
+/** Reads an optional enum field. */
+function optionalEnum<T extends string>(
+  value: unknown,
+  allowed: readonly T[],
+  label: string
+): T | undefined {
+  if (value === undefined || value === null) {
+    return undefined
+  }
+  if (typeof value !== 'string' || !(allowed as readonly string[]).includes(value)) {
+    throw new SceneError(`${label} must be one of ${allowed.map(item => `"${item}"`).join(', ')}`)
+  }
+  return value as T
+}
+
+/** Reads an optional dash pattern: one to eight positive lengths, in user units. */
+function readDash(value: unknown, index: number, size: number): number[] | undefined {
+  if (value === undefined || value === null) {
+    return undefined
+  }
+  if (!Array.isArray(value) || value.length < 1 || value.length > 8) {
+    throw new SceneError(`element ${index + 1}: dash must be an array of 1 to 8 positive numbers`)
+  }
+  return value.map((entry, entryIndex) => {
+    const number = numberField(entry, `element ${index + 1} dash ${entryIndex + 1}`)
+    if (number <= 0) {
+      throw new SceneError(`element ${index + 1}: dash ${entryIndex + 1} must be greater than zero`)
+    }
+    return round(clamp(number, 0.01, size * 4))
+  })
+}
+
 /** Reads the shared fields of an element. */
 function commonFields(
   raw: Record<string, unknown>,
@@ -391,6 +439,22 @@ function commonFields(
   const scale = optionalNumber(raw['scale'], `element ${index + 1} scale`, 1)
   const opacity = optionalNumber(raw['opacity'], `element ${index + 1} opacity`, 1)
   const strokeWidth = optionalNumber(raw['strokeWidth'], `element ${index + 1} strokeWidth`, 2)
+  const strokeLinecap = optionalEnum(
+    raw['strokeLinecap'],
+    ['butt', 'round', 'square'] as const,
+    `element ${index + 1}: strokeLinecap`
+  )
+  const strokeLinejoin = optionalEnum(
+    raw['strokeLinejoin'],
+    ['miter', 'round', 'bevel'] as const,
+    `element ${index + 1}: strokeLinejoin`
+  )
+  const miterRaw = raw['strokeMiterlimit']
+  const strokeMiterlimit =
+    miterRaw === undefined || miterRaw === null
+      ? undefined
+      : round(clamp(numberField(miterRaw, `element ${index + 1} strokeMiterlimit`), 1, 20))
+  const dash = readDash(raw['dash'], index, size)
   const { fillRule } = raw
   if (fillRule !== undefined && fillRule !== 'nonzero' && fillRule !== 'evenodd') {
     throw new SceneError(`element ${index + 1}: fillRule must be "nonzero" or "evenodd"`)
@@ -406,6 +470,10 @@ function commonFields(
     fill: validatePaint(raw['fill'], palette, `element ${index + 1} fill`),
     stroke: validatePaint(raw['stroke'], palette, `element ${index + 1} stroke`),
     strokeWidth: round(clamp(strokeWidth, 0, size / 2)),
+    strokeLinecap,
+    strokeLinejoin,
+    strokeMiterlimit,
+    dash,
     fillRule: fillRule as 'nonzero' | 'evenodd' | undefined,
   }
 }
@@ -537,11 +605,13 @@ function normaliseElement(
       }
       const text = raw['text']
         .toUpperCase()
-        .replace(/[^A-Z ]+/g, '')
+        .replace(/[^A-Z0-9 .,:+/&%#()-]+/g, '')
         .trim()
         .slice(0, SCENE_MAX_TEXT)
-      if (text === '' || !/[A-Z]/.test(text)) {
-        throw new SceneError(`element ${index + 1}: text needs at least one letter A–Z`)
+      if (text === '' || !/[A-Z0-9]/.test(text)) {
+        throw new SceneError(
+          `element ${index + 1}: text needs at least one letter or digit A–Z 0–9`
+        )
       }
       const fontId = optionalString(raw['font'], `element ${index + 1} font`) ?? defaultFont
       if (fontId !== null && fontId !== undefined && findFont(fontId) === undefined) {
@@ -773,21 +843,12 @@ export function sceneElementTransform(element: SceneElement): string | null {
   return parts.join(' ')
 }
 
-/**
- * The axis-aligned bounds of an element after its transform.
- *
- * Used by the studio to draw the selection outline around rotated and scaled elements without reading
- * the DOM. The result is the box the reader sees, not the untransformed geometry.
- *
- * @param element - The element.
- * @returns Bounds in user units, or `null` when the geometry has no area.
- */
-export function sceneElementBounds(element: SceneElement): SceneBounds | null {
-  const bounds = baseBounds(element)
-  if (bounds === null) {
-    return null
-  }
-  const centre = baseCentre(element)
+/** Applies an element's translate, rotate and scale about its base centre to a box. */
+function transformBounds(
+  bounds: SceneBounds,
+  centre: { x: number; y: number },
+  element: SceneElement
+): SceneBounds {
   const scale = element.scale ?? 1
   const radians = ((element.rotate ?? 0) * Math.PI) / 180
   const cos = Math.cos(radians)
@@ -820,6 +881,193 @@ export function sceneElementBounds(element: SceneElement): SceneBounds | null {
   }
 }
 
+/**
+ * The axis-aligned bounds of an element after its transform.
+ *
+ * Used by the studio to draw the selection outline around rotated and scaled elements without reading
+ * the DOM. The result is the box the reader sees, not the untransformed geometry.
+ *
+ * @param element - The element.
+ * @returns Bounds in user units, or `null` when the geometry has no area.
+ */
+export function sceneElementBounds(element: SceneElement): SceneBounds | null {
+  const bounds = baseBounds(element)
+  if (bounds === null) {
+    return null
+  }
+  return transformBounds(bounds, baseCentre(element), element)
+}
+
+/** Reads the bounds of a compiled SVG node, without transforms, including its stroke at half width. */
+function nodeBounds(node: SVGElement): SceneBounds | null {
+  const { attrs } = node
+  const numeric = (key: string): number => {
+    const value = Number(attrs[key])
+    return Number.isFinite(value) ? value : 0
+  }
+  let bounds: SceneBounds | null = null
+  if (node.tag === 'path') {
+    const { d } = attrs
+    const parsed = typeof d === 'string' ? pathBounds(d) : null
+    bounds = parsed === null ? null : toSceneBounds(parsed)
+  } else if (node.tag === 'rect') {
+    bounds = {
+      x: numeric('x'),
+      y: numeric('y'),
+      width: numeric('width'),
+      height: numeric('height'),
+    }
+  } else if (node.tag === 'circle') {
+    const r = numeric('r')
+    bounds = { x: numeric('cx') - r, y: numeric('cy') - r, width: r * 2, height: r * 2 }
+  } else if (node.tag === 'ellipse') {
+    const rx = numeric('rx')
+    const ry = numeric('ry')
+    bounds = { x: numeric('cx') - rx, y: numeric('cy') - ry, width: rx * 2, height: ry * 2 }
+  } else if (node.tag === 'polygon' && typeof attrs['points'] === 'string') {
+    const numbers = attrs['points']
+      .trim()
+      .split(/[\s,]+/)
+      .map(Number)
+      .filter(Number.isFinite)
+    if (numbers.length >= 6 && numbers.length % 2 === 0) {
+      const xs = numbers.filter((_, index) => index % 2 === 0)
+      const ys = numbers.filter((_, index) => index % 2 === 1)
+      const minX = Math.min(...xs)
+      const minY = Math.min(...ys)
+      bounds = {
+        x: minX,
+        y: minY,
+        width: Math.max(...xs) - minX,
+        height: Math.max(...ys) - minY,
+      }
+    }
+  }
+  if (bounds === null) {
+    return null
+  }
+  const { stroke } = attrs
+  const strokeWidth = Number(attrs['stroke-width'])
+  const pad =
+    stroke !== undefined && stroke !== 'none' && Number.isFinite(strokeWidth) && strokeWidth > 0
+      ? strokeWidth / 2
+      : 0
+  return {
+    x: round(bounds.x - pad),
+    y: round(bounds.y - pad),
+    width: round(bounds.width + pad * 2),
+    height: round(bounds.height + pad * 2),
+  }
+}
+
+/**
+ * The measured ink of one element after its transform, strokes counted at half their width.
+ *
+ * Unlike {@link sceneElementBounds}, which answers the editor's selection-box question and measures a
+ * text run by its layout box, this compiles the element and measures what is actually painted. That is
+ * the number a caller needs to centre a lockup: a text box carries side bearings and cap-line slack that
+ * the ink does not fill.
+ *
+ * @param element - The element.
+ * @param scene - The scene supplying palette and font.
+ * @returns Bounds in user units, or `null` when the element paints nothing with area.
+ */
+export function sceneElementInkBounds(element: SceneElement, scene: LogoScene): SceneBounds | null {
+  const node = sceneElementToSvg(element, scene)
+  const bounds = nodeBounds(node)
+  if (bounds === null) {
+    return null
+  }
+  return transformBounds(bounds, baseCentre(element), element)
+}
+
+/** Measured ink bounds of one element in a scene. */
+export interface SceneElementMeasure {
+  /** Element id. */
+  id: string
+  /** Optional layer name. */
+  name?: string
+  /** Element type. */
+  type: SceneElement['type']
+  /** Whether the element is hidden and therefore skipped when measuring the scene's ink. */
+  hidden: boolean
+  /** Painted ink bounds, or `null` when the element has no area. */
+  bounds: SceneBounds | null
+}
+
+/** Measured layout of a scene: canvas, overall ink bounds and per-element ink bounds. */
+export interface SceneMeasure {
+  /** Canvas side in user units. */
+  size: number
+  /** Canvas centre. */
+  centre: { x: number; y: number }
+  /** Union of the visible elements' ink, or `null` when nothing visible paints. */
+  ink: SceneBounds | null
+  /** Offset of the ink's centre from the canvas centre; `[0, 0]` when there is no ink. */
+  offset: { x: number; y: number }
+  /** Per-element ink bounds, in paint order, including hidden elements. */
+  elements: SceneElementMeasure[]
+}
+
+/**
+ * Measures a scene's painted ink.
+ *
+ * Validates and normalises the input exactly like `renderScene`, then compiles every element and
+ * reports its true ink bounds, so a caller can align or centre with real numbers instead of guessing
+ * from layout boxes. Text is measured from its compiled outlines; strokes are counted at half their
+ * width; hidden elements stay in the list with `hidden: true` and do not contribute to `ink`.
+ *
+ * @param input - A scene from storage, a model or the studio.
+ * @returns The measured layout, in user units.
+ * @throws {SceneError} When the scene is structurally invalid.
+ */
+export function measureScene(input: unknown): SceneMeasure {
+  const scene = normaliseScene(input)
+  let minX = Number.POSITIVE_INFINITY
+  let minY = Number.POSITIVE_INFINITY
+  let maxX = Number.NEGATIVE_INFINITY
+  let maxY = Number.NEGATIVE_INFINITY
+  const elements: SceneElementMeasure[] = []
+  for (const element of scene.elements) {
+    const bounds = sceneElementInkBounds(element, scene)
+    const hidden = element.hidden === true
+    elements.push({
+      id: element.id,
+      name: element.name,
+      type: element.type,
+      hidden,
+      bounds,
+    })
+    if (hidden || bounds === null) {
+      continue
+    }
+    minX = Math.min(minX, bounds.x)
+    minY = Math.min(minY, bounds.y)
+    maxX = Math.max(maxX, bounds.x + bounds.width)
+    maxY = Math.max(maxY, bounds.y + bounds.height)
+  }
+  const centre = { x: round(scene.size / 2), y: round(scene.size / 2) }
+  if (!Number.isFinite(minX) || !Number.isFinite(minY)) {
+    return { size: scene.size, centre, ink: null, offset: { x: 0, y: 0 }, elements }
+  }
+  const ink: SceneBounds = {
+    x: round(minX),
+    y: round(minY),
+    width: round(maxX - minX),
+    height: round(maxY - minY),
+  }
+  return {
+    size: scene.size,
+    centre,
+    ink,
+    offset: {
+      x: round(ink.x + ink.width / 2 - centre.x),
+      y: round(ink.y + ink.height / 2 - centre.y),
+    },
+    elements,
+  }
+}
+
 /** The common paint attributes for one element. */
 function paintAttributes(
   element: SceneElement,
@@ -832,8 +1080,14 @@ function paintAttributes(
   if (stroke !== 'none') {
     attributes['stroke'] = stroke
     attributes['stroke-width'] = element.strokeWidth ?? 2
-    attributes['stroke-linecap'] = 'round'
-    attributes['stroke-linejoin'] = 'round'
+    attributes['stroke-linecap'] = element.strokeLinecap ?? 'round'
+    attributes['stroke-linejoin'] = element.strokeLinejoin ?? 'round'
+    if (element.strokeMiterlimit !== undefined) {
+      attributes['stroke-miterlimit'] = element.strokeMiterlimit
+    }
+    if (element.dash !== undefined && element.dash.length > 0) {
+      attributes['stroke-dasharray'] = element.dash.map(value => fmt(value)).join(' ')
+    }
   }
   if ((element.opacity ?? 1) < 1) {
     attributes['opacity'] = element.opacity ?? 1

@@ -6,9 +6,12 @@
  * client that asks twice with the same input gets the same bytes — the protocol layer adds nothing
  * that could drift.
  *
- * Two tools and five resources:
+ * Tools:
  *
  * - `generate_logo` — the whole generator, as one call.
+ * - `render_scene` — validates and draws a scene document, optionally writing SVG, JSON and PNG.
+ * - `import_logo` — runs the generator once and returns the concept as an editable scene.
+ * - `measure_scene` — reports the painted ink bounds of a scene for precise alignment.
  * - `list_options` — engine ids, palettes, fonts, pictograms and moods, for clients that do not read
  *   resources.
  * - `sigilgen://options/*` — the same catalogues as JSON resources, which is the idiomatic route for
@@ -30,6 +33,7 @@ import {
   SCENE_MIN_SIZE,
   SceneError,
   generateLogos,
+  measureScene,
   normaliseScene,
   rasterise,
   renderScene,
@@ -52,6 +56,8 @@ const ENGINE_HINTS: Record<EngineName, string> = {
   wordmark: 'The full brand name paired with a pictogram, horizontal or stacked.',
   lettermark: 'Letters only, no pictogram.',
   apparatus: 'Initials in a chamfered core framed by hairline arcs and ticks — technical signage.',
+  construct:
+    'Initials reversed out of a rigid chamfered plate with a built accent — industrial software, automation and manufacturing.',
   abstract: 'Pure geometry, no type at all: orbits, lattices, waves, portals and ten more modes.',
   emblem: 'Pictogram and name inside one frame — badge, label, hospitality.',
   pictogram: 'The pictogram alone: on the page, sealed in a ring, or reversed out of a disc.',
@@ -81,6 +87,26 @@ const ELEMENT_COMMON = {
     .describe('Hex or named colour, a palette role, or "none". Defaults to primary.'),
   stroke: z.string().optional().describe('Hex or named colour, a palette role, or "none".'),
   strokeWidth: z.number().min(0).optional().describe('Stroke width in user units. Default 2.'),
+  strokeLinecap: z
+    .enum(['butt', 'round', 'square'])
+    .optional()
+    .describe('Stroke end caps. Default "round"; use "butt" for crisp machined geometry.'),
+  strokeLinejoin: z
+    .enum(['miter', 'round', 'bevel'])
+    .optional()
+    .describe('Stroke corner joins. Default "round"; use "miter" for sharp corners.'),
+  strokeMiterlimit: z
+    .number()
+    .min(1)
+    .max(20)
+    .optional()
+    .describe('Miter join limit (1..20) when strokeLinejoin is "miter". SVG default 4.'),
+  dash: z
+    .array(z.number().positive())
+    .min(1)
+    .max(8)
+    .optional()
+    .describe('Stroke dash pattern in user units, e.g. [8, 6] for drafting guides.'),
   fillRule: z.enum(['nonzero', 'evenodd']).optional(),
 }
 
@@ -144,7 +170,13 @@ const SCENE_ELEMENT_SCHEMA = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('text'),
-    text: z.string().min(1).max(200).describe('Letters A–Z and spaces.'),
+    text: z
+      .string()
+      .min(1)
+      .max(200)
+      .describe(
+        'Letters A–Z, digits 0–9, spaces and punctuation . , : - / + & % # ( ); other characters are removed.'
+      ),
     font: z.string().optional().describe('Brain font id. Defaults to the scene font.'),
     x: z.number(),
     y: z.number(),
@@ -204,6 +236,10 @@ const SCENE_GUIDE = {
     fill: 'colour, role or none; default primary',
     stroke: 'colour, role or none',
     strokeWidth: 'user units, default 2',
+    strokeLinecap: 'butt, round (default) or square',
+    strokeLinejoin: 'miter, round (default) or bevel',
+    strokeMiterlimit: '1..20 when strokeLinejoin is miter; default 4',
+    dash: 'stroke dash pattern, 1..8 positive numbers, e.g. [8, 6]',
     fillRule: 'nonzero or evenodd',
   },
   elementTypes: {
@@ -214,8 +250,17 @@ const SCENE_GUIDE = {
     star: 'cx, cy, outer, inner, points 3..24, rotation?',
     ring: 'cx, cy, rx, ry, weight',
     path: 'd: safe M/L/C/Z path data',
-    text: 'text, x, y, width, height, font?, tracking?',
+    text: 'text (A–Z, 0–9, .,:-/+&%#() and spaces), x, y, width, height, font?, tracking?',
     icon: 'key, x, y, size',
+  },
+  construction: {
+    crisp:
+      'For machined or industrial geometry set strokeLinecap "butt" and strokeLinejoin "miter" (with strokeMiterlimit). Strokes default to round caps and joins, which softens corners.',
+    closed:
+      'Draw letterforms, cuts and frames as filled polygons or closed paths. Keep every edge on one modular grid so repeated strokes stay parallel and equal.',
+    measure:
+      'Call measure_scene before finalising: it returns the painted ink bounds per element and the offset of the overall ink centre from the canvas centre, instead of layout boxes.',
+    text: 'Text compiles to outlines from the brain fonts, not a system font. It cannot draw lowercase (mapped to uppercase) or non-Latin scripts.',
   },
   example: {
     version: 1,
@@ -543,7 +588,8 @@ export function createServer(): McpServer {
         'keywords. The same input always returns byte-identical output — nothing here calls a model ' +
         'or the network. Call generate_logo with a name and, optionally, keywords or a brief. To draw ' +
         'a mark yourself, read sigilgen://scene/schema and call render_scene with a scene document; ' +
-        'import_logo converts a generated concept into that editable scene format. Read list_options ' +
+        'import_logo converts a generated concept into that editable scene format, and measure_scene ' +
+        'measures the painted ink so you can centre and align with real numbers. Read list_options ' +
         '(or the sigilgen://options/* resources) before pinning an engine, palette, font or ' +
         'pictogram id, so the value you pass is one the generator actually knows.',
     }
@@ -626,8 +672,11 @@ export function createServer(): McpServer {
         'stars, rings, paths, text runs and pictograms. Returns the SVG and/or a PNG preview. The scene ' +
         'schema and a worked example are at sigilgen://scene/schema. Coordinates are user units on a ' +
         'square canvas with the origin at the top-left; colours may be hex, a CSS colour name, or a ' +
-        'palette role (primary, secondary, accent, highlight, background). Text is compiled from the ' +
-        'brain’s outlines, so no system font is involved.',
+        'palette role (primary, secondary, accent, highlight, background). Strokes default to round ' +
+        'caps and joins; set strokeLinecap "butt" and strokeLinejoin "miter" for crisp geometric ' +
+        'corners, and dash for dashed guides. Text is compiled from the brain’s outlines (letters, ' +
+        'digits and technical punctuation), so no system font is involved. Use measure_scene to read ' +
+        'the painted ink bounds before finalising a layout.',
       inputSchema: {
         scene: SCENE_SCHEMA.describe('The scene to draw.'),
         format: z
@@ -660,6 +709,32 @@ export function createServer(): McpServer {
       try {
         const payload = await buildScenePayload(normal, needsPng, previewSize, outputDir)
         return sceneContent(payload, format, 'svg')
+      } catch (error) {
+        return sceneFailure(error)
+      }
+    }
+  )
+
+  server.registerTool(
+    'measure_scene',
+    {
+      title: 'Measure a scene',
+      description:
+        'Measure the painted ink of a scene document. Returns JSON with the canvas centre, the union ' +
+        'of all visible ink as { x, y, width, height }, the offset of that ink centre from the canvas ' +
+        'centre, and per-element ink bounds in paint order. Text is measured from its compiled ' +
+        'outlines and strokes are counted at half their width, so this is the number to align and ' +
+        'centre with — layout boxes are not. Validates the scene the same way render_scene does.',
+      inputSchema: {
+        scene: SCENE_SCHEMA.describe('The scene to measure.'),
+      },
+    },
+    async ({ scene }) => {
+      try {
+        const measured = measureScene(scene)
+        return {
+          content: [{ type: 'text' as const, text: JSON.stringify(measured, null, 2) }],
+        }
       } catch (error) {
         return sceneFailure(error)
       }

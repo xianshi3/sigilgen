@@ -279,7 +279,7 @@ function hero(tone) {
     })
     .join('\n')
 
-  const facts = ['0 RUNTIME DEPS', '11 ENGINES', '35 MOODS', 'NO NETWORK']
+  const facts = ['0 RUNTIME DEPS', '12 ENGINES', '35 MOODS', 'NO NETWORK']
   let chipX = 80
   const chips = facts.map(label => {
     const chipWidth = label.length * 6.2 + 26
@@ -365,7 +365,7 @@ write(
   'engines.svg',
   sheet({
     eyebrow: 'SIGILGEN / RANGE',
-    title: 'Eleven engines, one name',
+    title: 'Twelve engines, one name',
     subtitle: 'A different structural reading of the same input — not a recolouring',
     columns: 4,
     size: 196,

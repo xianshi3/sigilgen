@@ -90,6 +90,7 @@ interface LogoConfig {
     | 'wordmark'
     | 'lettermark'
     | 'apparatus'
+    | 'construct'
     | 'abstract'
     | 'emblem'
     | 'pictogram'
@@ -155,19 +156,20 @@ keyword's weight: a reader who typed `tech` on a coffee brand meant the style, w
 
 ### 4.3 EngineRouter
 
-| Engine       | Selected when                                        | Output                                                                  |
-| ------------ | ---------------------------------------------------- | ----------------------------------------------------------------------- |
-| `monogram`   | Name has ≤ 3 letters, or the mood weights it heavily | Initials inside a geometric container                                   |
-| `wordmark`   | Name has 4–12 letters                                | Pictogram plus brand name, horizontal or stacked                        |
-| `lettermark` | Minimal or abbreviation brands                       | Letters only, no pictogram                                              |
-| `apparatus`  | Technical, instrument or signage briefs              | Initials in a chamfered core, framed by hairlines                       |
-| `abstract`   | Abstract or generative concepts                      | Seed-driven pure geometry                                               |
-| `emblem`     | Badge, manufacturing or hospitality concepts         | Pictogram and name inside one frame                                     |
-| `pictogram`  | Product, app or icon-led briefs                      | The pictogram alone, ringed or reversed out                             |
-| `badge`      | Industrial, vision or institutional briefs           | A circular instrument badge with a graduated bezel and a centred symbol |
-| `plate`      | Modern product, app or vision briefs                 | A flat tile with concentric depth and pictogram                         |
-| `halftone`   | Print, craft or editorial briefs                     | The initial set as a dot screen                                         |
-| `scanline`   | Developer, cyber or signal briefs                    | The initial cut into horizontal bars                                    |
+| Engine       | Selected when                                           | Output                                                                  |
+| ------------ | ------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `monogram`   | Name has ≤ 3 letters, or the mood weights it heavily    | Initials inside a geometric container                                   |
+| `wordmark`   | Name has 4–12 letters                                   | Pictogram plus brand name, horizontal or stacked                        |
+| `lettermark` | Minimal or abbreviation brands                          | Letters only, no pictogram                                              |
+| `apparatus`  | Technical, instrument or signage briefs                 | Initials in a chamfered core, framed by hairlines                       |
+| `construct`  | Industrial-software, automation or manufacturing briefs | Initials reversed out of a rigid chamfered plate with a built accent    |
+| `abstract`   | Abstract or generative concepts                         | Seed-driven pure geometry                                               |
+| `emblem`     | Badge, manufacturing or hospitality concepts            | Pictogram and name inside one frame                                     |
+| `pictogram`  | Product, app or icon-led briefs                         | The pictogram alone, ringed or reversed out                             |
+| `badge`      | Industrial, vision or institutional briefs              | A circular instrument badge with a graduated bezel and a centred symbol |
+| `plate`      | Modern product, app or vision briefs                    | A flat tile with concentric depth and pictogram                         |
+| `halftone`   | Print, craft or editorial briefs                        | The initial set as a dot screen                                         |
+| `scanline`   | Developer, cyber or signal briefs                       | The initial cut into horizontal bars                                    |
 
 When the name itself names an object, the router lifts `wordmark`, `emblem`, `pictogram`, `badge` and
 `plate` and trims `abstract`: an abstract mark cannot carry a name. A coined name has no cue and keeps the normal weights,

@@ -47,10 +47,12 @@ every one of them is reported back to you in words.
 
 ### At a glance
 
-- **Eleven engines.** `monogram`, `wordmark`, `lettermark`, `apparatus`, `abstract`, `emblem`,
-  `pictogram`, `badge`, `plate`, `halftone` and `scanline` — each a different structural reading of the
-  same input, not a recolouring. `apparatus` is the technical one: initials reversed out of a
-  chamfered core, with arcs, ticks and brackets drawn as hairlines, in four styles. `pictogram` is the
+- **Twelve engines.** `monogram`, `wordmark`, `lettermark`, `apparatus`, `construct`, `abstract`,
+  `emblem`, `pictogram`, `badge`, `plate`, `halftone` and `scanline` — each a different structural
+  reading of the same input, not a recolouring. `apparatus` is the technical one: initials reversed out of a
+  chamfered core, with arcs, ticks and brackets drawn as hairlines, in four styles. `construct` is the
+  industrial-software plate: initials reversed out of a rigid 45°-chamfered plate, with a base bar,
+  inset keyline or side tabs. `pictogram` is the
   mark on its own, ringed or reversed out of a disc; `badge` is the circular instrument badge: a
   closed rim, a graduated bezel and a solid core carrying the pictogram, in scale, segmented or
   reticle mode; `plate` is the flat app tile: a rounded field carrying a pictogram or initials, with
@@ -84,15 +86,15 @@ import { generateLogo } from 'sigilgen'
 const logo = generateLogo({ name: 'Acme', keywords: 'tech, minimal' })
 
 logo.svg // '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" ...>'
-logo.engine // 'monogram' | 'wordmark' | 'lettermark' | 'apparatus' | 'abstract' | 'emblem' | 'pictogram' | 'badge' | 'plate' | 'halftone' | 'scanline'
+logo.engine // 'monogram' | 'wordmark' | 'lettermark' | 'apparatus' | 'construct' | 'abstract' | 'emblem' | 'pictogram' | 'badge' | 'plate' | 'halftone' | 'scanline'
 logo.palette.id // 'graphite-signal'
 logo.font.family // 'Orbit Grotesk'
 logo.conceptNotes // why this palette, this typeface, this engine
 ```
 
-## Eleven engines
+## Twelve engines
 
-![Eleven engines, one name](docs/images/engines.svg)
+![Twelve engines, one name](docs/images/engines.svg)
 
 <sub>One name through each engine. Unedited output, drawn by `scripts/build-docs-images.mjs`.</sub>
 
@@ -192,26 +194,26 @@ sigilgen --name "Acme" --keywords owl --png --png-size 1024
 
 ### Options
 
-| Flag                       | Meaning                                                                                                                                          |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `-n`, `--name <brand>`     | **Required.** Brand name. Letters `A`–`Z` are used; others are ignored.                                                                          |
-| `-k`, `--keywords <list>`  | Comma or space separated keywords, e.g. `"tech, minimal"`.                                                                                       |
-| `-b`, `--brief <text>`     | Free-text brief. Keywords are extracted from it too.                                                                                             |
-| `-e`, `--engine <id>`      | Force an engine: `monogram`, `wordmark`, `lettermark`, `apparatus`, `abstract`, `emblem`, `pictogram`, `badge`, `plate`, `halftone`, `scanline`. |
-| `-c`, `--palette <spec>`   | A palette id, or a colour list. Colours may be hex or a name from the brain.                                                                     |
-| `--font <id>`              | Force a typeface id.                                                                                                                             |
-| `--icon <key>`             | Force a pictogram key.                                                                                                                           |
-| `-s`, `--seed <number>`    | Numeric seed mixed into the hash. Default `0`.                                                                                                   |
-| `--size <number>`          | Square canvas size, 16–4096. Default `512`.                                                                                                      |
-| `-N`, `--variations <1-6>` | Number of concepts. Default `3`.                                                                                                                 |
-| `--background`             | Emit an opaque background rectangle.                                                                                                             |
-| `-o`, `--output <path>`    | Write files instead of stdout. Directories are created.                                                                                          |
-| `--json`                   | Print a machine-readable summary instead of SVG.                                                                                                 |
-| `--png`                    | Also write a PNG. Requires the optional `sharp` dependency.                                                                                      |
-| `--png-size <number>`      | PNG edge length in pixels. Default `1024`.                                                                                                       |
-| `-q`, `--quiet`            | Suppress the summary line on stderr.                                                                                                             |
-| `-h`, `--help`             | Show help.                                                                                                                                       |
-| `-v`, `--version`          | Show the version.                                                                                                                                |
+| Flag                       | Meaning                                                                                                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-n`, `--name <brand>`     | **Required.** Brand name. Letters `A`–`Z` are used; others are ignored.                                                                                       |
+| `-k`, `--keywords <list>`  | Comma or space separated keywords, e.g. `"tech, minimal"`.                                                                                                    |
+| `-b`, `--brief <text>`     | Free-text brief. Keywords are extracted from it too.                                                                                                          |
+| `-e`, `--engine <id>`      | Force an engine: `monogram`, `wordmark`, `lettermark`, `apparatus`, `construct`, `abstract`, `emblem`, `pictogram`, `badge`, `plate`, `halftone`, `scanline`. |
+| `-c`, `--palette <spec>`   | A palette id, or a colour list. Colours may be hex or a name from the brain.                                                                                  |
+| `--font <id>`              | Force a typeface id.                                                                                                                                          |
+| `--icon <key>`             | Force a pictogram key.                                                                                                                                        |
+| `-s`, `--seed <number>`    | Numeric seed mixed into the hash. Default `0`.                                                                                                                |
+| `--size <number>`          | Square canvas size, 16–4096. Default `512`.                                                                                                                   |
+| `-N`, `--variations <1-6>` | Number of concepts. Default `3`.                                                                                                                              |
+| `--background`             | Emit an opaque background rectangle.                                                                                                                          |
+| `-o`, `--output <path>`    | Write files instead of stdout. Directories are created.                                                                                                       |
+| `--json`                   | Print a machine-readable summary instead of SVG.                                                                                                              |
+| `--png`                    | Also write a PNG. Requires the optional `sharp` dependency.                                                                                                   |
+| `--png-size <number>`      | PNG edge length in pixels. Default `1024`.                                                                                                                    |
+| `-q`, `--quiet`            | Suppress the summary line on stderr.                                                                                                                          |
+| `-h`, `--help`             | Show help.                                                                                                                                                    |
+| `-v`, `--version`          | Show the version.                                                                                                                                             |
 
 ### Exit codes
 
@@ -262,15 +264,20 @@ Claude Desktop, Cursor, VS Code, an agent framework — can generate logos witho
 conversation. It is an adapter over the same generator: no second brain, no second routing table, and
 the same input still returns the same bytes.
 
-Four tools: `generate_logo` (1–6 concepts, SVG or a JSON summary, optionally written to disk),
+Five tools: `generate_logo` (1–6 concepts, SVG or a JSON summary, optionally written to disk),
 `import_logo` (run the generator once and return the concept as an editable scene), `render_scene`
-(draw an explicit scene and return SVG and/or a PNG preview) and `list_options` (engine ids, palettes,
-fonts, pictograms, moods). Five `sigilgen://options/*` resources mirror the catalogues, and
-`sigilgen://scene/schema` documents the scene grammar with a worked example.
+(draw an explicit scene and return SVG and/or a PNG preview), `measure_scene` (report the painted ink
+bounds of a scene and the offset of its centre, so a model can align and centre on real numbers) and
+`list_options` (engine ids, palettes, fonts, pictograms, moods). Five `sigilgen://options/*`
+resources mirror the catalogues, and `sigilgen://scene/schema` documents the scene grammar with a
+worked example.
 
-The two drawing tools close the loop for a model: it can start from a curated concept, read the scene
-JSON, change a shape or colour, render again, and inspect the PNG before answering. Nothing calls an
-image model; the output is still flat vector geometry, and the same scene always returns the same bytes.
+The drawing tools close the loop for a model: it can start from a curated concept, read the scene
+JSON, measure the ink, change a shape or colour, render again, and inspect the PNG before answering.
+Scenes can set `strokeLinecap`, `strokeLinejoin`, `strokeMiterlimit` and `dash` for crisp machined
+strokes, and text draws letters, digits and technical punctuation from the brain's outlines. Nothing
+calls an image model; the output is still flat vector geometry, and the same scene always returns the
+same bytes.
 
 ```jsonc
 // claude_desktop_config.json — after `pnpm build` at the repository root
@@ -362,6 +369,7 @@ interface LogoConfig {
     | 'badge'
     | 'plate'
     | 'halftone'
+    | 'construct'
     | 'scanline'
   palette?: string // palette id, or "#2B1B12,cream,rust"
   font?: string // font id, e.g. "orbit-grotesk"

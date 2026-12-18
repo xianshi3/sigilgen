@@ -63,6 +63,7 @@ export const en: Record<MessageKey, string> = {
   'engine.wordmark': 'Wordmark',
   'engine.lettermark': 'Lettermark',
   'engine.apparatus': 'Apparatus',
+  'engine.construct': 'Construct',
   'engine.abstract': 'Abstract',
   'engine.emblem': 'Emblem',
   'engine.pictogram': 'Pictogram',
@@ -74,6 +75,8 @@ export const en: Record<MessageKey, string> = {
   'engine.wordmarkHint': 'The full name, paired with a pictogram',
   'engine.lettermarkHint': 'Letters only, no pictogram',
   'engine.apparatusHint': 'A chamfered core with hairline arcs and ticks',
+  'engine.constructHint':
+    'Initials reversed out of a rigid chamfered plate, with a base bar, inset keyline or side tabs',
   'engine.abstractHint': 'Pure geometry, no letterforms at all',
   'engine.emblemHint': 'Pictogram and name inside one frame',
   'engine.pictogramHint': 'The pictogram alone, ringed or reversed out of a disc',

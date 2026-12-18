@@ -172,9 +172,13 @@ if (process.argv.includes('--check')) {
     console.error('       run `pnpm run build:brain` and commit the result')
     process.exit(1)
   }
-  console.log(`fonts.json is in sync (${fonts.length} families, 26 glyphs each)`)
+  console.log(
+    `fonts.json is in sync (${fonts.length} families, ${fonts[0].glyphs ? Object.keys(fonts[0].glyphs).length : 0} glyphs each)`
+  )
 } else {
   writeFileSync(OUTPUT, json, 'utf8')
   console.log(`wrote ${OUTPUT}`)
-  console.log(`  ${fonts.length} families, ${fonts.length * 26} glyphs, ${json.length} bytes`)
+  console.log(
+    `  ${fonts.length} families, ${fonts[0].glyphs ? fonts.reduce((sum, font) => sum + Object.keys(font.glyphs).length, 0) : 0} glyphs, ${json.length} bytes`
+  )
 }
