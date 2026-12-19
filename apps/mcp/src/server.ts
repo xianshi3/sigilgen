@@ -10,45 +10,58 @@
  *
  * - `generate_logo` — the whole generator, as one call.
  * - `render_scene` — validates and draws a scene document, optionally writing SVG, JSON and PNG.
+ * - `render_scenes` — renders several scenes in one batch call.
  * - `import_logo` — runs the generator once and returns the concept as an editable scene.
- * - `measure_scene` — reports the painted ink bounds of a scene for precise alignment.
+ * - `measure_scene` — reports the painted ink bounds and text metrics of a scene.
+ * - `lint_scene` — checks geometry, tidiness, contrast and canvas fit with field paths.
+ * - `critique_scene` — adds coverage, balance and design notes to a lint report.
+ * - `export_brand_kit` — builds light/dark, lockup, mono, icon, maskable and token assets.
  * - `list_options` — engine ids, palettes, fonts, pictograms and moods, for clients that do not read
  *   resources.
- * - `sigilgen://options/*` — the same catalogues as JSON resources, which is the idiomatic route for
- *   clients that do support them.
+ * - `sigilgen://options/*` — the same catalogues as JSON resources.
  */
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
 import {
+  CJK_FONT_INFO,
   ENGINE_NAMES,
   FONTS,
   ICONS,
   MOODS,
   PALETTES,
   RasterSupportError,
-  SCENE_MAX_ELEMENTS,
-  SCENE_MAX_POINTS,
-  SCENE_MAX_SIZE,
-  SCENE_MIN_SIZE,
+  SCENE_GUIDE,
+  SCENE_JSON_SCHEMA,
   SceneError,
+  buildBrandKit,
+  critiqueScene,
   generateLogos,
+  hasCjk,
+  isCjkFontId,
+  lintScene,
+  loadCjkFonts,
   measureScene,
   normaliseScene,
   rasterise,
+  rasterisePreviewSheet,
+  rasteriseSizeSheet,
   renderScene,
   sceneFromLogo,
+  type BrandKit,
+  type BrandKitInput,
   type EngineName,
   type GenerateOptions,
   type LogoResult,
   type LogoScene,
 } from 'sigilgen'
+import { sceneDocumentSchema } from './scene-zod.js'
 
 /** Name the server reports in the MCP handshake. */
 export const SERVER_NAME = 'sigilgen'
 
 /** Version the server reports in the MCP handshake. */
-export const SERVER_VERSION = '0.2.0'
+export const SERVER_VERSION = '0.3.0'
 
 /** One-line gloss per engine, so a model can choose without guessing from the id. */
 const ENGINE_HINTS: Record<EngineName, string> = {
@@ -67,220 +80,25 @@ const ENGINE_HINTS: Record<EngineName, string> = {
     'A flat app-tile with concentric depth (solid, ring or lens) carrying a centred pictogram or initials.',
   halftone: 'The initial screened as a field of dots sized by how deep the ink is.',
   scanline: 'The initial cut into horizontal bars — terminal, signal, developer.',
+  glyph:
+    'A wordmark built from constructed geometric stroke letterforms — plain, on a tile or with an accent rule.',
+  symbol: 'A composed geometric symbol (orbit, prism, interlock or lens) set above the brand name.',
 }
 
 /** The catalogues a client can browse, keyed by the name both the tool and the resources use. */
 type CatalogueKind = 'engines' | 'palettes' | 'fonts' | 'icons' | 'moods'
 
-/** Fields every scene element accepts. */
-const ELEMENT_COMMON = {
-  id: z.string().optional().describe('Stable id for editing. Omit it and one is assigned.'),
-  name: z.string().optional().describe('Layer name.'),
-  hidden: z.boolean().optional().describe('Leave the element in the scene but do not draw it.'),
-  translate: z.tuple([z.number(), z.number()]).optional().describe('Translation [x, y].'),
-  rotate: z.number().optional().describe('Clockwise rotation in degrees about the element centre.'),
-  scale: z.number().optional().describe('Uniform scale about the element centre.'),
-  opacity: z.number().min(0).max(1).optional(),
-  fill: z
-    .string()
-    .optional()
-    .describe('Hex or named colour, a palette role, or "none". Defaults to primary.'),
-  stroke: z.string().optional().describe('Hex or named colour, a palette role, or "none".'),
-  strokeWidth: z.number().min(0).optional().describe('Stroke width in user units. Default 2.'),
-  strokeLinecap: z
-    .enum(['butt', 'round', 'square'])
-    .optional()
-    .describe('Stroke end caps. Default "round"; use "butt" for crisp machined geometry.'),
-  strokeLinejoin: z
-    .enum(['miter', 'round', 'bevel'])
-    .optional()
-    .describe('Stroke corner joins. Default "round"; use "miter" for sharp corners.'),
-  strokeMiterlimit: z
-    .number()
-    .min(1)
-    .max(20)
-    .optional()
-    .describe('Miter join limit (1..20) when strokeLinejoin is "miter". SVG default 4.'),
-  dash: z
-    .array(z.number().positive())
-    .min(1)
-    .max(8)
-    .optional()
-    .describe('Stroke dash pattern in user units, e.g. [8, 6] for drafting guides.'),
-  fillRule: z.enum(['nonzero', 'evenodd']).optional(),
-}
-
-/** One element in a scene document. */
-const SCENE_ELEMENT_SCHEMA = z.discriminatedUnion('type', [
-  z.object({
-    type: z.literal('rect'),
-    x: z.number(),
-    y: z.number(),
-    width: z.number().positive(),
-    height: z.number().positive(),
-    rx: z.number().min(0).optional(),
-    ...ELEMENT_COMMON,
-  }),
-  z.object({
-    type: z.literal('circle'),
-    cx: z.number(),
-    cy: z.number(),
-    r: z.number().positive(),
-    ...ELEMENT_COMMON,
-  }),
-  z.object({
-    type: z.literal('ellipse'),
-    cx: z.number(),
-    cy: z.number(),
-    rx: z.number().positive(),
-    ry: z.number().positive(),
-    ...ELEMENT_COMMON,
-  }),
-  z.object({
-    type: z.literal('polygon'),
-    points: z
-      .array(z.tuple([z.number(), z.number()]))
-      .min(3)
-      .max(SCENE_MAX_POINTS),
-    ...ELEMENT_COMMON,
-  }),
-  z.object({
-    type: z.literal('star'),
-    cx: z.number(),
-    cy: z.number(),
-    outer: z.number().positive(),
-    inner: z.number().positive(),
-    points: z.number().int().min(3).max(24),
-    rotation: z.number().optional(),
-    ...ELEMENT_COMMON,
-  }),
-  z.object({
-    type: z.literal('ring'),
-    cx: z.number(),
-    cy: z.number(),
-    rx: z.number().positive(),
-    ry: z.number().positive(),
-    weight: z.number().positive(),
-    ...ELEMENT_COMMON,
-  }),
-  z.object({
-    type: z.literal('path'),
-    d: z.string().min(1).describe('Safe absolute path data using M/L/C/Z only.'),
-    ...ELEMENT_COMMON,
-  }),
-  z.object({
-    type: z.literal('text'),
-    text: z
-      .string()
-      .min(1)
-      .max(200)
-      .describe(
-        'Letters A–Z, digits 0–9, spaces and punctuation . , : - / + & % # ( ); other characters are removed.'
-      ),
-    font: z.string().optional().describe('Brain font id. Defaults to the scene font.'),
-    x: z.number(),
-    y: z.number(),
-    width: z.number().positive(),
-    height: z.number().positive(),
-    tracking: z.number().min(-0.2).max(0.5).optional(),
-    ...ELEMENT_COMMON,
-  }),
-  z.object({
-    type: z.literal('icon'),
-    key: z.string().min(1).describe('Brain pictogram key. See list_options icons.'),
-    x: z.number(),
-    y: z.number(),
-    size: z.number().positive(),
-    ...ELEMENT_COMMON,
-  }),
-])
-
-/** A complete scene document. */
-const SCENE_SCHEMA = z.object({
-  version: z.literal(1).optional(),
-  title: z.string().optional().describe('Document name, used for file names.'),
-  size: z.number().int().min(SCENE_MIN_SIZE).max(SCENE_MAX_SIZE).optional(),
-  palette: z.string().nullable().optional().describe('Palette id used to resolve colour roles.'),
-  font: z.string().nullable().optional().describe('Default font id for text.'),
-  background: z
-    .string()
-    .nullable()
-    .optional()
-    .describe('Colour, palette role, or null for transparency.'),
-  elements: z
-    .array(SCENE_ELEMENT_SCHEMA)
-    .max(SCENE_MAX_ELEMENTS)
-    .describe('Paint order: first is bottom.'),
-})
-
-/** The schema and a worked example, served as a resource so a model can read the grammar once. */
-const SCENE_GUIDE = {
-  summary:
-    'A scene is a square canvas of flat shapes painted in order. Coordinates are user units with the origin at the top-left. Colours may be #rrggbb, a CSS colour name, or a palette role (primary, secondary, accent, highlight, background); roles need a palette id. Text is set from the brain’s outlines, not a system font.',
-  canvas: {
-    version: 1,
-    size: `integer ${SCENE_MIN_SIZE}–${SCENE_MAX_SIZE}, default 512`,
-    palette: 'palette id or null',
-    font: 'default font id or null',
-    background: 'colour, palette role, or null',
-    elements: `ordered array, first at the bottom, maximum ${SCENE_MAX_ELEMENTS}`,
-  },
-  elementCommon: {
-    id: 'optional stable id',
-    name: 'optional layer name',
-    hidden: 'optional boolean',
-    translate: '[x, y]',
-    rotate: 'degrees about the element centre',
-    scale: 'uniform about the element centre',
-    opacity: '0..1',
-    fill: 'colour, role or none; default primary',
-    stroke: 'colour, role or none',
-    strokeWidth: 'user units, default 2',
-    strokeLinecap: 'butt, round (default) or square',
-    strokeLinejoin: 'miter, round (default) or bevel',
-    strokeMiterlimit: '1..20 when strokeLinejoin is miter; default 4',
-    dash: 'stroke dash pattern, 1..8 positive numbers, e.g. [8, 6]',
-    fillRule: 'nonzero or evenodd',
-  },
-  elementTypes: {
-    rect: 'x, y, width, height, rx?',
-    circle: 'cx, cy, r',
-    ellipse: 'cx, cy, rx, ry',
-    polygon: 'points: [x, y][] with 3..256 vertices',
-    star: 'cx, cy, outer, inner, points 3..24, rotation?',
-    ring: 'cx, cy, rx, ry, weight',
-    path: 'd: safe M/L/C/Z path data',
-    text: 'text (A–Z, 0–9, .,:-/+&%#() and spaces), x, y, width, height, font?, tracking?',
-    icon: 'key, x, y, size',
-  },
-  construction: {
-    crisp:
-      'For machined or industrial geometry set strokeLinecap "butt" and strokeLinejoin "miter" (with strokeMiterlimit). Strokes default to round caps and joins, which softens corners.',
-    closed:
-      'Draw letterforms, cuts and frames as filled polygons or closed paths. Keep every edge on one modular grid so repeated strokes stay parallel and equal.',
-    measure:
-      'Call measure_scene before finalising: it returns the painted ink bounds per element and the offset of the overall ink centre from the canvas centre, instead of layout boxes.',
-    text: 'Text compiles to outlines from the brain fonts, not a system font. It cannot draw lowercase (mapped to uppercase) or non-Latin scripts.',
-  },
-  example: {
-    version: 1,
-    size: 512,
-    palette: 'ink-monolith',
-    font: 'inter-bold',
-    background: null,
-    elements: [
-      { type: 'circle', cx: 256, cy: 232, r: 132, fill: 'primary' },
-      { type: 'ring', cx: 256, cy: 232, rx: 106, ry: 106, weight: 10, fill: 'accent' },
-      { type: 'text', text: 'NORTHWIND', x: 56, y: 392, width: 400, height: 52, fill: 'primary' },
-    ],
-  },
-}
+/** Scene input schema derived from the library's single-source JSON Schema. */
+const SCENE_INPUT = sceneDocumentSchema.describe(
+  'The scene document to draw. Call sigilgen://scene/schema for the grammar, JSON Schema and a worked example.'
+)
 
 /** Header line for a rendered scene. */
 function sceneHeader(scene: LogoScene, files: readonly string[]): string {
   const palette = scene.palette ?? 'literal colours'
+  const title = scene.title === undefined ? '' : `${scene.title} · `
   const suffix = files.length === 0 ? '' : ` · files: ${files.join(', ')}`
-  return `Scene ${scene.size}×${scene.size} · ${scene.elements.length} elements · ${palette}${suffix}`
+  return `${title}Scene ${scene.width}×${scene.height} · ${scene.elements.length} elements · ${palette}${suffix}`
 }
 
 /** A text content block. */
@@ -318,13 +136,23 @@ function catalogue(kind: CatalogueKind): unknown {
     case 'palettes':
       return PALETTES
     case 'fonts':
-      return FONTS.map(font => ({
-        id: font.id,
-        family: font.family,
-        category: font.category,
-        weight: font.weight,
-        tags: font.tags,
-      }))
+      return [
+        ...FONTS.map(font => ({
+          id: font.id,
+          family: font.family,
+          category: font.category,
+          weight: font.weight,
+          tags: font.tags,
+        })),
+        ...CJK_FONT_INFO.map(font => ({
+          id: font.id,
+          family: font.family,
+          category: font.category,
+          weight: font.weight,
+          tags: font.tags,
+          cjk: true,
+        })),
+      ]
     case 'icons':
       return ICONS
     case 'moods':
@@ -365,7 +193,7 @@ function fileStem(name: string): string {
  * @param index - Zero-based concept index.
  * @param total - How many concepts the call produced.
  * @param file - Where the SVG was written, when the caller asked for files.
- * @returns The header line and, for the SVG format, the document.
+ * @returns The header line and the SVG document.
  */
 function formatConcept(
   logo: LogoResult,
@@ -386,13 +214,13 @@ function formatConcept(
   return `${header}\n${logo.svg}`
 }
 
-/** Brand inputs shared by `generate_logo` and `import_logo`. */
+/** Brand inputs shared by `generate_logo`, `import_logo`, `export_brand_kit`. */
 const BRAND_FIELDS = {
   name: z
     .string()
     .min(1)
     .describe(
-      'Brand name. Letters A–Z are used; other characters are ignored. Its words also steer the mood and pictogram.'
+      'Brand name. Latin letters A–Z are used and curated Chinese characters are supported (load the CJK subset automatically). Its words also steer the mood and pictogram.'
     ),
   keywords: z
     .string()
@@ -439,35 +267,172 @@ const RENDER_FORMATS = ['svg', 'png', 'both', 'summary'] as const
 /** Formats `import_logo` can return. */
 const IMPORT_FORMATS = ['scene', 'svg', 'png', 'both', 'summary'] as const
 
+/** Formats `export_brand_kit` can return. */
+const KIT_FORMATS = ['summary', 'svg', 'both'] as const
+
+/** Preview options shared by scene tools. */
+const PREVIEW_FIELDS = {
+  previewSize: z
+    .number()
+    .int()
+    .min(64)
+    .max(1024)
+    .optional()
+    .describe('PNG preview longest edge in pixels. Default 512.'),
+  previewSizes: z
+    .array(z.number().int().min(16).max(1024))
+    .min(1)
+    .max(8)
+    .optional()
+    .describe('Render a multi-size comparison sheet at these pixel sizes instead of one preview.'),
+  previewBackground: z
+    .string()
+    .optional()
+    .describe(
+      'Preview surface: "light", "dark", "both" (side-by-side sheet), "transparent", or a hex/CSS colour. Default transparent.'
+    ),
+}
+
+/** Trim options for rendered scenes. */
+const TRIM_FIELDS = {
+  trim: z
+    .boolean()
+    .optional()
+    .describe('Crop the exported viewBox to the visible ink instead of the whole canvas.'),
+  padding: z
+    .number()
+    .min(0)
+    .max(1024)
+    .optional()
+    .describe('Extra margin in user units around trimmed ink. Default 0.'),
+}
+
+/** Preview options passed through the scene renderer. */
+interface ScenePreviewOptions {
+  /** Whether any PNG preview was requested. */
+  needsPng: boolean
+  /** Longest edge of a single preview in pixels. */
+  previewSize: number
+  /** When set, render a size-comparison sheet instead of one preview. */
+  previewSizes?: readonly number[]
+  /** Preview surface, `both` or a colour. */
+  previewBackground?: string
+  /** Crop the exported SVG to its ink. */
+  trim?: boolean
+  /** Padding around trimmed ink. */
+  padding?: number
+}
+
 /** A scene ready to be formatted for an MCP result. */
 interface ScenePayload {
   scene: LogoScene
   svg: string
-  png: Uint8Array | null
+  images: Uint8Array[]
   files: string[]
   note: string | null
+}
+
+/**
+ * Loads Japanese/Chinese outlines when a brand name or forced font needs them.
+ *
+ * @param name - The brand name.
+ * @param font - Optional forced font id.
+ * @returns Nothing; resolves once the curated CJK subset is ready.
+ */
+async function ensureBrandFonts(name: string, font?: string): Promise<void> {
+  if (
+    hasCjk(name) ||
+    (typeof font === 'string' && font.trim() !== '' && isCjkFontId(font.trim()))
+  ) {
+    await loadCjkFonts()
+  }
+}
+
+/**
+ * Loads CJK outlines when a raw scene mentions curated Han characters or a CJK font id.
+ *
+ * @param scene - Raw scene input from the client.
+ * @returns Nothing; resolves once the curated CJK subset is ready when needed.
+ */
+async function ensureSceneFonts(scene: unknown): Promise<void> {
+  let serialised = ''
+  try {
+    serialised = JSON.stringify(scene) ?? ''
+  } catch {
+    return
+  }
+  if (hasCjk(serialised) || serialised.includes('noto-sans-sc-')) {
+    await loadCjkFonts()
+  }
+}
+
+/** Resolves a preview background option to a colour, or `undefined` for transparent. */
+function previewColour(value: string | undefined): string | undefined {
+  const trimmed = value?.trim()
+  if (trimmed === undefined || trimmed === '') {
+    return undefined
+  }
+  const lowered = trimmed.toLowerCase()
+  if (lowered === 'transparent' || lowered === 'none') {
+    return undefined
+  }
+  if (lowered === 'light') {
+    return '#FFFFFF'
+  }
+  if (lowered === 'dark') {
+    return '#111318'
+  }
+  return trimmed
 }
 
 /**
  * Rasterises a scene preview, or explains why it could not.
  *
  * @param svg - The rendered document.
- * @param size - Target square size.
- * @returns PNG bytes, or a note when `sharp` is unavailable.
+ * @param scene - The normalised scene, for aspect-correct output dimensions.
+ * @param options - Preview size, size sheet and background requests.
+ * @returns PNG bytes and an optional note.
  */
 async function scenePreview(
   svg: string,
-  size: number
-): Promise<{ png: Uint8Array | null; note: string | null }> {
+  scene: LogoScene,
+  options: ScenePreviewOptions
+): Promise<{ images: Uint8Array[]; note: string | null }> {
   try {
-    const result = await rasterise(svg, { size })
-    return { png: result.data, note: null }
+    const lowered = options.previewBackground?.trim().toLowerCase()
+    if (options.previewSizes !== undefined && options.previewSizes.length > 0) {
+      const tileBackground = previewColour(options.previewBackground)
+      const sheet = await rasteriseSizeSheet(
+        svg,
+        options.previewSizes,
+        tileBackground === undefined ? {} : { tileBackground }
+      )
+      return {
+        images: [sheet.data],
+        note: `Multi-size preview sheet: ${sheet.sizes.join(', ')} px.`,
+      }
+    }
+    if (lowered === 'both') {
+      const sheet = await rasterisePreviewSheet(svg, { size: options.previewSize })
+      return { images: [sheet.data], note: 'Light and dark previews side by side.' }
+    }
+    const background = previewColour(options.previewBackground)
+    const longest = Math.max(scene.width, scene.height)
+    const ratio = options.previewSize / (longest > 0 ? longest : 1)
+    const width = Math.max(1, Math.round(scene.width * ratio))
+    const height = Math.max(1, Math.round(scene.height * ratio))
+    const result = await rasterise(svg, {
+      width,
+      height,
+      ...(background === undefined ? {} : { background }),
+    })
+    return { images: [result.data], note: null }
   } catch (error) {
     const message =
       error instanceof RasterSupportError
         ? 'PNG preview needs the optional dependency "sharp"; the SVG is still valid.'
         : `PNG preview failed: ${error instanceof Error ? error.message : String(error)}`
-    return { png: null, note: message }
+    return { images: [], note: message }
   }
 }
 
@@ -475,38 +440,46 @@ async function scenePreview(
  * Builds a scene payload and, when asked, writes its files.
  *
  * @param scene - A normalised scene.
- * @param needsPng - Whether the caller asked for a raster preview.
- * @param previewSize - Target square size for the preview.
+ * @param preview - Preview and export options.
  * @param outputDir - Directory to write into, or `undefined`.
  * @returns The payload used by the result formatter.
  */
 async function buildScenePayload(
   scene: LogoScene,
-  needsPng: boolean,
-  previewSize: number,
+  preview: ScenePreviewOptions,
   outputDir: string | undefined
 ): Promise<ScenePayload> {
-  const svg = renderScene(scene)
-  const preview = needsPng ? await scenePreview(svg, previewSize) : { png: null, note: null }
-  const files = await writeSceneFiles(svg, scene, preview.png, outputDir)
-  return { scene, svg, png: preview.png, files, note: preview.note }
+  const svg = renderScene(scene, {
+    ...(preview.trim === undefined ? {} : { trim: preview.trim }),
+    ...(preview.padding === undefined ? {} : { padding: preview.padding }),
+  })
+  const rendered = preview.needsPng
+    ? await scenePreview(svg, scene, preview)
+    : { images: [], note: null }
+  const files = await writeSceneFiles(svg, scene, rendered.images, outputDir)
+  return { scene, svg, images: rendered.images, files, note: rendered.note }
 }
 
 /**
  * Formats a scene failure as an MCP error result.
  *
  * @param error - The thrown value.
- * @returns An error result naming the problem.
+ * @param action - Short description of what failed, e.g. `draw the scene`.
+ * @returns An error result naming the problem and its field path when known.
  */
-function sceneFailure(error: unknown): {
+function sceneFailure(
+  error: unknown,
+  action = 'draw the scene'
+): {
   isError: true
   content: { type: 'text'; text: string }[]
 } {
   const message =
     error instanceof SceneError || error instanceof Error ? error.message : String(error)
+  const path = error instanceof SceneError && error.path !== undefined ? ` at ${error.path}` : ''
   return {
     isError: true,
-    content: [{ type: 'text' as const, text: `Sigilgen could not draw the scene: ${message}` }],
+    content: [{ type: 'text' as const, text: `Sigilgen could not ${action}${path}: ${message}` }],
   }
 }
 
@@ -516,14 +489,17 @@ function sceneFailure(error: unknown): {
  * @param payload - The rendered scene and its optional files.
  * @param format - Which representation the caller asked for.
  * @param bothText - When `both` is requested, whether the text block is SVG or the scene JSON.
+ * @param label - Optional batch label prepended to the header.
  * @returns Tool content blocks.
  */
 function sceneContent(
   payload: ScenePayload,
   format: (typeof RENDER_FORMATS)[number] | (typeof IMPORT_FORMATS)[number],
-  bothText: 'svg' | 'scene'
+  bothText: 'svg' | 'scene',
+  label?: string
 ): { content: (TextBlock | ImageBlock)[] } {
-  const header = sceneHeader(payload.scene, payload.files)
+  const baseHeader = sceneHeader(payload.scene, payload.files)
+  const header = label === undefined ? baseHeader : `${label} · ${baseHeader}`
   const blocks: (TextBlock | ImageBlock)[] = []
   if (format === 'summary') {
     return {
@@ -534,8 +510,11 @@ function sceneContent(
             {
               title: payload.scene.title ?? null,
               size: payload.scene.size,
+              width: payload.scene.width,
+              height: payload.scene.height,
               palette: payload.scene.palette,
               font: payload.scene.font,
+              textCase: payload.scene.textCase,
               elementCount: payload.scene.elements.length,
               elements: payload.scene.elements.map(element => ({
                 id: element.id,
@@ -562,8 +541,8 @@ function sceneContent(
   } else {
     blocks.push({ type: 'text', text: header })
   }
-  if (payload.png !== null) {
-    blocks.push(imageBlock(payload.png))
+  for (const image of payload.images) {
+    blocks.push(imageBlock(image))
   }
   if (payload.note !== null) {
     blocks.push({ type: 'text', text: payload.note })
@@ -587,11 +566,13 @@ export function createServer(): McpServer {
         'Sigilgen draws deterministic, flat geometric SVG logo concepts from a brand name and ' +
         'keywords. The same input always returns byte-identical output — nothing here calls a model ' +
         'or the network. Call generate_logo with a name and, optionally, keywords or a brief. To draw ' +
-        'a mark yourself, read sigilgen://scene/schema and call render_scene with a scene document; ' +
-        'import_logo converts a generated concept into that editable scene format, and measure_scene ' +
-        'measures the painted ink so you can centre and align with real numbers. Read list_options ' +
-        '(or the sigilgen://options/* resources) before pinning an engine, palette, font or ' +
-        'pictogram id, so the value you pass is one the generator actually knows.',
+        'a mark yourself, read sigilgen://scene/schema and call render_scene (or render_scenes for a ' +
+        'batch); import_logo converts a generated concept into that editable scene format, ' +
+        'measure_scene measures painted ink and text metrics, lint_scene and critique_scene catch ' +
+        'off-canvas, contrast and tidiness issues, and export_brand_kit builds a full light/dark, ' +
+        'lockup, icon and token kit. Read list_options (or the sigilgen://options/* resources) ' +
+        'before pinning an engine, palette, font or pictogram id, so the value you pass is one the ' +
+        'generator actually knows.',
     }
   )
 
@@ -603,7 +584,8 @@ export function createServer(): McpServer {
         'Generate between one and six deterministic logo concepts for a brand. Returns each concept ' +
         'with its SVG (default), or a JSON summary without the SVG. Output is byte-identical for ' +
         'identical input. The brand name\'s own words are matched too: "Northwind Coffee" reaches the ' +
-        'coffee mood and a coffee pictogram without repeating the word in keywords.',
+        'coffee mood and a coffee pictogram without repeating the word in keywords. Curated Chinese ' +
+        'brand names load the Noto Sans SC subset automatically.',
       inputSchema: {
         ...BRAND_FIELDS,
         variations: z
@@ -628,6 +610,7 @@ export function createServer(): McpServer {
     async ({ format, outputDir, ...config }) => {
       let logos: LogoResult[]
       try {
+        await ensureBrandFonts(String(config.name), config.font)
         logos = generateLogos(config as GenerateOptions)
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error)
@@ -668,46 +651,58 @@ export function createServer(): McpServer {
     {
       title: 'Draw a scene',
       description:
-        'Draw a flat SVG logo from a scene document: ordered rectangles, circles, ellipses, polygons, ' +
-        'stars, rings, paths, text runs and pictograms. Returns the SVG and/or a PNG preview. The scene ' +
-        'schema and a worked example are at sigilgen://scene/schema. Coordinates are user units on a ' +
-        'square canvas with the origin at the top-left; colours may be hex, a CSS colour name, or a ' +
-        'palette role (primary, secondary, accent, highlight, background). Strokes default to round ' +
-        'caps and joins; set strokeLinecap "butt" and strokeLinejoin "miter" for crisp geometric ' +
-        'corners, and dash for dashed guides. Text is compiled from the brain’s outlines (letters, ' +
-        'digits and technical punctuation), so no system font is involved. Use measure_scene to read ' +
-        'the painted ink bounds before finalising a layout.',
+        'Draw a flat SVG logo from a scene document: ordered rectangles (with rounded or cut ' +
+        'corners), circles, ellipses, polygons (with holes), stars, rings, lines, polylines, arcs, ' +
+        'sectors, dots, grids, boolean operations, groups, paths, text runs and pictograms. Returns ' +
+        'the SVG and/or a PNG preview. The scene grammar, JSON Schema and a worked example are at ' +
+        'sigilgen://scene/schema. Coordinates are user units on a square or rectangular canvas with ' +
+        'the origin at the top-left; colours may be hex, a CSS colour name, or a palette role ' +
+        '(primary, secondary, accent, highlight, background). Use trim/padding to export a viewBox ' +
+        'cropped to the ink, previewBackground "light", "dark" or "both" to check surfaces, and ' +
+        'previewSizes to get a multi-size comparison sheet. Text is compiled from the brain’s ' +
+        'outlines, so no system font is involved; lowercase, mixed case and curated Chinese ' +
+        'characters are supported.',
       inputSchema: {
-        scene: SCENE_SCHEMA.describe('The scene to draw.'),
+        scene: SCENE_INPUT,
         format: z
           .enum(RENDER_FORMATS)
           .optional()
           .describe(
             'svg returns the document; png returns a preview image; both (default) returns SVG and a PNG; summary returns metadata only.'
           ),
-        previewSize: z
-          .number()
-          .int()
-          .min(64)
-          .max(1024)
-          .optional()
-          .describe('PNG preview size in pixels. Default 512.'),
+        ...PREVIEW_FIELDS,
+        ...TRIM_FIELDS,
         outputDir: z
           .string()
           .optional()
           .describe('When set, writes <title>.svg, <title>.scene.json and a PNG preview.'),
       },
     },
-    async ({ scene, format = 'both', previewSize = 512, outputDir }) => {
-      let normal: LogoScene
+    async ({
+      scene,
+      format = 'both',
+      previewSize = 512,
+      previewSizes,
+      previewBackground,
+      trim,
+      padding,
+      outputDir,
+    }) => {
       try {
-        normal = normaliseScene(scene)
-      } catch (error) {
-        return sceneFailure(error)
-      }
-      const needsPng = format === 'png' || format === 'both'
-      try {
-        const payload = await buildScenePayload(normal, needsPng, previewSize, outputDir)
+        await ensureSceneFonts(scene)
+        const normal = normaliseScene(scene)
+        const payload = await buildScenePayload(
+          normal,
+          {
+            needsPng: format === 'png' || format === 'both',
+            previewSize,
+            previewSizes,
+            previewBackground,
+            trim,
+            padding,
+          },
+          outputDir
+        )
         return sceneContent(payload, format, 'svg')
       } catch (error) {
         return sceneFailure(error)
@@ -716,27 +711,161 @@ export function createServer(): McpServer {
   )
 
   server.registerTool(
+    'render_scenes',
+    {
+      title: 'Draw several scenes',
+      description:
+        'Batch version of render_scene: validate and render up to 16 scenes in one call. Each scene ' +
+        'gets its own labelled SVG (or scene JSON for format "scene") and preview; format "summary" ' +
+        'returns one JSON array. Preview and trim options apply to every scene, and outputDir writes ' +
+        'each scene’s files.',
+      inputSchema: {
+        scenes: z.array(SCENE_INPUT).min(1).max(16).describe('Scene documents to draw in order.'),
+        format: z
+          .enum(['svg', 'scene', 'png', 'both', 'summary'])
+          .optional()
+          .describe('Per-scene output format. Default both (SVG plus preview).'),
+        ...PREVIEW_FIELDS,
+        ...TRIM_FIELDS,
+        outputDir: z
+          .string()
+          .optional()
+          .describe('When set, writes each scene’s SVG, scene JSON and preview.'),
+      },
+    },
+    async ({
+      scenes,
+      format = 'both',
+      previewSize = 512,
+      previewSizes,
+      previewBackground,
+      trim,
+      padding,
+      outputDir,
+    }) => {
+      const content: (TextBlock | ImageBlock)[] = []
+      const summaries: Record<string, unknown>[] = []
+      for (const [index, raw] of scenes.entries()) {
+        try {
+          await ensureSceneFonts(raw)
+          const normal = normaliseScene(raw)
+          const payload = await buildScenePayload(
+            normal,
+            {
+              needsPng: format === 'png' || format === 'both',
+              previewSize,
+              previewSizes,
+              previewBackground,
+              trim,
+              padding,
+            },
+            outputDir
+          )
+          const label = `Scene ${index + 1} of ${scenes.length}`
+          if (format === 'summary') {
+            summaries.push({
+              index: index + 1,
+              title: payload.scene.title ?? null,
+              size: payload.scene.size,
+              width: payload.scene.width,
+              height: payload.scene.height,
+              palette: payload.scene.palette,
+              font: payload.scene.font,
+              textCase: payload.scene.textCase,
+              elementCount: payload.scene.elements.length,
+              files: payload.files,
+              note: payload.note,
+            })
+            continue
+          }
+          const blocks = sceneContent(payload, format, 'scene', label).content
+          content.push(...blocks)
+        } catch (error) {
+          return sceneFailure(error, `draw scene ${index + 1}`)
+        }
+      }
+      if (format === 'summary') {
+        return { content: [{ type: 'text' as const, text: JSON.stringify(summaries, null, 2) }] }
+      }
+      return { content }
+    }
+  )
+
+  server.registerTool(
     'measure_scene',
     {
       title: 'Measure a scene',
       description:
-        'Measure the painted ink of a scene document. Returns JSON with the canvas centre, the union ' +
-        'of all visible ink as { x, y, width, height }, the offset of that ink centre from the canvas ' +
-        'centre, and per-element ink bounds in paint order. Text is measured from its compiled ' +
-        'outlines and strokes are counted at half their width, so this is the number to align and ' +
-        'centre with — layout boxes are not. Validates the scene the same way render_scene does.',
+        'Measure the painted ink of a scene document. Returns JSON with the canvas width, height ' +
+        'and centre, the union of all visible ink as { x, y, width, height }, the offset of that ink ' +
+        'centre from the canvas centre, per-element ink bounds in paint order and detailed text ' +
+        'metrics (cap height, x-height, baseline, advance, side bearings and a suggested centring ' +
+        'offset) for every text run. Validates the scene the same way render_scene does.',
       inputSchema: {
-        scene: SCENE_SCHEMA.describe('The scene to measure.'),
+        scene: SCENE_INPUT,
       },
     },
     async ({ scene }) => {
       try {
+        await ensureSceneFonts(scene)
         const measured = measureScene(scene)
         return {
           content: [{ type: 'text' as const, text: JSON.stringify(measured, null, 2) }],
         }
       } catch (error) {
-        return sceneFailure(error)
+        return sceneFailure(error, 'measure the scene')
+      }
+    }
+  )
+
+  server.registerTool(
+    'lint_scene',
+    {
+      title: 'Lint a scene',
+      description:
+        'Check a scene for geometry and tidiness problems: duplicate elements, invisible or ' +
+        'zero-stroke elements, degenerate geometry, shapes outside the canvas or ink outside it, ' +
+        'tiny text, low contrast against an opaque background, empty scenes and overly busy ' +
+        'compositions. Returns JSON with ok, score (0–100), issues carrying element id and field ' +
+        'path, and the measured layout.',
+      inputSchema: {
+        scene: SCENE_INPUT,
+      },
+    },
+    async ({ scene }) => {
+      try {
+        await ensureSceneFonts(scene)
+        const report = lintScene(scene)
+        return {
+          content: [{ type: 'text' as const, text: JSON.stringify(report, null, 2) }],
+        }
+      } catch (error) {
+        return sceneFailure(error, 'lint the scene')
+      }
+    }
+  )
+
+  server.registerTool(
+    'critique_scene',
+    {
+      title: 'Critique a scene',
+      description:
+        'Run lint_scene and add a design critique: measured ink coverage as a share of the canvas, ' +
+        'whether the composition is balanced around the canvas centre, and human-readable notes on ' +
+        'text inventory, optical centring, whitespace and scale. Returns JSON.',
+      inputSchema: {
+        scene: SCENE_INPUT,
+      },
+    },
+    async ({ scene }) => {
+      try {
+        await ensureSceneFonts(scene)
+        const critique = critiqueScene(scene)
+        return {
+          content: [{ type: 'text' as const, text: JSON.stringify(critique, null, 2) }],
+        }
+      } catch (error) {
+        return sceneFailure(error, 'critique the scene')
       }
     }
   )
@@ -758,22 +887,24 @@ export function createServer(): McpServer {
           .describe(
             'scene returns the editable document; svg returns markup; png returns a preview; both (default) returns the scene and a PNG; summary returns metadata only.'
           ),
-        previewSize: z
-          .number()
-          .int()
-          .min(64)
-          .max(1024)
-          .optional()
-          .describe('PNG preview size in pixels. Default 512.'),
+        ...PREVIEW_FIELDS,
         outputDir: z
           .string()
           .optional()
           .describe('When set, writes <name>.svg, <name>.scene.json and a PNG preview.'),
       },
     },
-    async ({ format = 'both', previewSize = 512, outputDir, ...config }) => {
+    async ({
+      format = 'both',
+      previewSize = 512,
+      previewSizes,
+      previewBackground,
+      outputDir,
+      ...config
+    }) => {
       let scene: LogoScene
       try {
+        await ensureBrandFonts(String(config.name), config.font)
         const [logo] = generateLogos({ ...config, variations: 1 } as GenerateOptions)
         if (logo === undefined) {
           throw new Error('the generator returned no concept')
@@ -782,13 +913,123 @@ export function createServer(): McpServer {
       } catch (error) {
         return sceneFailure(error)
       }
-      const needsPng = format === 'png' || format === 'both'
       try {
-        const payload = await buildScenePayload(scene, needsPng, previewSize, outputDir)
+        const payload = await buildScenePayload(
+          scene,
+          {
+            needsPng: format === 'png' || format === 'both' || format === 'scene',
+            previewSize,
+            previewSizes,
+            previewBackground,
+          },
+          outputDir
+        )
         return sceneContent(payload, format, 'scene')
       } catch (error) {
         return sceneFailure(error)
       }
+    }
+  )
+
+  server.registerTool(
+    'export_brand_kit',
+    {
+      title: 'Export a brand kit',
+      description:
+        'Build a deterministic brand kit from a brand name: light and dark primary logos, horizontal ' +
+        'and vertical lockups with the wordmark, monochrome and inverse marks, icon mark, icon tile, ' +
+        'maskable icon, safe-area guide, palette tokens, CSS custom properties, safe-area guidance ' +
+        'and notes. Returns a JSON summary plus every SVG asset by default, or writes the files ' +
+        '(including tokens.css and brand-kit.json) to outputDir.',
+      inputSchema: {
+        ...BRAND_FIELDS,
+        format: z
+          .enum(KIT_FORMATS)
+          .optional()
+          .describe(
+            'summary returns metadata only; svg returns the asset documents; both is default.'
+          ),
+        outputDir: z
+          .string()
+          .optional()
+          .describe('When set, writes every asset SVG, tokens.css and brand-kit.json.'),
+      },
+    },
+    async ({ format = 'both', outputDir, ...config }) => {
+      let kit: BrandKit
+      try {
+        await ensureBrandFonts(config.name, config.font)
+        const input: BrandKitInput = {
+          name: config.name,
+          ...(config.keywords === undefined ? {} : { keywords: config.keywords }),
+          ...(config.brief === undefined ? {} : { brief: config.brief }),
+          ...(config.seed === undefined ? {} : { seed: config.seed }),
+          ...(config.size === undefined ? {} : { size: config.size }),
+          ...(config.engine === undefined ? {} : { engine: config.engine }),
+          ...(config.palette === undefined ? {} : { palette: config.palette }),
+          ...(config.font === undefined ? {} : { font: config.font }),
+          ...(config.icon === undefined ? {} : { icon: config.icon }),
+          ...(config.background === undefined ? {} : { background: config.background }),
+        }
+        kit = buildBrandKit(input)
+      } catch (error) {
+        return sceneFailure(error, 'build the brand kit')
+      }
+      let files: string[] = []
+      try {
+        files = await writeBrandKit(kit, outputDir)
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        return {
+          isError: true,
+          content: [
+            { type: 'text' as const, text: `Sigilgen could not write the brand kit: ${message}` },
+          ],
+        }
+      }
+      const blocks: TextBlock[] = []
+      if (format === 'summary' || format === 'both') {
+        const summary = {
+          name: kit.name,
+          seed: kit.seed,
+          palette: kit.palette,
+          font: kit.font,
+          concept: kit.concept,
+          tokens: kit.tokens,
+          cssVariables: kit.cssVariables,
+          safeArea: kit.safeArea,
+          notes: kit.notes,
+          iconSizes: kit.iconSizes,
+          assets: kit.assets.map(asset => ({
+            id: asset.id,
+            title: asset.title,
+            description: asset.description,
+            filename: asset.filename,
+            kind: asset.kind,
+            width: asset.width,
+            height: asset.height,
+            background: asset.background,
+          })),
+          files,
+        }
+        blocks.push({ type: 'text', text: JSON.stringify(summary, null, 2) })
+      }
+      if (format === 'svg' || format === 'both') {
+        for (const [index, asset] of kit.assets.entries()) {
+          const file = files.find(
+            path => path.endsWith(`/${asset.filename}`) || path.endsWith(`\\${asset.filename}`)
+          )
+          const header = [
+            `Asset ${index + 1} of ${kit.assets.length}`,
+            asset.id,
+            `${asset.width}×${asset.height}`,
+            asset.kind,
+            ...(file === undefined ? [] : [`file: ${file}`]),
+          ].join(' · ')
+          blocks.push({ type: 'text', text: `${header}\n${asset.svg}` })
+        }
+      }
+      return { content: blocks }
     }
   )
 
@@ -798,7 +1039,7 @@ export function createServer(): McpServer {
       title: 'List generator options',
       description:
         'List the ids generate_logo accepts for one catalogue: engines, palettes, fonts, pictograms ' +
-        'or moods. Returns JSON.',
+        'or moods. Returns JSON. The fonts catalogue includes the curated Noto Sans SC CJK weights.',
       inputSchema: {
         kind: z
           .enum(['engines', 'palettes', 'fonts', 'icons', 'moods'])
@@ -833,12 +1074,16 @@ export function createServer(): McpServer {
     {
       title: 'Sigilgen scene schema',
       description:
-        'The scene document grammar, shared element fields and a worked example for render_scene.',
+        'The scene document grammar, JSON Schema, shared element fields and a worked example for render_scene.',
       mimeType: 'application/json',
     },
     async (uri: URL) => ({
       contents: [
-        { uri: uri.href, mimeType: 'application/json', text: JSON.stringify(SCENE_GUIDE, null, 2) },
+        {
+          uri: uri.href,
+          mimeType: 'application/json',
+          text: JSON.stringify({ ...SCENE_GUIDE, jsonSchema: SCENE_JSON_SCHEMA }, null, 2),
+        },
       ],
     })
   )
@@ -878,18 +1123,18 @@ async function writeConcepts(
 }
 
 /**
- * Writes a scene's SVG, its editable JSON and, when available, its preview PNG.
+ * Writes a scene's SVG, its editable JSON and, when available, its preview images.
  *
  * @param svg - The rendered SVG document.
  * @param scene - The normalised scene.
- * @param png - Preview bytes, or `null` when rasterisation was not requested or unavailable.
+ * @param pngs - Preview PNGs in order, or an empty list.
  * @param outputDir - Destination, or `undefined` to write nothing.
  * @returns One absolute path per file, or an empty list.
  */
 async function writeSceneFiles(
   svg: string,
   scene: LogoScene,
-  png: Uint8Array | null,
+  pngs: readonly Uint8Array[],
   outputDir: string | undefined
 ): Promise<string[]> {
   if (outputDir === undefined) {
@@ -907,10 +1152,63 @@ async function writeSceneFiles(
   const sceneFile = join(directory, `${stem}.scene.json`)
   await writeFile(sceneFile, `${JSON.stringify(scene, null, 2)}\n`, 'utf8')
   files.push(sceneFile)
-  if (png !== null) {
-    const pngFile = join(directory, `${stem}.png`)
+  for (const [index, png] of pngs.entries()) {
+    const name = index === 0 ? `${stem}.png` : `${stem}-preview-${index + 1}.png`
+    const pngFile = join(directory, name)
     await writeFile(pngFile, Buffer.from(png))
     files.push(pngFile)
   }
+  return files
+}
+
+/**
+ * Writes a brand kit's assets, tokens and manifest into a directory.
+ *
+ * @param kit - The built brand kit.
+ * @param outputDir - Destination, or `undefined` to write nothing.
+ * @returns One absolute path per file written.
+ */
+async function writeBrandKit(kit: BrandKit, outputDir: string | undefined): Promise<string[]> {
+  if (outputDir === undefined) {
+    return []
+  }
+  const { mkdir, writeFile } = await import('node:fs/promises')
+  const { join, resolve } = await import('node:path')
+  const directory = resolve(outputDir)
+  await mkdir(directory, { recursive: true })
+  const files: string[] = []
+  for (const asset of kit.assets) {
+    const file = join(directory, asset.filename)
+    await writeFile(file, asset.svg, 'utf8')
+    files.push(file)
+  }
+  const cssFile = join(directory, 'tokens.css')
+  await writeFile(cssFile, `${kit.cssVariables}\n`, 'utf8')
+  files.push(cssFile)
+  const manifest = {
+    name: kit.name,
+    seed: kit.seed,
+    palette: kit.palette,
+    font: kit.font,
+    concept: kit.concept,
+    tokens: kit.tokens,
+    cssVariables: kit.cssVariables,
+    safeArea: kit.safeArea,
+    notes: kit.notes,
+    iconSizes: kit.iconSizes,
+    assets: kit.assets.map(asset => ({
+      id: asset.id,
+      title: asset.title,
+      description: asset.description,
+      filename: asset.filename,
+      kind: asset.kind,
+      width: asset.width,
+      height: asset.height,
+      background: asset.background,
+    })),
+  }
+  const manifestFile = join(directory, 'brand-kit.json')
+  await writeFile(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8')
+  files.push(manifestFile)
   return files
 }

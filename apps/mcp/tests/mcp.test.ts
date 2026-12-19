@@ -120,11 +120,15 @@ describe('handshake', () => {
     const { tools } = await client.listTools()
     const names = tools.map(tool => tool.name).toSorted()
     expect(names).toEqual([
+      'critique_scene',
+      'export_brand_kit',
       'generate_logo',
       'import_logo',
+      'lint_scene',
       'list_options',
       'measure_scene',
       'render_scene',
+      'render_scenes',
     ])
     const generate = tools.find(tool => tool.name === 'generate_logo')
     expect(generate?.inputSchema.required).toContain('name')
@@ -384,11 +388,13 @@ describe('list_options', () => {
       arguments: { kind: 'engines' },
     })
     const engines = JSON.parse(texts(result).join('')) as { id: string; hint: string }[]
-    expect(engines).toHaveLength(12)
+    expect(engines).toHaveLength(14)
     expect(engines.map(engine => engine.id)).toContain('pictogram')
     expect(engines.map(engine => engine.id)).toContain('badge')
     expect(engines.map(engine => engine.id)).toContain('plate')
     expect(engines.map(engine => engine.id)).toContain('construct')
+    expect(engines.map(engine => engine.id)).toContain('glyph')
+    expect(engines.map(engine => engine.id)).toContain('symbol')
     for (const engine of engines) {
       expect(engine.hint.length).toBeGreaterThan(0)
     }
@@ -425,6 +431,7 @@ describe('resources', () => {
     const fonts = JSON.parse(first.text ?? '[]') as { id: string; family: string }[]
     expect(fonts.length).toBeGreaterThanOrEqual(12)
     expect(fonts[0]?.family).toBeTruthy()
+    expect(fonts.map(font => font.id)).toContain('noto-sans-sc-bold')
   })
 
   it('serves the scene grammar and a worked example', async () => {
@@ -437,6 +444,246 @@ describe('resources', () => {
       example?: { elements?: unknown[] }
     }
     expect(guide.elementTypes?.rect).toContain('width')
+    expect(guide.elementTypes?.group).toContain('children')
     expect(guide.example?.elements?.length).toBeGreaterThan(0)
+    expect(
+      (guide as { jsonSchema?: { $defs?: Record<string, unknown> } }).jsonSchema?.$defs
+    ).toBeDefined()
+  })
+})
+
+describe('scene extensions', () => {
+  it('exports a trimmed viewBox and renders preview backgrounds and size sheets', async () => {
+    const { client } = await connect()
+    const result = await client.callTool({
+      name: 'render_scene',
+      arguments: {
+        scene: {
+          width: 400,
+          height: 200,
+          elements: [{ type: 'rect', x: 100, y: 50, width: 120, height: 60, fill: '#000000' }],
+        },
+        format: 'both',
+        trim: true,
+        padding: 10,
+        previewBackground: 'both',
+      },
+    })
+    expect(result.isError).toBeFalsy()
+    const text = texts(result).join('\n')
+    expect(text).toContain('viewBox="90 40 140 80"')
+    expect(images(result)).toHaveLength(1)
+
+    const sheet = await client.callTool({
+      name: 'render_scene',
+      arguments: {
+        scene: DEMO_SCENE,
+        format: 'png',
+        previewSizes: [16, 32, 128],
+      },
+    })
+    expect(sheet.isError).toBeFalsy()
+    expect(images(sheet)).toHaveLength(1)
+    expect(texts(sheet).join(' ')).toContain('16, 32, 128')
+  })
+
+  it('reports a field path for an invalid scene', async () => {
+    const { client } = await connect()
+    const result = await client.callTool({
+      name: 'render_scene',
+      arguments: {
+        scene: {
+          elements: [{ type: 'rect', x: 0, y: 0, width: 10, height: 10, fill: 'url(#gradient)' }],
+        },
+      },
+    })
+    expect(result.isError).toBe(true)
+    expect(texts(result).join(' ')).toContain('elements[0].fill')
+  })
+
+  it('renders several scenes in one batch call', async () => {
+    const { client } = await connect()
+    const summary = await client.callTool({
+      name: 'render_scenes',
+      arguments: {
+        scenes: [DEMO_SCENE, { ...DEMO_SCENE, title: 'Second' }],
+        format: 'summary',
+      },
+    })
+    expect(summary.isError).toBeFalsy()
+    const parsed = JSON.parse(texts(summary).join('')) as { title: string }[]
+    expect(parsed.map(item => item.title)).toEqual(['Demo', 'Second'])
+
+    const rendered = await client.callTool({
+      name: 'render_scenes',
+      arguments: { scenes: [DEMO_SCENE, { ...DEMO_SCENE, title: 'Second' }], format: 'svg' },
+    })
+    expect(rendered.isError).toBeFalsy()
+    expect(texts(rendered).join('\n').match(/<svg/g)?.length).toBe(2)
+  })
+})
+
+describe('lint and critique', () => {
+  it('reports geometry issues with codes and field paths', async () => {
+    const { client } = await connect()
+    const result = await client.callTool({
+      name: 'lint_scene',
+      arguments: {
+        scene: {
+          width: 400,
+          height: 400,
+          elements: [
+            { type: 'rect', x: 350, y: 10, width: 100, height: 50, fill: '#111111' },
+            { type: 'text', text: 'HI', x: 10, y: 300, size: 4, fill: '#111111' },
+          ],
+        },
+      },
+    })
+    expect(result.isError).toBeFalsy()
+    const report = JSON.parse(texts(result).join('')) as {
+      ok: boolean
+      score: number
+      issues: { code: string; path?: string }[]
+    }
+    const codes = report.issues.map(issue => issue.code)
+    expect(codes).toContain('outside-canvas')
+    expect(codes).toContain('small-text')
+    expect(report.ok).toBe(true)
+    expect(report.score).toBeLessThan(100)
+    expect(report.issues.some(issue => issue.path !== undefined)).toBe(true)
+  })
+
+  it('adds coverage, balance and notes in a critique', async () => {
+    const { client } = await connect()
+    const result = await client.callTool({
+      name: 'critique_scene',
+      arguments: {
+        scene: {
+          width: 400,
+          height: 200,
+          elements: [
+            { type: 'rect', x: 100, y: 50, width: 200, height: 100, fill: '#111111' },
+            {
+              type: 'text',
+              text: 'A',
+              x: 200,
+              y: 100,
+              size: 40,
+              anchor: 'center',
+              fill: '#ffffff',
+            },
+          ],
+        },
+      },
+    })
+    expect(result.isError).toBeFalsy()
+    const critique = JSON.parse(texts(result).join('')) as {
+      balanced: boolean
+      coverage: number
+      notes: string[]
+      measure: { texts: unknown[] }
+    }
+    expect(critique.balanced).toBe(true)
+    expect(critique.coverage).toBeGreaterThan(0.2)
+    expect(critique.notes.join(' ')).toContain('text run')
+    expect(critique.measure.texts).toHaveLength(1)
+  })
+})
+
+describe('Chinese and new engines', () => {
+  it('loads the curated CJK subset for a Chinese brand name', async () => {
+    const { client } = await connect()
+    const result = await client.callTool({
+      name: 'generate_logo',
+      arguments: { name: '现实博客', keywords: 'design', engine: 'glyph', variations: 1 },
+    })
+    expect(result.isError).toBeFalsy()
+    const text = texts(result).join('\n')
+    expect(text).toContain('engine: glyph')
+    expect(text).toContain('Noto Sans SC')
+    expect(text).toContain('<svg')
+  })
+
+  it('draws a forced symbol scene in a measure call', async () => {
+    const { client } = await connect()
+    const result = await client.callTool({
+      name: 'measure_scene',
+      arguments: {
+        scene: {
+          elements: [
+            {
+              type: 'boolean',
+              operation: 'subtract',
+              shapes: [
+                { type: 'rect', x: 20, y: 20, width: 160, height: 160 },
+                { type: 'circle', cx: 100, cy: 100, r: 40 },
+              ],
+            },
+            { type: 'text', text: 'AV', x: 200, y: 80, size: 48, anchor: 'center' },
+          ],
+        },
+      },
+    })
+    expect(result.isError).toBeFalsy()
+    const measured = JSON.parse(texts(result).join('')) as {
+      texts: { metrics: { capHeight: number } }[]
+    }
+    expect(measured.texts).toHaveLength(1)
+    expect(measured.texts[0]?.metrics.capHeight).toBeCloseTo(48, 1)
+  })
+})
+
+describe('export_brand_kit', () => {
+  it('returns kit tokens, assets and SVG blocks', async () => {
+    const { client } = await connect()
+    const summary = await client.callTool({
+      name: 'export_brand_kit',
+      arguments: { name: 'Northwind', keywords: 'industrial software', seed: 3, format: 'summary' },
+    })
+    expect(summary.isError).toBeFalsy()
+    const parsed = JSON.parse(texts(summary).join('')) as {
+      tokens: { name: string }[]
+      assets: { id: string; kind: string }[]
+      safeArea: { maskableRatio: number }
+    }
+    expect(parsed.tokens.map(token => token.name)).toContain('primary')
+    expect(parsed.assets.map(asset => asset.id)).toContain('lockup-horizontal-light')
+    expect(parsed.assets.map(asset => asset.kind)).toContain('maskable')
+    expect(parsed.safeArea.maskableRatio).toBe(0.8)
+
+    const svg = await client.callTool({
+      name: 'export_brand_kit',
+      arguments: { name: 'Northwind', format: 'svg' },
+    })
+    expect(svg.isError).toBeFalsy()
+    expect(texts(svg).join('\n').match(/<svg/g)?.length).toBe(parsed.assets.length)
+  })
+
+  it('writes kit files and supports a Chinese brand name', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'sigilgen-kit-'))
+    try {
+      const { client } = await connect()
+      const result = await client.callTool({
+        name: 'export_brand_kit',
+        arguments: {
+          name: '现实博客',
+          keywords: 'design',
+          format: 'summary',
+          outputDir: directory,
+        },
+      })
+      expect(result.isError).toBeFalsy()
+      const files = (await readdir(directory)).toSorted()
+      expect(files).toContain('logo-light.svg')
+      expect(files).toContain('lockup-vertical-light.svg')
+      expect(files).toContain('tokens.css')
+      expect(files).toContain('brand-kit.json')
+      const css = await readFile(join(directory, 'tokens.css'), 'utf8')
+      expect(css).toContain('--brand-primary:')
+      const lockup = await readFile(join(directory, 'lockup-vertical-light.svg'), 'utf8')
+      expect(lockup).toContain('<svg')
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
   })
 })

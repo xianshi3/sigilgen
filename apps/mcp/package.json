@@ -1,6 +1,6 @@
 {
   "name": "@sigilgen/mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Model Context Protocol server for Sigilgen — generate and draw deterministic logos from any MCP client.",
   "bin": {
