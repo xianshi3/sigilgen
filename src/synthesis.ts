@@ -1,11 +1,11 @@
 /**
- * Synthesis support for optional AI-generated symbol recipes.
+ * Synthesis support for MCP-authored symbol recipes.
  *
  * The generator itself stays deterministic and offline. This module provides the pure, dependency-free
- * half of the optional generation loop: parse and validate a candidate `SymbolRecipe` from model
- * output, turn a recipe variant into a `LogoScene` for the existing critique/lint/measure tools, render
- * a preview, and validate a cached recipe library. Network calls live in the client applications, never
- * here.
+ * half of the MCP-native synthesis loop: parse and validate a candidate `SymbolRecipe` authored by
+ * the MCP client's model, turn a recipe variant into a `LogoScene` for the existing
+ * critique/lint/measure tools, render a preview, and validate a cached recipe library. No network or
+ * model call exists anywhere in this module.
  */
 
 import { PALETTES, findPalette } from './brain/index'

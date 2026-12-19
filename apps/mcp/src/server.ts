@@ -17,7 +17,7 @@
  * - `critique_scene` — adds coverage, balance and design notes to a lint report.
  * - `export_brand_kit` — builds light/dark, lockup, mono, icon, maskable and token assets.
  * - `list_options` — engine ids, palettes, fonts, pictograms, moods, recipes and concepts, plus cached synthesized recipes.
- * - `synthesize_concept` — optional AI recipe authoring with deterministic QA, vision review and local caching.
+ * - `submit_concept_recipe` — validates, QA-checks, previews and optionally caches a recipe authored by the MCP client model.
  * - `sigilgen://options/*` — the same catalogues as JSON resources.
  */
 
@@ -36,6 +36,7 @@ import {
   SCENE_GUIDE,
   SCENE_JSON_SCHEMA,
   SceneError,
+  SynthesisError,
   buildBrandKit,
   conceptFromRecipe,
   critiqueScene,
@@ -45,12 +46,15 @@ import {
   lintScene,
   loadCjkFonts,
   measureScene,
+  normaliseRecipeCandidate,
   normaliseScene,
   rasterise,
   rasteriseBrandKit,
   rasterisePreviewSheet,
   rasteriseSizeSheet,
+  renderRecipePreviewSvg,
   renderScene,
+  reviewRecipeCandidate,
   sceneFromLogo,
   type BrandKit,
   type BrandKitInput,
@@ -59,9 +63,15 @@ import {
   type GenerateOptions,
   type LogoResult,
   type LogoScene,
+  type SymbolRecipe,
 } from 'sigilgen'
 import { sceneDocumentSchema } from './scene-zod.js'
-import { readRecipeCache, synthesizeConcept, type SynthesisEnv } from './ai-synthesis.js'
+import {
+  readRecipeCache,
+  recipeCachePath,
+  writeRecipeCache,
+  type CacheEnv,
+} from './recipe-cache.js'
 
 /** Name the server reports in the MCP handshake. */
 export const SERVER_NAME = 'sigilgen'
@@ -140,10 +150,8 @@ function imageBlock(data: Uint8Array): ImageBlock {
 
 /** Options for {@link createServer}. */
 export interface ServerOptions {
-  /** Environment map for optional AI synthesis and cache path; defaults to `process.env`. */
-  env?: SynthesisEnv
-  /** Fetch implementation for AI requests; defaults to the global `fetch`. */
-  fetch?: typeof fetch
+  /** Environment map for the optional recipe cache path; defaults to `process.env`. */
+  env?: CacheEnv
 }
 
 /**
@@ -158,7 +166,7 @@ export interface ServerOptions {
  * @param env - Environment map used to locate the recipe cache.
  * @returns A JSON-serialisable document.
  */
-async function catalogue(kind: CatalogueKind, env: SynthesisEnv): Promise<unknown> {
+async function catalogue(kind: CatalogueKind, env: CacheEnv): Promise<unknown> {
   switch (kind) {
     case 'engines':
       return ENGINE_NAMES.map(id => ({ id, hint: ENGINE_HINTS[id] }))
@@ -613,7 +621,7 @@ function sceneContent(
  * Kept separate from the transport entry point so tests can connect it over an in-memory transport
  * without spawning a process.
  *
- * @param options - Optional environment and fetch overrides for synthesis and cache tests.
+ * @param options - Optional environment override for the local recipe cache path.
  * @returns An unconnected server; the caller supplies the transport.
  */
 export function createServer(options: ServerOptions = {}): McpServer {
@@ -631,9 +639,9 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'off-canvas, contrast and tidiness issues, and export_brand_kit builds a full light/dark, ' +
         'lockup, icon and token kit. Read list_options (or the sigilgen://options/* resources) ' +
         'before pinning an engine, palette, font or pictogram id, so the value you pass is one the ' +
-        'generator actually knows. synthesize_concept is the opt-in AI assistant: it calls an ' +
-        'OpenAI-compatible endpoint when configured via environment variables, runs deterministic QA ' +
-        'and saves accepted recipes into the local cache used by generate_logo.',
+        'generator actually knows. The server never calls a model itself: your own model can author ' +
+        'a SymbolRecipe and submit it to submit_concept_recipe for deterministic QA, preview and ' +
+        'caching in the local recipe store.',
     }
   )
 
@@ -646,7 +654,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'with its SVG (default), or a JSON summary without the SVG. Output is byte-identical for ' +
         'identical input. The brand name\'s own words are matched too: "Northwind Coffee" reaches the ' +
         'coffee mood and a coffee pictogram without repeating the word in keywords. Curated Chinese ' +
-        'brand names load the Noto Sans SC subset automatically. Cached recipes from synthesize_concept ' +
+        'brand names load the Noto Sans SC subset automatically. Cached recipes from submit_concept_recipe ' +
         'participate in matching alongside the curated brain.',
       inputSchema: {
         ...BRAND_FIELDS,
@@ -1182,78 +1190,91 @@ export function createServer(options: ServerOptions = {}): McpServer {
   )
 
   server.registerTool(
-    'synthesize_concept',
+    'submit_concept_recipe',
     {
-      title: 'Synthesize a new symbol concept (optional AI)',
+      title: 'Validate, preview and save a recipe authored by the MCP client model',
       description:
-        'Opt-in AI design assistant. Calls an OpenAI-compatible chat-completions endpoint configured ' +
-        'by SIGILGEN_AI_BASE_URL, SIGILGEN_AI_API_KEY, SIGILGEN_AI_MODEL (and optional ' +
-        'SIGILGEN_AI_VISION_MODEL), validates the candidate with deterministic scene QA, optionally ' +
-        'asks a vision model to review a PNG preview, and saves the accepted SymbolRecipe into the ' +
-        'local recipe cache (default ~/.sigilgen/recipes.json, override with SIGILGEN_RECIPE_CACHE). ' +
-        'Cached recipes are then rendered deterministically by generate_logo. Returns a JSON summary, ' +
-        'the preview SVG and, when sharp is available, a PNG preview.',
+        'MCP-native synthesis loop: your own model authors a flat geometric SymbolRecipe JSON, then ' +
+        'submits it here. The server is offline and never calls a model. It validates the recipe with ' +
+        'field paths, runs deterministic scene QA (bounds, coverage, centring), renders an SVG and, ' +
+        'when sharp is available, a PNG preview, and optionally saves the accepted recipe to the ' +
+        'local cache (SIGILGEN_RECIPE_CACHE, default ~/.sigilgen/recipes.json). Tip: call once with ' +
+        'save:false to inspect the QA feedback and preview image with your vision capabilities; if ' +
+        'needed revise the shapes and resubmit, then call with save:true. Saved concepts are matched ' +
+        'and rendered deterministically by generate_logo with no API key or external configuration.',
       inputSchema: {
-        id: z
-          .string()
-          .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
-          .describe('Kebab-case concept id, e.g. "owl". Must not collide with a built-in concept.'),
-        title: z.string().optional().describe('Human-readable title, e.g. "Owl".'),
-        description: z
-          .string()
+        recipe: z
+          .record(z.unknown())
+          .describe(
+            'Candidate SymbolRecipe JSON: { id, title, aliases, tags?, paletteIds, variants:[{ id, title?, shapes }] }. Shapes are polygon/circle/ellipse/rect on a 0..100 grid with palette roles (primary, secondary, accent, highlight, background, none), optional stroke, strokeWidth, opacity.'
+          ),
+        save: z
+          .boolean()
           .optional()
           .describe(
-            'Visual description of the object to draw, e.g. "front-facing owl with ear tufts".'
+            'Write the accepted recipe to the cache. Default true; use false for a draft preview.'
           ),
-        aliases: z
-          .array(z.string())
-          .optional()
-          .describe('Additional aliases, including Chinese names such as 猫头鹰.'),
-        paletteIds: z
-          .array(z.string())
-          .optional()
-          .describe(
-            'Allowed palette ids from list_options palettes. Defaults to a dark neutral set.'
-          ),
-        variants: z
-          .number()
-          .int()
-          .min(1)
-          .max(3)
-          .optional()
-          .describe('Number of distinct drawing variants to request. Default 2.'),
         overwrite: z
           .boolean()
           .optional()
           .describe(
-            'Replace an existing cached recipe with this id. Built-in ids remain reserved.'
+            'Replace an existing cached recipe with this id. Curated brain ids stay reserved.'
           ),
-        visualReview: z
-          .boolean()
-          .optional()
-          .describe('Ask SIGILGEN_AI_VISION_MODEL to review a PNG preview when configured.'),
-        save: z
-          .boolean()
-          .optional()
-          .describe('Write the accepted recipe to the cache. Default true.'),
       },
     },
-    async input => {
+    async ({ recipe: rawRecipe, save = true, overwrite = false }) => {
+      let recipe: SymbolRecipe
       try {
-        const result = await synthesizeConcept(input, { env, fetch: options.fetch })
-        const { previewSvg, previewPng, ...summary } = result
-        const blocks: (TextBlock | ImageBlock)[] = [
-          { type: 'text', text: JSON.stringify(summary, null, 2) },
-          { type: 'text', text: previewSvg },
-        ]
-        if (previewPng !== null) {
-          blocks.push({
-            type: 'image',
-            data: Buffer.from(previewPng).toString('base64'),
-            mimeType: 'image/png',
-          })
+        recipe = normaliseRecipeCandidate(rawRecipe)
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        const errorPath = error instanceof SynthesisError ? (error.path ?? null) : null
+        return {
+          isError: true,
+          content: [
+            {
+              type: 'text' as const,
+              text: JSON.stringify(
+                {
+                  ok: false,
+                  stage: 'validation',
+                  error: message,
+                  path: errorPath,
+                  feedback: [`${message}${errorPath === null ? '' : ` at ${errorPath}`}`],
+                },
+                null,
+                2
+              ),
+            },
+          ],
         }
-        return { content: blocks }
+      }
+      if (
+        RECIPES.some(builtin => builtin.id === recipe.id) ||
+        CONCEPTS.some(concept => concept.id === recipe.id)
+      ) {
+        return {
+          isError: true,
+          content: [
+            {
+              type: 'text' as const,
+              text: JSON.stringify(
+                {
+                  ok: false,
+                  stage: 'id',
+                  error: `concept id "${recipe.id}" is reserved by the curated brain`,
+                },
+                null,
+                2
+              ),
+            },
+          ],
+        }
+      }
+      const cachePath = recipeCachePath(env)
+      let cached: SymbolRecipe[] = []
+      try {
+        cached = await readRecipeCache(env)
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error)
         return {
@@ -1261,11 +1282,74 @@ export function createServer(options: ServerOptions = {}): McpServer {
           content: [
             {
               type: 'text' as const,
-              text: `Sigilgen could not synthesize a concept: ${message}`,
+              text: JSON.stringify({ ok: false, stage: 'cache', error: message }, null, 2),
             },
           ],
         }
       }
+      if (save && cached.some(entry => entry.id === recipe.id) && !overwrite) {
+        return {
+          isError: true,
+          content: [
+            {
+              type: 'text' as const,
+              text: JSON.stringify(
+                {
+                  ok: false,
+                  stage: 'cache',
+                  error: `concept id "${recipe.id}" already exists in the cache; pass overwrite: true to replace it`,
+                },
+                null,
+                2
+              ),
+            },
+          ],
+        }
+      }
+      const review = reviewRecipeCandidate(recipe)
+      if (!review.ok) {
+        return {
+          isError: true,
+          content: [
+            {
+              type: 'text' as const,
+              text: JSON.stringify(
+                { ok: false, stage: 'qa', review, feedback: review.feedback },
+                null,
+                2
+              ),
+            },
+          ],
+        }
+      }
+      let saved = false
+      if (save) {
+        await writeRecipeCache(env, [...cached.filter(entry => entry.id !== recipe.id), recipe])
+        saved = true
+      }
+      const previewSvg = renderRecipePreviewSvg(recipe)
+      let previewPng: Uint8Array | null = null
+      try {
+        const raster = await rasterise(previewSvg, { size: 512 })
+        previewPng = raster.data
+      } catch {
+        // PNG preview is optional.
+      }
+      const blocks: (TextBlock | ImageBlock)[] = [
+        {
+          type: 'text',
+          text: JSON.stringify({ ok: true, saved, cachePath, recipe, review }, null, 2),
+        },
+        { type: 'text', text: previewSvg },
+      ]
+      if (previewPng !== null) {
+        blocks.push({
+          type: 'image',
+          data: Buffer.from(previewPng).toString('base64'),
+          mimeType: 'image/png',
+        })
+      }
+      return { content: blocks }
     }
   )
 

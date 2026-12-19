@@ -111,7 +111,7 @@ interface LogoConfig {
   variations?: number // 1–6, default 3
   background?: boolean
   preferences?: DesignPreferences // per-dimension pins; see 4.6
-  extraRecipes?: readonly SymbolRecipe[] // validated cached recipes, e.g. AI-synthesized
+  extraRecipes?: readonly SymbolRecipe[] // validated cached recipes, e.g. MCP-authored
 }
 
 interface LogoResult {

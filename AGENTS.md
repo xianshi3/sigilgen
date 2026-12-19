@@ -108,11 +108,11 @@ LogoConfig
   → LogoResult
 ```
 
-Optional AI concept synthesis is an opt-in outer layer: `apps/mcp/src/ai-synthesis.ts` calls an
-OpenAI-compatible endpoint and caches validated `SymbolRecipe` data; `src/synthesis.ts` holds the pure
-validation/QA helpers. Cached recipes enter the generator only through `extraRecipes`, which is
-validated in `normaliseConfig`, so the root generator remains network-free, zero-dependency and
-byte-deterministic.
+Optional MCP-native concept synthesis is an opt-in outer layer: the MCP client's own model authors a
+`SymbolRecipe`, `submit_concept_recipe` in `apps/mcp` validates/QA-checks/previews it, and accepted
+recipes are cached as validated data; `src/synthesis.ts` holds the pure helpers. Cached recipes enter
+the generator only through `extraRecipes`, which is validated in `normaliseConfig`, so Sigilgen itself
+never calls a model or the network and stays zero-dependency and byte-deterministic.
 
 A **scene** is a separate document, not a tenth engine. It bypasses the router and the brain's mood
 rules, and goes straight from `LogoScene` to the same `SVGElement` and serializer boundary:
@@ -262,22 +262,22 @@ Required test coverage:
 
 ## Documentation Sync Points
 
-| If you change                | You must update                                          |
-| ---------------------------- | -------------------------------------------------------- |
-| Engine logic or engine list  | `docs/design/001-logo-engine-architecture.md`            |
-| Public API                   | JSDoc in `src/` **and** the API section of `README.md`   |
-| CLI flags                    | the CLI table in `README.md`                             |
-| Brain schema                 | `docs/design/` and the types in `src/types.ts`           |
-| Scene schema or renderer     | `docs/design/004-scene-document.md` and the scene types  |
-| Icon set or its licence      | `src/brain/icons.README.md`, `CHANGELOG.md`, `README.md` |
-| Architecture decisions       | a new ADR in `docs/architecture/decisions/`              |
-| Dependencies or toolchain    | this file                                                |
-| Studio behaviour or tooling  | `apps/web/README.md` and this file                       |
-| Desktop behaviour or tooling | `apps/desktop/README.md` and this file                   |
-| MCP tools or resources       | `apps/mcp/README.md` and the MCP section of `README.md`  |
-| AI synthesis or recipe cache | `docs/design/005-concept-synthesis.md` and MCP README    |
-| Brain or API `extraRecipes`  | `docs/design/002-brain-schema.md` and README API section |
-| Rendering output             | `pnpm run docs:images`, which redraws the README art     |
+| If you change                  | You must update                                          |
+| ------------------------------ | -------------------------------------------------------- |
+| Engine logic or engine list    | `docs/design/001-logo-engine-architecture.md`            |
+| Public API                     | JSDoc in `src/` **and** the API section of `README.md`   |
+| CLI flags                      | the CLI table in `README.md`                             |
+| Brain schema                   | `docs/design/` and the types in `src/types.ts`           |
+| Scene schema or renderer       | `docs/design/004-scene-document.md` and the scene types  |
+| Icon set or its licence        | `src/brain/icons.README.md`, `CHANGELOG.md`, `README.md` |
+| Architecture decisions         | a new ADR in `docs/architecture/decisions/`              |
+| Dependencies or toolchain      | this file                                                |
+| Studio behaviour or tooling    | `apps/web/README.md` and this file                       |
+| Desktop behaviour or tooling   | `apps/desktop/README.md` and this file                   |
+| MCP tools or resources         | `apps/mcp/README.md` and the MCP section of `README.md`  |
+| AI synthesis or recipe cache   | `docs/design/005-concept-synthesis.md` and MCP README    |
+| Recipe cache or `extraRecipes` | `docs/design/002-brain-schema.md` and README API section |
+| Rendering output               | `pnpm run docs:images`, which redraws the README art     |
 
 ## Generated Files
 

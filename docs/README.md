@@ -20,7 +20,7 @@ inspectable rather than implicit.
 | [design/002-brain-schema.md](design/002-brain-schema.md)                         | The curated JSON brain: schemas, authoring rules, and how a mood rule turns into a design decision            |
 | [design/003-studio-visual-language.md](design/003-studio-visual-language.md)     | The studio's archive-terminal visual language, motion rules and responsive layout contract                    |
 | [design/004-scene-document.md](design/004-scene-document.md)                     | The scene document, its primitives, ink measurement, QA tools and MCP surface                                 |
-| [design/005-concept-synthesis.md](design/005-concept-synthesis.md)               | Optional AI recipe synthesis, deterministic QA, cache format and provider configuration                       |
+| [design/005-concept-synthesis.md](design/005-concept-synthesis.md)               | MCP-native recipe synthesis, deterministic QA, preview loop and cache format                                  |
 
 ## Architecture decisions
 

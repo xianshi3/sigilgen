@@ -5,22 +5,24 @@ Claude Desktop, Cursor, VS Code, an agent framework — can generate determinist
 concepts without leaving the conversation.
 
 The server is an adapter, not a second generator: every design decision still comes from Sigilgen's
-curated JSON brain, and the same call always returns the same bytes.
+curated JSON brain, and the same call always returns the same bytes. The server itself never calls a
+model or the network: in the optional synthesis workflow, the MCP client's own model authors a
+recipe and `submit_concept_recipe` validates, previews and caches it.
 
 ## Tools
 
-| Tool                 | What it does                                                                                                                                                                                                                                                   |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `generate_logo`      | Generate 1–6 concepts for a brand. Returns each concept's SVG (default) or a JSON summary. Can write files into a directory.                                                                                                                                   |
-| `import_logo`        | Run the generator once and return that concept as an editable scene, with a PNG preview by default.                                                                                                                                                            |
-| `render_scene`       | Draw an explicit scene of shapes, booleans, groups, text and pictograms. Returns SVG and a PNG preview by default; supports trim/padding and preview backgrounds/size sheets.                                                                                  |
-| `render_scenes`      | Render up to 16 scenes in one batch call, with per-scene labels, previews and files.                                                                                                                                                                           |
-| `measure_scene`      | Measure painted ink bounds, per-text metrics and the offset of the centre from the canvas centre, as JSON.                                                                                                                                                     |
-| `lint_scene`         | Report duplicate, invisible, off-canvas, low-contrast, tiny-text and empty-scene issues with element ids and field paths.                                                                                                                                      |
-| `critique_scene`     | Run the lint and add ink coverage, balance and design notes.                                                                                                                                                                                                   |
-| `export_brand_kit`   | Build light/dark logos, horizontal/vertical lockups, mono marks, icon mark/tile, apple-touch source, maskable icon, safe-area guide, tokens, CSS variables and notes; rasterise favicon/ICO/apple/maskable PNG and WebP with `raster`, `sizes`, `ico`, `webp`. |
-| `list_options`       | The ids the generator accepts, one catalogue at a time: `engines`, `palettes`, `fonts` (including CJK weights), `icons`, `moods`, `recipes`, `concepts`.                                                                                                       |
-| `synthesize_concept` | Opt-in AI recipe authoring: validates a model-authored `SymbolRecipe` with deterministic scene QA, optionally reviews a PNG with a vision model, and caches the accepted recipe for deterministic reuse.                                                       |
+| Tool                    | What it does                                                                                                                                                                                                                                                   |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `generate_logo`         | Generate 1–6 concepts for a brand. Returns each concept's SVG (default) or a JSON summary. Can write files into a directory.                                                                                                                                   |
+| `import_logo`           | Run the generator once and return that concept as an editable scene, with a PNG preview by default.                                                                                                                                                            |
+| `render_scene`          | Draw an explicit scene of shapes, booleans, groups, text and pictograms. Returns SVG and a PNG preview by default; supports trim/padding and preview backgrounds/size sheets.                                                                                  |
+| `render_scenes`         | Render up to 16 scenes in one batch call, with per-scene labels, previews and files.                                                                                                                                                                           |
+| `measure_scene`         | Measure painted ink bounds, per-text metrics and the offset of the centre from the canvas centre, as JSON.                                                                                                                                                     |
+| `lint_scene`            | Report duplicate, invisible, off-canvas, low-contrast, tiny-text and empty-scene issues with element ids and field paths.                                                                                                                                      |
+| `critique_scene`        | Run the lint and add ink coverage, balance and design notes.                                                                                                                                                                                                   |
+| `export_brand_kit`      | Build light/dark logos, horizontal/vertical lockups, mono marks, icon mark/tile, apple-touch source, maskable icon, safe-area guide, tokens, CSS variables and notes; rasterise favicon/ICO/apple/maskable PNG and WebP with `raster`, `sizes`, `ico`, `webp`. |
+| `list_options`          | The ids the generator accepts, one catalogue at a time: `engines`, `palettes`, `fonts` (including CJK weights), `icons`, `moods`, `recipes`, `concepts`.                                                                                                       |
+| `submit_concept_recipe` | Validate, QA-check, preview and cache a flat-geometry `SymbolRecipe` authored by the MCP client model. The server remains offline; `save: false` returns feedback and a PNG/SVG preview for the client model to inspect before saving.                         |
 
 The brand name's own words are matched as well: `Northwind Coffee` reaches the coffee mood and a
 coffee-cup pictogram without repeating `coffee` in `keywords`. Explicit keywords still outrank the name
@@ -47,58 +49,39 @@ or a recipe variant such as `fox-sitting`.
 | `format`        | `svg` \| `summary` | `svg` (default) returns the markup; `summary` returns JSON metadata only.                                                                                                                  |
 | `outputDir`     | string             | When set, writes `<stem>-<n>.svg` into that directory.                                                                                                                                     |
 
-### `synthesize_concept` (optional AI)
+### `submit_concept_recipe` (MCP-native synthesis)
 
-`synthesize_concept` is the only tool that can call a model, and only when configured. It asks an
-OpenAI-compatible `/chat/completions` endpoint for a flat-geometry `SymbolRecipe`, validates it with
-`normaliseRecipeCandidate` / `parseRecipeCandidateResponse`, runs deterministic QA through
-`reviewRecipeCandidate` (512-scene lint, bounds, coverage and centring), retries up to three times
-with concrete feedback, and optionally sends a PNG preview to a vision model for a
-`{ pass, score, issues }` verdict. Accepted recipes are saved into the shared recipe cache.
+The MCP client model already has vision and generation capabilities, so the server does not call a
+model or an external API. Instead, the client model authors a flat-geometry `SymbolRecipe` JSON and
+submits it to `submit_concept_recipe`. The server stays offline: it validates the recipe with field
+paths, runs deterministic 512-scene QA (`critiqueScene` bounds, coverage and centring), renders an
+SVG preview plus a PNG preview when `sharp` is available, and writes accepted recipes into the local
+cache. No API key, provider URL or model environment variable is needed.
 
-| Argument       | Type          | Notes                                                                                               |
-| -------------- | ------------- | --------------------------------------------------------------------------------------------------- |
-| `id`           | string        | **Required.** Kebab-case concept id, e.g. `owl`; built-in ids stay reserved.                        |
-| `title`        | string        | Display title; defaults to title-cased `id`.                                                        |
-| `description`  | string        | Visual description of the object to draw.                                                           |
-| `aliases`      | string[]      | Extra aliases, including Chinese names such as `猫头鹰`.                                            |
-| `paletteIds`   | string[]      | Allowed palette ids; defaults to `ink-monolith`, `graphite-signal`, `paper-ledger`, `cobalt-forge`. |
-| `variants`     | integer (1–3) | Number of distinct drawing variants to request. Default 2.                                          |
-| `overwrite`    | boolean       | Replace an existing _cached_ recipe with this id. Built-in ids remain reserved.                     |
-| `visualReview` | boolean       | Ask `SIGILGEN_AI_VISION_MODEL` to review a PNG preview when configured.                             |
-| `save`         | boolean       | Write the accepted recipe to the cache. Default `true`.                                             |
+Typical loop:
 
-| Environment variable       | Meaning                                                                               |
-| -------------------------- | ------------------------------------------------------------------------------------- |
-| `SIGILGEN_AI_MODEL`        | Required chat model name.                                                             |
-| `SIGILGEN_AI_API_KEY`      | Bearer token for non-local endpoints; optional for localhost/127.0.0.1 (e.g. Ollama). |
-| `SIGILGEN_AI_BASE_URL`     | OpenAI-compatible base URL; defaults to `https://api.openai.com/v1`.                  |
-| `SIGILGEN_AI_VISION_MODEL` | Optional vision model for `visualReview`.                                             |
-| `SIGILGEN_RECIPE_CACHE`    | Cache path; defaults to `~/.sigilgen/recipes.json`.                                   |
+1. Call `submit_concept_recipe` with `{ recipe, save: false }` for a draft.
+2. Invalid input or failed QA returns `isError: true` with JSON feedback so the client model can resubmit.
+3. On a passing draft the result contains the recipe/review JSON, the preview SVG and a PNG image
+   block. A multimodal host model can inspect the PNG and revise if the silhouette is not
+   recognisable.
+4. Call again with `save: true` (default) to store the recipe. It is then matched by
+   `generate_logo`, `import_logo`, `export_brand_kit`, `list_options` and CLI runs automatically.
 
-The cache is a validated JSON document (`{ "version": 1, "recipes": [...] }`). `generate_logo`,
-`import_logo`, `export_brand_kit`, `list_options` (`recipes` and `concepts`), the option resources and
-the CLI read it automatically; cached concepts match English/Chinese aliases and render through the
-`recipe` engine with no model or network at render time. The API key is sent only in the
-`Authorization` header and is never written to the cache or tool output. See
-[docs/design/005-concept-synthesis.md](../../docs/design/005-concept-synthesis.md) for the schema,
-QA thresholds and loop details.
+| Argument    | Type    | Notes                                                                                    |
+| ----------- | ------- | ---------------------------------------------------------------------------------------- |
+| `recipe`    | object  | **Required.** Candidate `SymbolRecipe`: id, title, aliases, tags?, paletteIds, variants. |
+| `save`      | boolean | Write the accepted recipe to the cache. Default `true`; use `false` for a draft preview. |
+| `overwrite` | boolean | Replace an existing cached recipe with the same id. Curated brain ids remain reserved.   |
 
-```json
-{
-  "mcpServers": {
-    "sigilgen": {
-      "command": "node",
-      "args": ["<repo>/apps/mcp/dist/index.js"],
-      "env": {
-        "SIGILGEN_AI_BASE_URL": "http://127.0.0.1:11434/v1",
-        "SIGILGEN_AI_MODEL": "qwen2.5:7b",
-        "SIGILGEN_AI_VISION_MODEL": "llava:7b"
-      }
-    }
-  }
-}
-```
+Recipe shapes are polygons, circles, ellipses and rectangles on a `0..100` grid with palette
+roles (`primary`, `secondary`, `accent`, `highlight`, `background`, `none`) and optional
+`stroke`/`strokeWidth`/`opacity`. The only cache setting is `SIGILGEN_RECIPE_CACHE` (default
+`~/.sigilgen/recipes.json`); the cache is `{ "version": 1, "recipes": [...] }`, validated with
+`normaliseRecipeLibrary` on every read. Cached concepts render through the normal `recipe` engine and
+stay byte-deterministic; no model or network is used at render time. See
+[docs/design/005-concept-synthesis.md](../../docs/design/005-concept-synthesis.md) for the full
+schema, QA thresholds and loop.
 
 ## Resources
 

@@ -319,7 +319,7 @@ export interface LogoConfig {
    */
   preferences?: DesignPreferences
   /**
-   * Optional extra symbol recipes to match alongside the curated brain, e.g. cached AI-synthesized
+   * Optional extra symbol recipes to match alongside the curated brain, e.g. cached MCP-authored
    * concepts. They are validated and participate in the same matching, palette and drawing pipeline
    * as built-in recipes; omitted or empty behaves exactly like the standard brain.
    */

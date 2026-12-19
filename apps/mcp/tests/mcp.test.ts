@@ -130,7 +130,7 @@ describe('handshake', () => {
       'measure_scene',
       'render_scene',
       'render_scenes',
-      'synthesize_concept',
+      'submit_concept_recipe',
     ])
     const generate = tools.find(tool => tool.name === 'generate_logo')
     expect(generate?.inputSchema.required).toContain('name')
@@ -769,11 +769,11 @@ describe('export_brand_kit', () => {
   })
 })
 
-/** A compact, centred candidate recipe returned by the fake model in synthesis tests. */
+/** A compact, centred candidate recipe used by the MCP-native recipe tests. */
 const OWL_CANDIDATE = {
   id: 'owl',
   title: 'Owl',
-  aliases: ['owl', 'owls', '猫头鹰'],
+  aliases: ['owl', 'owls'],
   tags: ['animal', 'bird'],
   paletteIds: ['ink-monolith', 'graphite-signal'],
   variants: [
@@ -800,68 +800,104 @@ const OWL_CANDIDATE = {
   ],
 }
 
-/** Creates a fake OpenAI-compatible fetch that records requests and returns scripted content. */
-function fakeChatFetch(
-  responder: (body: { model: string; messages: unknown[] }, call: number) => string
-): { fetchImpl: typeof fetch; calls: { model: string; messages: unknown[] }[] } {
-  const calls: { model: string; messages: unknown[] }[] = []
-  const fetchImpl = (async (_url: unknown, init?: { body?: unknown }) => {
-    const body = JSON.parse(String(init?.body ?? '{}')) as { model: string; messages: unknown[] }
-    calls.push(body)
-    const content = responder(body, calls.length)
-    return {
-      ok: true,
-      status: 200,
-      text: async () => JSON.stringify({ choices: [{ message: { content } }] }),
-    }
-  }) as unknown as typeof fetch
-  return { fetchImpl, calls }
-}
-
-describe('synthesize_concept', () => {
-  it('retries failed drafts, saves the accepted recipe and renders it deterministically', async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'sigilgen-ai-'))
+describe('submit_concept_recipe', () => {
+  it('validates a draft recipe, returns QA and preview, and leaves the cache untouched when save is false', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'sigilgen-recipe-'))
     try {
       const cachePath = join(directory, 'recipes.json')
-      const { fetchImpl, calls } = fakeChatFetch((_body, call) =>
-        call === 1 ? 'I made an owl!' : JSON.stringify(OWL_CANDIDATE)
-      )
-      const { client } = await connect({
-        env: {
-          SIGILGEN_RECIPE_CACHE: cachePath,
-          SIGILGEN_AI_BASE_URL: 'http://127.0.0.1:9/v1',
-          SIGILGEN_AI_API_KEY: 'test-key',
-          SIGILGEN_AI_MODEL: 'recipe-model',
-        },
-        fetch: fetchImpl,
-      })
+      const { client } = await connect({ env: { SIGILGEN_RECIPE_CACHE: cachePath } })
       const result = await client.callTool({
-        name: 'synthesize_concept',
-        arguments: {
-          id: 'owl',
-          title: 'Owl',
-          description: 'front-facing owl head with bright eyes and a beak',
-          aliases: ['猫头鹰'],
-        },
+        name: 'submit_concept_recipe',
+        arguments: { recipe: OWL_CANDIDATE, save: false },
       })
       expect(result.isError).toBeFalsy()
-      expect(calls).toHaveLength(2)
-      const retryMessages = calls[1]?.messages as { role: string; content: string }[]
-      expect(JSON.stringify(retryMessages)).toContain('failed validation')
       const summary = JSON.parse(texts(result)[0] ?? '{}') as {
+        ok: boolean
         saved: boolean
+        cachePath: string
         recipe: { id: string }
         review: { ok: boolean }
-        previewSvg?: string
-        previewPng?: unknown
-        attempts: number
       }
-      expect(summary.saved).toBe(true)
+      expect(summary.ok).toBe(true)
+      expect(summary.saved).toBe(false)
+      expect(summary.cachePath).toBe(cachePath)
       expect(summary.recipe.id).toBe('owl')
       expect(summary.review.ok).toBe(true)
-      expect(summary.attempts).toBe(2)
-      expect(summary.previewSvg).toBeUndefined()
       expect(texts(result).join('\n')).toContain('<svg')
+      if (await hasRasterSupport()) {
+        expect(images(result)).toHaveLength(1)
+      }
+      await expect(readFile(cachePath, 'utf8')).rejects.toThrow()
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+
+  it('reports field paths for invalid recipes and actionable QA feedback for failed drafts', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'sigilgen-recipe-'))
+    try {
+      const cachePath = join(directory, 'recipes.json')
+      const { client } = await connect({ env: { SIGILGEN_RECIPE_CACHE: cachePath } })
+      const invalid = await client.callTool({
+        name: 'submit_concept_recipe',
+        arguments: {
+          recipe: { ...OWL_CANDIDATE, paletteIds: ['no-such-palette'] },
+          save: false,
+        },
+      })
+      expect(invalid.isError).toBe(true)
+      const invalidBody = JSON.parse(texts(invalid).join('')) as {
+        ok: boolean
+        stage: string
+        path: string
+      }
+      expect(invalidBody.ok).toBe(false)
+      expect(invalidBody.stage).toBe('validation')
+      expect(invalidBody.path).toBe('paletteIds[0]')
+
+      const poor = await client.callTool({
+        name: 'submit_concept_recipe',
+        arguments: {
+          recipe: {
+            ...OWL_CANDIDATE,
+            variants: [
+              {
+                id: 'dot',
+                title: 'Dot',
+                shapes: [{ type: 'circle', cx: 20, cy: 20, r: 8, fill: 'primary' }],
+              },
+            ],
+          },
+          save: false,
+        },
+      })
+      expect(poor.isError).toBe(true)
+      const poorBody = JSON.parse(texts(poor).join('')) as {
+        ok: boolean
+        stage: string
+        feedback: string[]
+      }
+      expect(poorBody.ok).toBe(false)
+      expect(poorBody.stage).toBe('qa')
+      expect(poorBody.feedback.join(' ')).toMatch(/shapes|off centre/)
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+
+  it('saves accepted recipes and exposes them to generation, options and resources', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'sigilgen-recipe-'))
+    try {
+      const cachePath = join(directory, 'recipes.json')
+      const { client } = await connect({ env: { SIGILGEN_RECIPE_CACHE: cachePath } })
+      const saved = await client.callTool({
+        name: 'submit_concept_recipe',
+        arguments: { recipe: OWL_CANDIDATE },
+      })
+      expect(saved.isError).toBeFalsy()
+      const savedBody = JSON.parse(texts(saved)[0] ?? '{}') as { saved: boolean; ok: boolean }
+      expect(savedBody.ok).toBe(true)
+      expect(savedBody.saved).toBe(true)
       const cache = JSON.parse(await readFile(cachePath, 'utf8')) as {
         version: number
         recipes: { id: string }[]
@@ -899,111 +935,35 @@ describe('synthesize_concept', () => {
         id: string
       }[]
       expect(body.map(recipe => recipe.id)).toContain('owl')
+
+      const duplicate = await client.callTool({
+        name: 'submit_concept_recipe',
+        arguments: { recipe: OWL_CANDIDATE },
+      })
+      expect(duplicate.isError).toBe(true)
+      expect(texts(duplicate).join(' ')).toContain('overwrite')
+      const overwritten = await client.callTool({
+        name: 'submit_concept_recipe',
+        arguments: { recipe: { ...OWL_CANDIDATE, title: 'Owl v2' }, overwrite: true },
+      })
+      expect(overwritten.isError).toBeFalsy()
     } finally {
       await rm(directory, { recursive: true, force: true })
     }
   })
 
-  it('does not write the cache when save is false', async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'sigilgen-ai-'))
+  it('refuses to shadow curated brain concept ids', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'sigilgen-recipe-'))
     try {
       const cachePath = join(directory, 'recipes.json')
-      const { fetchImpl } = fakeChatFetch(() => JSON.stringify(OWL_CANDIDATE))
-      const { client } = await connect({
-        env: {
-          SIGILGEN_RECIPE_CACHE: cachePath,
-          SIGILGEN_AI_BASE_URL: 'http://127.0.0.1:9/v1',
-          SIGILGEN_AI_MODEL: 'recipe-model',
-        },
-        fetch: fetchImpl,
-      })
+      const { client } = await connect({ env: { SIGILGEN_RECIPE_CACHE: cachePath } })
       const result = await client.callTool({
-        name: 'synthesize_concept',
-        arguments: { id: 'owl', save: false, variants: 1 },
+        name: 'submit_concept_recipe',
+        arguments: { recipe: { ...OWL_CANDIDATE, id: 'fox' } },
       })
-      expect(result.isError).toBeFalsy()
-      const summary = JSON.parse(texts(result)[0] ?? '{}') as { saved: boolean }
-      expect(summary.saved).toBe(false)
+      expect(result.isError).toBe(true)
+      expect(texts(result).join(' ')).toContain('reserved')
       await expect(readFile(cachePath, 'utf8')).rejects.toThrow()
-    } finally {
-      await rm(directory, { recursive: true, force: true })
-    }
-  })
-
-  it('reports missing provider configuration and reserved ids before calling the network', async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'sigilgen-ai-'))
-    try {
-      const cachePath = join(directory, 'recipes.json')
-      const { fetchImpl, calls } = fakeChatFetch(() => JSON.stringify(OWL_CANDIDATE))
-      const missing = await connect({
-        env: { SIGILGEN_RECIPE_CACHE: cachePath },
-        fetch: fetchImpl,
-      })
-      const missingResult = await missing.client.callTool({
-        name: 'synthesize_concept',
-        arguments: { id: 'owl' },
-      })
-      expect(missingResult.isError).toBe(true)
-      expect(texts(missingResult).join(' ')).toContain('SIGILGEN_AI_MODEL')
-      expect(calls).toHaveLength(0)
-
-      const reserved = await connect({
-        env: {
-          SIGILGEN_RECIPE_CACHE: cachePath,
-          SIGILGEN_AI_BASE_URL: 'http://127.0.0.1:9/v1',
-          SIGILGEN_AI_MODEL: 'recipe-model',
-        },
-        fetch: fetchImpl,
-      })
-      const reservedResult = await reserved.client.callTool({
-        name: 'synthesize_concept',
-        arguments: { id: 'fox' },
-      })
-      expect(reservedResult.isError).toBe(true)
-      expect(texts(reservedResult).join(' ')).toContain('reserved')
-      expect(calls).toHaveLength(0)
-    } finally {
-      await rm(directory, { recursive: true, force: true })
-    }
-  })
-
-  it('runs an optional vision review when a vision model is configured', async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'sigilgen-ai-'))
-    try {
-      const cachePath = join(directory, 'recipes.json')
-      const { fetchImpl, calls } = fakeChatFetch(body =>
-        body.model === 'vision-model'
-          ? JSON.stringify({ pass: true, score: 91, issues: [] })
-          : JSON.stringify(OWL_CANDIDATE)
-      )
-      const { client } = await connect({
-        env: {
-          SIGILGEN_RECIPE_CACHE: cachePath,
-          SIGILGEN_AI_BASE_URL: 'http://127.0.0.1:9/v1',
-          SIGILGEN_AI_MODEL: 'recipe-model',
-          SIGILGEN_AI_VISION_MODEL: 'vision-model',
-        },
-        fetch: fetchImpl,
-      })
-      const result = await client.callTool({
-        name: 'synthesize_concept',
-        arguments: { id: 'owl', visualReview: true, save: false, variants: 1 },
-      })
-      expect(result.isError).toBeFalsy()
-      const summary = JSON.parse(texts(result)[0] ?? '{}') as {
-        visualReview: { pass: boolean; score: number } | null
-        warnings: string[]
-      }
-      if (await hasRasterSupport()) {
-        expect(calls.map(call => call.model)).toEqual(['recipe-model', 'vision-model'])
-        expect(summary.visualReview?.pass).toBe(true)
-        expect(summary.visualReview?.score).toBe(91)
-        expect(summary.warnings).toEqual([])
-      } else {
-        expect(calls).toHaveLength(1)
-        expect(summary.visualReview).toBeNull()
-        expect(summary.warnings.join(' ')).toContain('Visual review skipped')
-      }
     } finally {
       await rm(directory, { recursive: true, force: true })
     }
