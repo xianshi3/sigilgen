@@ -23,7 +23,7 @@ import {
   type SceneElementSpec,
 } from './scene'
 import { hasCjk, measureTextInk, normaliseText } from './text'
-import type { DesignPreferences, EngineName, LogoResult, PaletteEntry } from './types'
+import type { DesignPreferences, EngineName, LogoResult, PaletteEntry, SymbolRecipe } from './types'
 
 /** Input for {@link buildBrandKit}. Mirrors the generator options plus kit switches. */
 export interface BrandKitInput {
@@ -49,6 +49,8 @@ export interface BrandKitInput {
   background?: boolean
   /** Design decisions held fixed while generating the base concept. */
   preferences?: DesignPreferences
+  /** Optional extra symbol recipes, e.g. cached synthesized concepts. */
+  extraRecipes?: readonly SymbolRecipe[]
 }
 
 /** One palette token in the kit. */
@@ -385,6 +387,7 @@ function iconMarkScene(base: LogoResult, input: BrandKitInput, size: number): Lo
     font: base.font.id,
     background: false,
     ...(input.preferences === undefined ? {} : { preferences: input.preferences }),
+    ...(input.extraRecipes === undefined ? {} : { extraRecipes: input.extraRecipes }),
   })
   return sceneFromLogo(markLogo, input.name)
 }
@@ -544,6 +547,7 @@ export function buildBrandKit(input: BrandKitInput): BrandKit {
     ...(input.icon === undefined ? {} : { icon: input.icon }),
     background: input.background ?? false,
     ...(input.preferences === undefined ? {} : { preferences: input.preferences }),
+    ...(input.extraRecipes === undefined ? {} : { extraRecipes: input.extraRecipes }),
   })
   const { palette } = base
   const highlight = palette.highlight ?? palette.accent
@@ -562,6 +566,7 @@ export function buildBrandKit(input: BrandKitInput): BrandKit {
       font: base.font.id,
       background: false,
       ...(input.preferences === undefined ? {} : { preferences: input.preferences }),
+      ...(input.extraRecipes === undefined ? {} : { extraRecipes: input.extraRecipes }),
     }),
     input.name
   )

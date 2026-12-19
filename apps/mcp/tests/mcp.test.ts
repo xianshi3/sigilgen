@@ -4,7 +4,8 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
-import { createServer, SERVER_NAME } from '../src/server.js'
+import { hasRasterSupport } from 'sigilgen'
+import { createServer, SERVER_NAME, type ServerOptions } from '../src/server.js'
 
 /**
  * The MCP surface, exercised over a real protocol session.
@@ -26,8 +27,8 @@ const open: Session[] = []
  *
  * @returns The connected client and a closer.
  */
-async function connect(): Promise<Session> {
-  const server = createServer()
+async function connect(options: ServerOptions = {}): Promise<Session> {
+  const server = createServer(options)
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
   await server.connect(serverTransport)
   const client = new Client({ name: 'sigilgen-test', version: '1.0.0' })
@@ -129,6 +130,7 @@ describe('handshake', () => {
       'measure_scene',
       'render_scene',
       'render_scenes',
+      'synthesize_concept',
     ])
     const generate = tools.find(tool => tool.name === 'generate_logo')
     expect(generate?.inputSchema.required).toContain('name')
@@ -761,6 +763,247 @@ describe('export_brand_kit', () => {
       expect(css).toContain('--brand-primary:')
       const lockup = await readFile(join(directory, 'lockup-vertical-light.svg'), 'utf8')
       expect(lockup).toContain('<svg')
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+})
+
+/** A compact, centred candidate recipe returned by the fake model in synthesis tests. */
+const OWL_CANDIDATE = {
+  id: 'owl',
+  title: 'Owl',
+  aliases: ['owl', 'owls', '猫头鹰'],
+  tags: ['animal', 'bird'],
+  paletteIds: ['ink-monolith', 'graphite-signal'],
+  variants: [
+    {
+      id: 'owl-head',
+      title: 'Owl head',
+      shapes: [
+        { type: 'ellipse', cx: 50, cy: 50, rx: 26, ry: 30, fill: 'primary' },
+        { type: 'circle', cx: 38, cy: 46, r: 9, fill: 'accent' },
+        { type: 'circle', cx: 62, cy: 46, r: 9, fill: 'accent' },
+        { type: 'circle', cx: 38, cy: 46, r: 3.5, fill: 'secondary' },
+        { type: 'circle', cx: 62, cy: 46, r: 3.5, fill: 'secondary' },
+        {
+          type: 'polygon',
+          points: [
+            [50, 54],
+            [45, 60],
+            [55, 60],
+          ],
+          fill: 'highlight',
+        },
+      ],
+    },
+  ],
+}
+
+/** Creates a fake OpenAI-compatible fetch that records requests and returns scripted content. */
+function fakeChatFetch(
+  responder: (body: { model: string; messages: unknown[] }, call: number) => string
+): { fetchImpl: typeof fetch; calls: { model: string; messages: unknown[] }[] } {
+  const calls: { model: string; messages: unknown[] }[] = []
+  const fetchImpl = (async (_url: unknown, init?: { body?: unknown }) => {
+    const body = JSON.parse(String(init?.body ?? '{}')) as { model: string; messages: unknown[] }
+    calls.push(body)
+    const content = responder(body, calls.length)
+    return {
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify({ choices: [{ message: { content } }] }),
+    }
+  }) as unknown as typeof fetch
+  return { fetchImpl, calls }
+}
+
+describe('synthesize_concept', () => {
+  it('retries failed drafts, saves the accepted recipe and renders it deterministically', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'sigilgen-ai-'))
+    try {
+      const cachePath = join(directory, 'recipes.json')
+      const { fetchImpl, calls } = fakeChatFetch((_body, call) =>
+        call === 1 ? 'I made an owl!' : JSON.stringify(OWL_CANDIDATE)
+      )
+      const { client } = await connect({
+        env: {
+          SIGILGEN_RECIPE_CACHE: cachePath,
+          SIGILGEN_AI_BASE_URL: 'http://127.0.0.1:9/v1',
+          SIGILGEN_AI_API_KEY: 'test-key',
+          SIGILGEN_AI_MODEL: 'recipe-model',
+        },
+        fetch: fetchImpl,
+      })
+      const result = await client.callTool({
+        name: 'synthesize_concept',
+        arguments: {
+          id: 'owl',
+          title: 'Owl',
+          description: 'front-facing owl head with bright eyes and a beak',
+          aliases: ['猫头鹰'],
+        },
+      })
+      expect(result.isError).toBeFalsy()
+      expect(calls).toHaveLength(2)
+      const retryMessages = calls[1]?.messages as { role: string; content: string }[]
+      expect(JSON.stringify(retryMessages)).toContain('failed validation')
+      const summary = JSON.parse(texts(result)[0] ?? '{}') as {
+        saved: boolean
+        recipe: { id: string }
+        review: { ok: boolean }
+        previewSvg?: string
+        previewPng?: unknown
+        attempts: number
+      }
+      expect(summary.saved).toBe(true)
+      expect(summary.recipe.id).toBe('owl')
+      expect(summary.review.ok).toBe(true)
+      expect(summary.attempts).toBe(2)
+      expect(summary.previewSvg).toBeUndefined()
+      expect(texts(result).join('\n')).toContain('<svg')
+      const cache = JSON.parse(await readFile(cachePath, 'utf8')) as {
+        version: number
+        recipes: { id: string }[]
+      }
+      expect(cache.version).toBe(1)
+      expect(cache.recipes.map(recipe => recipe.id)).toEqual(['owl'])
+
+      const generated = await client.callTool({
+        name: 'generate_logo',
+        arguments: { name: 'Owl', variations: 1, format: 'summary' },
+      })
+      const logos = JSON.parse(texts(generated).join('')) as {
+        engine: string
+        concept: { id: string } | null
+      }[]
+      expect(logos[0]?.engine).toBe('recipe')
+      expect(logos[0]?.concept?.id).toBe('owl')
+
+      const recipes = await client.callTool({
+        name: 'list_options',
+        arguments: { kind: 'recipes' },
+      })
+      expect(JSON.parse(texts(recipes).join(''))).toContainEqual(
+        expect.objectContaining({ id: 'owl' })
+      )
+      const concepts = await client.callTool({
+        name: 'list_options',
+        arguments: { kind: 'concepts' },
+      })
+      expect(JSON.parse(texts(concepts).join(''))).toContainEqual(
+        expect.objectContaining({ id: 'owl', recipeId: 'owl' })
+      )
+      const resource = await client.readResource({ uri: 'sigilgen://options/recipes' })
+      const body = JSON.parse((resource.contents[0] as { text?: string }).text ?? '[]') as {
+        id: string
+      }[]
+      expect(body.map(recipe => recipe.id)).toContain('owl')
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+
+  it('does not write the cache when save is false', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'sigilgen-ai-'))
+    try {
+      const cachePath = join(directory, 'recipes.json')
+      const { fetchImpl } = fakeChatFetch(() => JSON.stringify(OWL_CANDIDATE))
+      const { client } = await connect({
+        env: {
+          SIGILGEN_RECIPE_CACHE: cachePath,
+          SIGILGEN_AI_BASE_URL: 'http://127.0.0.1:9/v1',
+          SIGILGEN_AI_MODEL: 'recipe-model',
+        },
+        fetch: fetchImpl,
+      })
+      const result = await client.callTool({
+        name: 'synthesize_concept',
+        arguments: { id: 'owl', save: false, variants: 1 },
+      })
+      expect(result.isError).toBeFalsy()
+      const summary = JSON.parse(texts(result)[0] ?? '{}') as { saved: boolean }
+      expect(summary.saved).toBe(false)
+      await expect(readFile(cachePath, 'utf8')).rejects.toThrow()
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+
+  it('reports missing provider configuration and reserved ids before calling the network', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'sigilgen-ai-'))
+    try {
+      const cachePath = join(directory, 'recipes.json')
+      const { fetchImpl, calls } = fakeChatFetch(() => JSON.stringify(OWL_CANDIDATE))
+      const missing = await connect({
+        env: { SIGILGEN_RECIPE_CACHE: cachePath },
+        fetch: fetchImpl,
+      })
+      const missingResult = await missing.client.callTool({
+        name: 'synthesize_concept',
+        arguments: { id: 'owl' },
+      })
+      expect(missingResult.isError).toBe(true)
+      expect(texts(missingResult).join(' ')).toContain('SIGILGEN_AI_MODEL')
+      expect(calls).toHaveLength(0)
+
+      const reserved = await connect({
+        env: {
+          SIGILGEN_RECIPE_CACHE: cachePath,
+          SIGILGEN_AI_BASE_URL: 'http://127.0.0.1:9/v1',
+          SIGILGEN_AI_MODEL: 'recipe-model',
+        },
+        fetch: fetchImpl,
+      })
+      const reservedResult = await reserved.client.callTool({
+        name: 'synthesize_concept',
+        arguments: { id: 'fox' },
+      })
+      expect(reservedResult.isError).toBe(true)
+      expect(texts(reservedResult).join(' ')).toContain('reserved')
+      expect(calls).toHaveLength(0)
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+
+  it('runs an optional vision review when a vision model is configured', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'sigilgen-ai-'))
+    try {
+      const cachePath = join(directory, 'recipes.json')
+      const { fetchImpl, calls } = fakeChatFetch(body =>
+        body.model === 'vision-model'
+          ? JSON.stringify({ pass: true, score: 91, issues: [] })
+          : JSON.stringify(OWL_CANDIDATE)
+      )
+      const { client } = await connect({
+        env: {
+          SIGILGEN_RECIPE_CACHE: cachePath,
+          SIGILGEN_AI_BASE_URL: 'http://127.0.0.1:9/v1',
+          SIGILGEN_AI_MODEL: 'recipe-model',
+          SIGILGEN_AI_VISION_MODEL: 'vision-model',
+        },
+        fetch: fetchImpl,
+      })
+      const result = await client.callTool({
+        name: 'synthesize_concept',
+        arguments: { id: 'owl', visualReview: true, save: false, variants: 1 },
+      })
+      expect(result.isError).toBeFalsy()
+      const summary = JSON.parse(texts(result)[0] ?? '{}') as {
+        visualReview: { pass: boolean; score: number } | null
+        warnings: string[]
+      }
+      if (await hasRasterSupport()) {
+        expect(calls.map(call => call.model)).toEqual(['recipe-model', 'vision-model'])
+        expect(summary.visualReview?.pass).toBe(true)
+        expect(summary.visualReview?.score).toBe(91)
+        expect(summary.warnings).toEqual([])
+      } else {
+        expect(calls).toHaveLength(1)
+        expect(summary.visualReview).toBeNull()
+        expect(summary.warnings.join(' ')).toContain('Visual review skipped')
+      }
     } finally {
       await rm(directory, { recursive: true, force: true })
     }

@@ -15,11 +15,13 @@
  */
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import process from 'node:process'
 import { buildBrandKit, type BrandKit } from './brand-kit'
 import { isCjkFontId, loadCjkFonts } from './brain/index'
 import { generateLogos, normaliseConfig } from './generate'
+import { normaliseRecipeLibrary } from './synthesis'
 import {
   FAVICON_SIZES,
   hasRasterSupport,
@@ -41,7 +43,7 @@ import {
   renderScene,
 } from './scene'
 import { hasCjk } from './text'
-import { ENGINE_NAMES, type GenerateOptions, type LogoResult } from './types'
+import { ENGINE_NAMES, type GenerateOptions, type LogoResult, type SymbolRecipe } from './types'
 
 /**
  * Injected by tsup from `package.json` at build time. Declared rather than imported so that reading
@@ -66,6 +68,48 @@ const VERSION = typeof __SIGILGEN_VERSION__ === 'string' ? __SIGILGEN_VERSION__ 
 
 /** Extension used for SVG output. */
 const SVG_EXTENSION = '.svg'
+
+/**
+ * Path of the optional cached recipe library.
+ *
+ * `SIGILGEN_RECIPE_CACHE` overrides the default `~/.sigilgen/recipes.json`; the MCP server's
+ * synthesis tool writes the same file.
+ *
+ * @returns An absolute cache file path.
+ */
+function recipeCachePath(): string {
+  const configured = process.env['SIGILGEN_RECIPE_CACHE']
+  if (configured !== undefined && configured.trim() !== '') {
+    return resolve(configured.trim())
+  }
+  return join(homedir(), '.sigilgen', 'recipes.json')
+}
+
+/**
+ * Reads the optional recipe cache, returning an empty list when no cache exists.
+ *
+ * @returns Validated cached recipes.
+ * @throws {Error} When a cache file exists but is not a valid recipe library.
+ */
+function loadRecipeCache(): SymbolRecipe[] {
+  const path = recipeCachePath()
+  let text: string
+  try {
+    text = readFileSync(path, 'utf8')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return []
+    }
+    throw error
+  }
+  try {
+    const parsed: unknown = JSON.parse(text)
+    return normaliseRecipeLibrary(parsed)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    throw new Error(`recipe cache ${path} is invalid: ${message}`, { cause: error })
+  }
+}
 
 /** Extension used for PNG output. */
 const PNG_EXTENSION = '.png'
@@ -1030,6 +1074,16 @@ export async function main(argv: readonly string[]): Promise<number> {
   if (options.icon !== null) {
     config.icon = options.icon
   }
+  let cachedRecipes: SymbolRecipe[]
+  try {
+    cachedRecipes = loadRecipeCache()
+  } catch (error) {
+    process.stderr.write(`sigilgen: ${describe(error)}\n`)
+    return 2
+  }
+  if (cachedRecipes.length > 0) {
+    config.extraRecipes = cachedRecipes
+  }
 
   const stem = slugify(optionsName)
 
@@ -1053,6 +1107,7 @@ export async function main(argv: readonly string[]): Promise<number> {
         ...(options.palette === null ? {} : { palette: options.palette }),
         ...(options.font === null ? {} : { font: options.font }),
         ...(options.icon === null ? {} : { icon: options.icon }),
+        ...(cachedRecipes.length === 0 ? {} : { extraRecipes: cachedRecipes }),
       })
       const wantsRaster =
         options.raster || options.png || options.webp || options.ico || options.sizes !== null

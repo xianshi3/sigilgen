@@ -318,6 +318,12 @@ export interface LogoConfig {
    * rejected, because a preference is a hint and must never be able to fail a render.
    */
   preferences?: DesignPreferences
+  /**
+   * Optional extra symbol recipes to match alongside the curated brain, e.g. cached AI-synthesized
+   * concepts. They are validated and participate in the same matching, palette and drawing pipeline
+   * as built-in recipes; omitted or empty behaves exactly like the standard brain.
+   */
+  extraRecipes?: readonly SymbolRecipe[]
 }
 
 /** A configuration after validation, clamping and normalisation. */
@@ -352,6 +358,8 @@ export interface ResolvedRequest {
   background: boolean
   /** Design decisions held fixed. Empty when the caller expressed none. */
   preferences: DesignPreferences
+  /** Validated extra symbol recipes from the caller, e.g. a local synthesis cache. */
+  extraRecipes: SymbolRecipe[]
 }
 
 /** The outcome of keyword matching. */

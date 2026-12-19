@@ -219,6 +219,9 @@ must name exactly one usable `iconKey` or `recipeId` and reference existing pale
 the same rules as recipes; the brand name's words are checked before keywords and the brief, and
 exact matches outrank containment and prefixes. An icon-backed match draws its pictogram through the
 `recipe` engine in the chosen presentation mode; a recipe-backed match draws the recipe geometry.
+`GenerateOptions.extraRecipes` can attach validated recipes (for example from the optional synthesis
+cache); they are validated again by `normaliseConfig` and participate in the same index without
+changing built-in output when the field is absent.
 
 ### Mood
 

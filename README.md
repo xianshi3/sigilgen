@@ -79,6 +79,11 @@ every one of them is reported back to you in words.
 - **Flat SVG only.** No gradients, filters, masks, clips, patterns, images, text or scripts. A `viewBox`
   is always present, so output scales cleanly.
 - **One to six concepts per call.** Variations differ in engine, palette, typeface and composition.
+- **Optional AI synthesis, cached as data.** The MCP server's opt-in `synthesize_concept` tool can ask
+  an OpenAI-compatible LLM (and optionally a vision model) for a new flat-geometry recipe, validate
+  it through the scene QA tools, and save it to a local cache. Cached recipes join `generate_logo` and
+  the CLI as ordinary deterministic brain recipes; the generator itself never calls a model or the
+  network.
 - **Unicode-safe.** Type, geometry and colour names are all Unicode-aware.
 
 ## Six concepts from one call
@@ -252,6 +257,10 @@ sigilgen --name "Acme" --keywords owl --png --png-size 1024
 sigilgen --name "Ledgerly" --keywords fintech -N 2 --json
 ```
 
+The CLI also reads the optional synthesized-recipe cache (`SIGILGEN_RECIPE_CACHE`, default
+`~/.sigilgen/recipes.json`) and passes it to the generator, so concepts created by the MCP server are
+available to CLI runs without network access at render time.
+
 ```jsonc
 {
   "name": "Ledgerly",
@@ -287,16 +296,24 @@ Claude Desktop, Cursor, VS Code, an agent framework — can generate logos witho
 conversation. It is an adapter over the same generator: no second brain, no second routing table, and
 the same input still returns the same bytes.
 
-Nine tools: `generate_logo` (1–6 concepts, SVG or a JSON summary, optionally written to disk),
+Ten tools: `generate_logo` (1–6 concepts, SVG or a JSON summary, optionally written to disk),
 `import_logo` (run the generator once and return the concept as an editable scene), `render_scene`
 (draw an explicit scene, with trim/padding, `previewBackground` light/dark/both and `previewSizes`
 multi-size sheets), `render_scenes` (batch up to 16 scenes), `measure_scene` (report the painted ink
 bounds, detailed text metrics and the offset of the centre), `lint_scene` and `critique_scene`
 (geometry, contrast, balance and design notes with field paths), `export_brand_kit` (light/dark,
-lockup, mono, maskable icon, safe-area and token assets) and `list_options` (engine ids, palettes,
-fonts including CJK weights, pictograms, moods, symbol recipes, semantic concepts). Seven
-`sigilgen://options/*` resources mirror the catalogues, and `sigilgen://scene/schema` serves both the
-human guide and the JSON Schema.
+lockup, mono, maskable icon, safe-area and token assets), `list_options` (engine ids, palettes,
+fonts including CJK weights, pictograms, moods, symbol recipes, semantic concepts) and
+`synthesize_concept` (opt-in AI recipe authoring with deterministic QA, optional vision review and
+local caching). Seven `sigilgen://options/*` resources mirror the catalogues, and
+`sigilgen://scene/schema` serves both the human guide and the JSON Schema.
+
+`synthesize_concept` requires `SIGILGEN_AI_MODEL` and, for non-local endpoints,
+`SIGILGEN_AI_API_KEY` (with optional `SIGILGEN_AI_BASE_URL`, `SIGILGEN_AI_VISION_MODEL` and
+`SIGILGEN_RECIPE_CACHE`). Accepted recipes are cached in `~/.sigilgen/recipes.json` unless overridden;
+`generate_logo`, `import_logo`, `export_brand_kit`, the CLI and the options resources read that cache
+automatically. Without those environment variables every other tool remains offline and
+byte-deterministic.
 
 The drawing tools close the loop for a model: it can start from a curated concept, read the scene
 JSON, measure the ink, lint and critique it, render it over light and dark surfaces, combine shapes
@@ -475,8 +492,14 @@ interface LogoConfig {
       | 'hybrid'
       | 'abstract'
   }
+  extraRecipes?: readonly SymbolRecipe[] // cached synthesized recipes, validated before use
 }
 ```
+
+**`extraRecipes` loads cached AI concepts.** Passing validated recipes from a local cache lets them
+match and render through the same `recipe` engine as built-in recipes; omitting the field keeps output
+identical to the curated brain alone. `normaliseRecipeLibrary` validates the cache document, and the
+MCP server plus CLI load it automatically from `SIGILGEN_RECIPE_CACHE` / `~/.sigilgen/recipes.json`.
 
 **Out-of-range numbers clamp.** `--size 99999` still produces a logo, at 4096. Values that cannot be
 repaired are rejected with a message that says what to do: an empty name, a name with no drawable
@@ -515,6 +538,7 @@ Also exported, for building your own pipeline:
 | `MoodResolver`                                                                                                                                                                     | Keywords, brief and brand-name words to a design direction |
 | `route`, `engineWeights`, `ENGINES`                                                                                                                                                | Engine selection                                           |
 | `RECIPES`, `CONCEPTS`, `ICON_CONCEPTS`, `findRecipe`, `findConcept`, `findRecipeCue`, `findConceptCue`, `searchConcepts`, `pickRecipeVariant`, `drawRecipeVariant`, `RECIPE_MODES` | Semantic concepts, search and recipe geometry              |
+| `SynthesisError`, `normaliseRecipeCandidate`, `normaliseRecipeLibrary`, `parseRecipeCandidateResponse`, `recipeVariantScene`, `renderRecipePreviewSvg`, `reviewRecipeCandidate`    | Optional AI recipe validation, scene QA and preview        |
 | `resolvePalette`, `resolveFont`, `resolveIcon`                                                                                                                                     | Resource selection                                         |
 | `serialiseDocument`                                                                                                                                                                | The serializer, including its safety checks                |
 | `BRAIN`, `PALETTES`, `FONTS`, `ICONS`, `MOODS`, `RECIPES`, `CONCEPTS`                                                                                                              | The curated data                                           |
@@ -626,15 +650,16 @@ Adding data is the supported way to change the design behaviour — see
 
 ## Documentation
 
-| Document                                                                                   | Contents                                                               |
-| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| [docs/README.md](docs/README.md)                                                           | Documentation index                                                    |
-| [docs/design/001-logo-engine-architecture.md](docs/design/001-logo-engine-architecture.md) | The design document: goals, pipeline, engine specification, guarantees |
-| [docs/design/002-brain-schema.md](docs/design/002-brain-schema.md)                         | Brain schemas and authoring rules                                      |
-| [docs/architecture/decisions/](docs/architecture/decisions/)                               | Architecture decision records                                          |
-| [AGENTS.md](AGENTS.md)                                                                     | Conventions and hard constraints for coding agents                     |
-| [CONTRIBUTING.md](CONTRIBUTING.md)                                                         | Setup, workflow and review expectations                                |
-| [SECURITY.md](SECURITY.md)                                                                 | Supported versions, reporting, scope                                   |
+| Document                                                                                   | Contents                                                                        |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| [docs/README.md](docs/README.md)                                                           | Documentation index                                                             |
+| [docs/design/001-logo-engine-architecture.md](docs/design/001-logo-engine-architecture.md) | The design document: goals, pipeline, engine specification, guarantees          |
+| [docs/design/002-brain-schema.md](docs/design/002-brain-schema.md)                         | Brain schemas and authoring rules                                               |
+| [docs/design/005-concept-synthesis.md](docs/design/005-concept-synthesis.md)               | Optional AI synthesis, deterministic QA, cache format and environment variables |
+| [docs/architecture/decisions/](docs/architecture/decisions/)                               | Architecture decision records                                                   |
+| [AGENTS.md](AGENTS.md)                                                                     | Conventions and hard constraints for coding agents                              |
+| [CONTRIBUTING.md](CONTRIBUTING.md)                                                         | Setup, workflow and review expectations                                         |
+| [SECURITY.md](SECURITY.md)                                                                 | Supported versions, reporting, scope                                            |
 
 ## Contributing
 

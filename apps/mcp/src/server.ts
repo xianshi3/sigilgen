@@ -16,8 +16,8 @@
  * - `lint_scene` — checks geometry, tidiness, contrast and canvas fit with field paths.
  * - `critique_scene` — adds coverage, balance and design notes to a lint report.
  * - `export_brand_kit` — builds light/dark, lockup, mono, icon, maskable and token assets.
- * - `list_options` — engine ids, palettes, fonts, pictograms, moods, recipes and concepts, for clients that do
- *   not read resources.
+ * - `list_options` — engine ids, palettes, fonts, pictograms, moods, recipes and concepts, plus cached synthesized recipes.
+ * - `synthesize_concept` — optional AI recipe authoring with deterministic QA, vision review and local caching.
  * - `sigilgen://options/*` — the same catalogues as JSON resources.
  */
 
@@ -37,6 +37,7 @@ import {
   SCENE_JSON_SCHEMA,
   SceneError,
   buildBrandKit,
+  conceptFromRecipe,
   critiqueScene,
   generateLogos,
   hasCjk,
@@ -60,6 +61,7 @@ import {
   type LogoScene,
 } from 'sigilgen'
 import { sceneDocumentSchema } from './scene-zod.js'
+import { readRecipeCache, synthesizeConcept, type SynthesisEnv } from './ai-synthesis.js'
 
 /** Name the server reports in the MCP handshake. */
 export const SERVER_NAME = 'sigilgen'
@@ -136,17 +138,27 @@ function imageBlock(data: Uint8Array): ImageBlock {
   return { type: 'image', data: Buffer.from(data).toString('base64'), mimeType: 'image/png' }
 }
 
+/** Options for {@link createServer}. */
+export interface ServerOptions {
+  /** Environment map for optional AI synthesis and cache path; defaults to `process.env`. */
+  env?: SynthesisEnv
+  /** Fetch implementation for AI requests; defaults to the global `fetch`. */
+  fetch?: typeof fetch
+}
+
 /**
  * Returns one catalogue as plain JSON.
  *
  * The brain is returned whole rather than summarised: the point of the resource is that a model can
  * read the same palette and pictogram ids the generator will accept, tags included, without a second
- * round trip for a detail the catalogue already holds.
+ * round trip for a detail the catalogue already holds. Cached synthesized recipes are included in the
+ * recipes and concepts catalogues.
  *
  * @param kind - Which catalogue to return.
+ * @param env - Environment map used to locate the recipe cache.
  * @returns A JSON-serialisable document.
  */
-function catalogue(kind: CatalogueKind): unknown {
+async function catalogue(kind: CatalogueKind, env: SynthesisEnv): Promise<unknown> {
   switch (kind) {
     case 'engines':
       return ENGINE_NAMES.map(id => ({ id, hint: ENGINE_HINTS[id] }))
@@ -181,10 +193,22 @@ function catalogue(kind: CatalogueKind): unknown {
         fontIds: mood.fontIds,
         iconKeys: mood.iconKeys,
       }))
-    case 'recipes':
-      return RECIPES
-    case 'concepts':
-      return CONCEPTS
+    case 'recipes': {
+      const cached = await readRecipeCache(env)
+      return [
+        ...RECIPES,
+        ...cached.filter(recipe => !RECIPES.some(builtin => builtin.id === recipe.id)),
+      ]
+    }
+    case 'concepts': {
+      const cached = await readRecipeCache(env)
+      return [
+        ...CONCEPTS,
+        ...cached
+          .filter(recipe => !CONCEPTS.some(concept => concept.id === recipe.id))
+          .map(recipe => conceptFromRecipe(recipe)),
+      ]
+    }
   }
 }
 
@@ -589,9 +613,11 @@ function sceneContent(
  * Kept separate from the transport entry point so tests can connect it over an in-memory transport
  * without spawning a process.
  *
+ * @param options - Optional environment and fetch overrides for synthesis and cache tests.
  * @returns An unconnected server; the caller supplies the transport.
  */
-export function createServer(): McpServer {
+export function createServer(options: ServerOptions = {}): McpServer {
+  const env = options.env ?? process.env
   const server = new McpServer(
     { name: SERVER_NAME, version: SERVER_VERSION },
     {
@@ -605,7 +631,9 @@ export function createServer(): McpServer {
         'off-canvas, contrast and tidiness issues, and export_brand_kit builds a full light/dark, ' +
         'lockup, icon and token kit. Read list_options (or the sigilgen://options/* resources) ' +
         'before pinning an engine, palette, font or pictogram id, so the value you pass is one the ' +
-        'generator actually knows.',
+        'generator actually knows. synthesize_concept is the opt-in AI assistant: it calls an ' +
+        'OpenAI-compatible endpoint when configured via environment variables, runs deterministic QA ' +
+        'and saves accepted recipes into the local cache used by generate_logo.',
     }
   )
 
@@ -618,7 +646,8 @@ export function createServer(): McpServer {
         'with its SVG (default), or a JSON summary without the SVG. Output is byte-identical for ' +
         'identical input. The brand name\'s own words are matched too: "Northwind Coffee" reaches the ' +
         'coffee mood and a coffee pictogram without repeating the word in keywords. Curated Chinese ' +
-        'brand names load the Noto Sans SC subset automatically.',
+        'brand names load the Noto Sans SC subset automatically. Cached recipes from synthesize_concept ' +
+        'participate in matching alongside the curated brain.',
       inputSchema: {
         ...BRAND_FIELDS,
         variations: z
@@ -644,7 +673,11 @@ export function createServer(): McpServer {
       let logos: LogoResult[]
       try {
         await ensureBrandFonts(String(config.name), config.font)
-        logos = generateLogos(config as GenerateOptions)
+        const cached = await readRecipeCache(env)
+        logos = generateLogos({
+          ...config,
+          ...(cached.length === 0 ? {} : { extraRecipes: cached }),
+        } as GenerateOptions)
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error)
         return {
@@ -948,7 +981,12 @@ export function createServer(): McpServer {
       let scene: LogoScene
       try {
         await ensureBrandFonts(String(config.name), config.font)
-        const [logo] = generateLogos({ ...config, variations: 1 } as GenerateOptions)
+        const cached = await readRecipeCache(env)
+        const [logo] = generateLogos({
+          ...config,
+          variations: 1,
+          ...(cached.length === 0 ? {} : { extraRecipes: cached }),
+        } as GenerateOptions)
         if (logo === undefined) {
           throw new Error('the generator returned no concept')
         }
@@ -1024,6 +1062,7 @@ export function createServer(): McpServer {
       let kit: BrandKit
       try {
         await ensureBrandFonts(config.name, config.font)
+        const cached = await readRecipeCache(env)
         const input: BrandKitInput = {
           name: config.name,
           ...(config.keywords === undefined ? {} : { keywords: config.keywords }),
@@ -1036,6 +1075,7 @@ export function createServer(): McpServer {
           ...(config.icon === undefined ? {} : { icon: config.icon }),
           ...(config.background === undefined ? {} : { background: config.background }),
           ...(config.preferences === undefined ? {} : { preferences: config.preferences }),
+          ...(cached.length === 0 ? {} : { extraRecipes: cached }),
         }
         kit = buildBrandKit(input)
       } catch (error) {
@@ -1142,19 +1182,120 @@ export function createServer(): McpServer {
   )
 
   server.registerTool(
+    'synthesize_concept',
+    {
+      title: 'Synthesize a new symbol concept (optional AI)',
+      description:
+        'Opt-in AI design assistant. Calls an OpenAI-compatible chat-completions endpoint configured ' +
+        'by SIGILGEN_AI_BASE_URL, SIGILGEN_AI_API_KEY, SIGILGEN_AI_MODEL (and optional ' +
+        'SIGILGEN_AI_VISION_MODEL), validates the candidate with deterministic scene QA, optionally ' +
+        'asks a vision model to review a PNG preview, and saves the accepted SymbolRecipe into the ' +
+        'local recipe cache (default ~/.sigilgen/recipes.json, override with SIGILGEN_RECIPE_CACHE). ' +
+        'Cached recipes are then rendered deterministically by generate_logo. Returns a JSON summary, ' +
+        'the preview SVG and, when sharp is available, a PNG preview.',
+      inputSchema: {
+        id: z
+          .string()
+          .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+          .describe('Kebab-case concept id, e.g. "owl". Must not collide with a built-in concept.'),
+        title: z.string().optional().describe('Human-readable title, e.g. "Owl".'),
+        description: z
+          .string()
+          .optional()
+          .describe(
+            'Visual description of the object to draw, e.g. "front-facing owl with ear tufts".'
+          ),
+        aliases: z
+          .array(z.string())
+          .optional()
+          .describe('Additional aliases, including Chinese names such as 猫头鹰.'),
+        paletteIds: z
+          .array(z.string())
+          .optional()
+          .describe(
+            'Allowed palette ids from list_options palettes. Defaults to a dark neutral set.'
+          ),
+        variants: z
+          .number()
+          .int()
+          .min(1)
+          .max(3)
+          .optional()
+          .describe('Number of distinct drawing variants to request. Default 2.'),
+        overwrite: z
+          .boolean()
+          .optional()
+          .describe(
+            'Replace an existing cached recipe with this id. Built-in ids remain reserved.'
+          ),
+        visualReview: z
+          .boolean()
+          .optional()
+          .describe('Ask SIGILGEN_AI_VISION_MODEL to review a PNG preview when configured.'),
+        save: z
+          .boolean()
+          .optional()
+          .describe('Write the accepted recipe to the cache. Default true.'),
+      },
+    },
+    async input => {
+      try {
+        const result = await synthesizeConcept(input, { env, fetch: options.fetch })
+        const { previewSvg, previewPng, ...summary } = result
+        const blocks: (TextBlock | ImageBlock)[] = [
+          { type: 'text', text: JSON.stringify(summary, null, 2) },
+          { type: 'text', text: previewSvg },
+        ]
+        if (previewPng !== null) {
+          blocks.push({
+            type: 'image',
+            data: Buffer.from(previewPng).toString('base64'),
+            mimeType: 'image/png',
+          })
+        }
+        return { content: blocks }
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        return {
+          isError: true,
+          content: [
+            {
+              type: 'text' as const,
+              text: `Sigilgen could not synthesize a concept: ${message}`,
+            },
+          ],
+        }
+      }
+    }
+  )
+
+  server.registerTool(
     'list_options',
     {
       title: 'List generator options',
       description:
         'List the ids generate_logo accepts for one catalogue: engines, palettes, fonts, pictograms, ' +
-        'moods, symbol recipes or semantic concepts. Returns JSON. The fonts catalogue includes the curated Noto Sans SC CJK weights.',
+        'moods, symbol recipes or semantic concepts. Returns JSON including cached synthesized recipes. ' +
+        'The fonts catalogue includes the curated Noto Sans SC CJK weights.',
       inputSchema: {
         kind: z.enum(CATALOGUE_KINDS).describe('Which catalogue to return.'),
       },
     },
-    async ({ kind }) => ({
-      content: [{ type: 'text' as const, text: JSON.stringify(catalogue(kind), null, 2) }],
-    })
+    async ({ kind }) => {
+      try {
+        return {
+          content: [
+            { type: 'text' as const, text: JSON.stringify(await catalogue(kind, env), null, 2) },
+          ],
+        }
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        return {
+          isError: true,
+          content: [{ type: 'text' as const, text: `Sigilgen could not list options: ${message}` }],
+        }
+      }
+    }
   )
 
   for (const kind of CATALOGUE_KINDS) {
@@ -1166,11 +1307,30 @@ export function createServer(): McpServer {
         description: `The ${kind} the generator accepts, as JSON.`,
         mimeType: 'application/json',
       },
-      async (uri: URL) => ({
-        contents: [
-          { uri: uri.href, mimeType: 'application/json', text: JSON.stringify(catalogue(kind)) },
-        ],
-      })
+      async (uri: URL) => {
+        try {
+          return {
+            contents: [
+              {
+                uri: uri.href,
+                mimeType: 'application/json',
+                text: JSON.stringify(await catalogue(kind, env), null, 2),
+              },
+            ],
+          }
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          return {
+            contents: [
+              {
+                uri: uri.href,
+                mimeType: 'application/json',
+                text: JSON.stringify({ error: message }, null, 2),
+              },
+            ],
+          }
+        }
+      }
     )
   }
 

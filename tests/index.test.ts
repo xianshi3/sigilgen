@@ -70,6 +70,14 @@ describe('public API', () => {
       'sceneElementTransform',
       'sceneToSvgElements',
       'SCENE_DEFAULT_SIZE',
+      'SynthesisError',
+      'conceptFromRecipe',
+      'normaliseRecipeCandidate',
+      'normaliseRecipeLibrary',
+      'parseRecipeCandidateResponse',
+      'recipeVariantScene',
+      'renderRecipePreviewSvg',
+      'reviewRecipeCandidate',
     ]) {
       expect(sigilgen, `missing export: ${name}`).toHaveProperty(name)
     }

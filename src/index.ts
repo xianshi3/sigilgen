@@ -159,8 +159,23 @@ export {
   normaliseColour,
 } from './brain/index'
 
-export { findConceptCue, searchConcepts } from './concepts'
+export { conceptFromRecipe, findConceptCue, searchConcepts } from './concepts'
 export type { ConceptCue } from './concepts'
+export {
+  SynthesisError,
+  normaliseRecipeCandidate,
+  normaliseRecipeLibrary,
+  parseRecipeCandidateResponse,
+  recipeVariantScene,
+  renderRecipePreviewSvg,
+  reviewRecipeCandidate,
+} from './synthesis'
+export type {
+  RecipeCandidateDefaults,
+  RecipeReview,
+  RecipeSearchDefaults,
+  RecipeVariantReview,
+} from './synthesis'
 export { drawRecipeVariant, findRecipeCue, pickRecipeVariant } from './recipes'
 export type { RecipeCue, RecipeDrawOptions } from './recipes'
 export { RECIPE_MODES } from './engines/recipe'

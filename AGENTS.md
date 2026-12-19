@@ -108,6 +108,12 @@ LogoConfig
   → LogoResult
 ```
 
+Optional AI concept synthesis is an opt-in outer layer: `apps/mcp/src/ai-synthesis.ts` calls an
+OpenAI-compatible endpoint and caches validated `SymbolRecipe` data; `src/synthesis.ts` holds the pure
+validation/QA helpers. Cached recipes enter the generator only through `extraRecipes`, which is
+validated in `normaliseConfig`, so the root generator remains network-free, zero-dependency and
+byte-deterministic.
+
 A **scene** is a separate document, not a tenth engine. It bypasses the router and the brain's mood
 rules, and goes straight from `LogoScene` to the same `SVGElement` and serializer boundary:
 
@@ -269,6 +275,8 @@ Required test coverage:
 | Studio behaviour or tooling  | `apps/web/README.md` and this file                       |
 | Desktop behaviour or tooling | `apps/desktop/README.md` and this file                   |
 | MCP tools or resources       | `apps/mcp/README.md` and the MCP section of `README.md`  |
+| AI synthesis or recipe cache | `docs/design/005-concept-synthesis.md` and MCP README    |
+| Brain or API `extraRecipes`  | `docs/design/002-brain-schema.md` and README API section |
 | Rendering output             | `pnpm run docs:images`, which redraws the README art     |
 
 ## Generated Files

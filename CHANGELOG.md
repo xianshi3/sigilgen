@@ -16,6 +16,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `preferences.mode`), prefers the recipe's palette pool, and draws the object the brand names instead
   of a generic mood pictogram. A Han-only name with a matching recipe works even when its characters
   sit outside the curated font subset, drawn as a symbol without type.
+- **Optional AI concept synthesis.** The MCP server gains `synthesize_concept` and
+  `apps/mcp/src/ai-synthesis.ts`: it calls an OpenAI-compatible chat-completions endpoint configured
+  by `SIGILGEN_AI_MODEL`, `SIGILGEN_AI_API_KEY`, optional `SIGILGEN_AI_BASE_URL` and optional vision
+  review via `SIGILGEN_AI_VISION_MODEL`, validates candidate recipes with new pure helpers in
+  `src/synthesis.ts` (field-path validation, 512-scene `critiqueScene` QA, preview rendering and retry
+  feedback), and caches accepted recipes in `~/.sigilgen/recipes.json` (or `SIGILGEN_RECIPE_CACHE`).
+  Cached recipes load through the new `extraRecipes` option in the generator, CLI, MCP tools and
+  brand kits; they match Chinese/English aliases and render deterministically through the `recipe`
+  engine with no model or network at runtime. See
+  [docs/design/005-concept-synthesis.md](docs/design/005-concept-synthesis.md).
 - **A bilingual semantic concept index over the local vector library.** `src/brain/concepts.json`
   adds 73 icon-backed concepts (every brain pictogram) with English synonyms, Chinese aliases and
   palette hints, merged with the geometry recipes into 76 searchable concepts. `findConceptCue` and

@@ -63,12 +63,49 @@ export function scoreConceptTerm(word: string, term: string): number {
   return 0
 }
 
+/**
+ * Wraps a recipe as a searchable semantic concept.
+ *
+ * @param recipe - The recipe to index.
+ * @returns A concept entry backed by the recipe geometry.
+ */
+export function conceptFromRecipe(recipe: SymbolRecipe): SymbolConcept {
+  return {
+    id: recipe.id,
+    title: recipe.title,
+    aliases: [...recipe.aliases],
+    tags: [...recipe.tags],
+    paletteIds: [...recipe.paletteIds],
+    iconKey: null,
+    recipeId: recipe.id,
+  }
+}
+
 /** Resolves the concrete recipe or icon behind a concept entry. */
-function resolveConcept(concept: SymbolConcept, word: string, score: number): ConceptCue {
+function resolveConcept(
+  concept: SymbolConcept,
+  word: string,
+  score: number,
+  extraRecipes?: ReadonlyMap<string, SymbolRecipe>
+): ConceptCue {
+  const extra =
+    typeof concept.recipeId === 'string' ? extraRecipes?.get(concept.recipeId) : undefined
   const recipe =
-    typeof concept.recipeId === 'string' ? (findRecipe(concept.recipeId) ?? null) : null
+    extra ?? (typeof concept.recipeId === 'string' ? (findRecipe(concept.recipeId) ?? null) : null)
   const icon = typeof concept.iconKey === 'string' ? (findIcon(concept.iconKey) ?? null) : null
   return { concept, recipe, icon, word, score }
+}
+
+/** Builds the ordered candidate list for a match, adding non-conflicting extra recipes. */
+function candidateConcepts(extraRecipes: readonly SymbolRecipe[]): SymbolConcept[] {
+  if (extraRecipes.length === 0) {
+    return [...CONCEPTS]
+  }
+  const builtinIds = new Set(CONCEPTS.map(concept => concept.id))
+  const extra = extraRecipes
+    .filter(recipe => !builtinIds.has(recipe.id))
+    .map(recipe => conceptFromRecipe(recipe))
+  return [...CONCEPTS, ...extra]
 }
 
 /** Scores one concept against a list of normalised words. */
@@ -101,15 +138,20 @@ function normaliseWords(words: readonly string[]): string[] {
  * Finds the semantic concept most directly named by a set of request words.
  *
  * @param words - Lowercase words from the name, keywords and brief.
+ * @param extraRecipes - Optional additional recipes, e.g. cached synthesized ones.
  * @returns The best matching concept and word, or `null` when no concept applies.
  */
-export function findConceptCue(words: readonly string[]): ConceptCue | null {
+export function findConceptCue(
+  words: readonly string[],
+  extraRecipes: readonly SymbolRecipe[] = []
+): ConceptCue | null {
   const normalised = normaliseWords(words)
   if (normalised.length === 0) {
     return null
   }
+  const extraMap = new Map(extraRecipes.map(recipe => [recipe.id, recipe]))
   let best: ConceptCue | null = null
-  for (const concept of CONCEPTS) {
+  for (const concept of candidateConcepts(extraRecipes)) {
     const { score, word } = scoreConcept(concept, normalised)
     if (score === 0) {
       continue
@@ -119,7 +161,7 @@ export function findConceptCue(words: readonly string[]): ConceptCue | null {
       score > best.score ||
       (score === best.score && concept.id < best.concept.id)
     ) {
-      best = resolveConcept(concept, word, score)
+      best = resolveConcept(concept, word, score, extraMap)
     }
   }
   return best
@@ -130,18 +172,24 @@ export function findConceptCue(words: readonly string[]): ConceptCue | null {
  *
  * @param words - Lowercase words from the query.
  * @param limit - Maximum number of suggestions to return, clamped to 1..20. Defaults to 5.
+ * @param extraRecipes - Optional additional recipes, e.g. cached synthesized ones.
  * @returns Matching concepts ordered by score descending, then id ascending.
  */
-export function searchConcepts(words: readonly string[], limit = 5): ConceptCue[] {
+export function searchConcepts(
+  words: readonly string[],
+  limit = 5,
+  extraRecipes: readonly SymbolRecipe[] = []
+): ConceptCue[] {
   const normalised = normaliseWords(words)
   if (normalised.length === 0) {
     return []
   }
+  const extraMap = new Map(extraRecipes.map(recipe => [recipe.id, recipe]))
   const scored: ConceptCue[] = []
-  for (const concept of CONCEPTS) {
+  for (const concept of candidateConcepts(extraRecipes)) {
     const { score, word } = scoreConcept(concept, normalised)
     if (score > 0) {
-      scored.push(resolveConcept(concept, word, score))
+      scored.push(resolveConcept(concept, word, score, extraMap))
     }
   }
   scored.sort((a, b) => {

@@ -306,6 +306,70 @@ describe('main', () => {
     expect(parsed.logos[0]?.icon?.key).toBe('coffee-cup')
   })
 
+  it('loads cached synthesized recipes when generating', async () => {
+    const cache = join(scratch, 'cli-recipes.json')
+    writeFileSync(
+      cache,
+      JSON.stringify({
+        version: 1,
+        recipes: [
+          {
+            id: 'owl',
+            title: 'Owl',
+            aliases: ['owl', '猫头鹰'],
+            tags: ['animal'],
+            paletteIds: ['ink-monolith'],
+            variants: [
+              {
+                id: 'owl-head',
+                title: 'Owl head',
+                shapes: [
+                  { type: 'ellipse', cx: 50, cy: 50, rx: 26, ry: 30, fill: 'primary' },
+                  { type: 'circle', cx: 38, cy: 46, r: 8, fill: 'accent' },
+                  { type: 'circle', cx: 62, cy: 46, r: 8, fill: 'accent' },
+                ],
+              },
+            ],
+          },
+        ],
+      })
+    )
+    const previous = process.env['SIGILGEN_RECIPE_CACHE']
+    process.env['SIGILGEN_RECIPE_CACHE'] = cache
+    try {
+      expect(await run('--name', 'Owl', '-N', '1', '--json')).toBe(0)
+      const parsed = JSON.parse(out) as {
+        logos: { engine: string; concept: { id: string } | null; icon: unknown }[]
+      }
+      expect(parsed.logos[0]?.engine).toBe('recipe')
+      expect(parsed.logos[0]?.concept?.id).toBe('owl')
+      expect(parsed.logos[0]?.icon).toBeNull()
+    } finally {
+      if (previous === undefined) {
+        delete process.env['SIGILGEN_RECIPE_CACHE']
+      } else {
+        process.env['SIGILGEN_RECIPE_CACHE'] = previous
+      }
+    }
+  })
+
+  it('reports a corrupt recipe cache clearly', async () => {
+    const cache = join(scratch, 'broken-recipes.json')
+    writeFileSync(cache, '{broken')
+    const previous = process.env['SIGILGEN_RECIPE_CACHE']
+    process.env['SIGILGEN_RECIPE_CACHE'] = cache
+    try {
+      expect(await run('--name', 'Acme', '-N', '1')).toBe(2)
+      expect(err).toContain('recipe cache')
+    } finally {
+      if (previous === undefined) {
+        delete process.env['SIGILGEN_RECIPE_CACHE']
+      } else {
+        process.env['SIGILGEN_RECIPE_CACHE'] = previous
+      }
+    }
+  })
+
   it('rejects an unknown engine before doing any work', async () => {
     expect(await run('--name', 'Acme', '--engine', 'nope')).toBe(2)
     expect(err).toContain('unknown engine')

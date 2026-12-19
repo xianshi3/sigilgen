@@ -25,6 +25,7 @@ import { explainFont, resolveFont } from './resolvers/font-resolver'
 import { explainIcon, resolveIcon } from './resolvers/icon-resolver'
 import { explainPalette, resolvePalette } from './resolvers/palette-resolver'
 import { clamp } from './format'
+import { normaliseRecipeCandidate } from './synthesis'
 import { hasCjk, mergeFonts, normaliseBrandLetters } from './text'
 import {
   ENGINE_NAMES,
@@ -38,6 +39,7 @@ import {
   type LogoResult,
   type MoodMatch,
   type ResolvedRequest,
+  type SymbolRecipe,
 } from './types'
 
 /** Default square canvas size in user units. */
@@ -64,6 +66,47 @@ const MAX_KEYWORDS = 240
 
 /** Longest accepted brief. */
 const MAX_BRIEF = 600
+
+/** Most extra recipes a single request may attach. */
+const MAX_EXTRA_RECIPES = 64
+
+/**
+ * Validates and copies the caller's optional extra recipe library.
+ *
+ * @param value - Raw `extraRecipes` option.
+ * @returns Validated recipes in order.
+ * @throws {TypeError} When the value is not an array or any recipe is malformed.
+ */
+function readExtraRecipes(value: unknown): SymbolRecipe[] {
+  if (value === undefined || value === null) {
+    return []
+  }
+  if (!Array.isArray(value)) {
+    throw new TypeError('"extraRecipes" must be an array')
+  }
+  if (value.length > MAX_EXTRA_RECIPES) {
+    throw new TypeError(`"extraRecipes" may hold at most ${MAX_EXTRA_RECIPES} recipes`)
+  }
+  const recipes: SymbolRecipe[] = []
+  const seen = new Set<string>()
+  for (const [index, entry] of value.entries()) {
+    try {
+      const recipe = normaliseRecipeCandidate(entry)
+      if (seen.has(recipe.id)) {
+        throw new TypeError(`"extraRecipes[${index}]" duplicates recipe "${recipe.id}"`)
+      }
+      seen.add(recipe.id)
+      recipes.push(recipe)
+    } catch (error) {
+      if (error instanceof TypeError) {
+        throw error
+      }
+      const message = error instanceof Error ? error.message : String(error)
+      throw new TypeError(`"extraRecipes[${index}]" is invalid: ${message}`, { cause: error })
+    }
+  }
+  return recipes
+}
 
 /**
  * Validates and normalises a user configuration.
@@ -105,13 +148,14 @@ export function normaliseConfig(config: GenerateOptions): ResolvedRequest {
     engine = requestedEngine
   }
 
+  const extraRecipes = readExtraRecipes(config.extraRecipes)
   const nameWords = buildWords(name, '', '')
   const words = buildWords(name, keywords, brief)
   // A Han-only name whose characters sit outside the curated font subset is normally rejected,
   // because no wordmark can draw it. When a semantic concept matches (a geometry recipe or an
   // icon-backed concept), the mark itself carries the identity and the name can honestly be drawn
   // without type, so the request is accepted.
-  const cue = findConceptCue(nameWords) ?? findConceptCue(words)
+  const cue = findConceptCue(nameWords, extraRecipes) ?? findConceptCue(words, extraRecipes)
   if (letters === '' && !(cue !== null && (engine === null || engine === 'recipe'))) {
     throw new TypeError(
       `"name" must contain at least one letter; received ${JSON.stringify(config.name)}`
@@ -150,6 +194,7 @@ export function normaliseConfig(config: GenerateOptions): ResolvedRequest {
     variations,
     background: config.background === true,
     preferences: readPreferences(config.preferences),
+    extraRecipes,
   }
 }
 
@@ -233,7 +278,9 @@ function generateConcept(request: ResolvedRequest, mood: MoodMatch, index: numbe
 
   // The brand name is the strongest signal: if it names a concept, a keyword naming another one
   // should not override it. Keywords and brief still match when the name itself names nothing.
-  const conceptCue = findConceptCue(request.nameWords) ?? findConceptCue(request.words)
+  const conceptCue =
+    findConceptCue(request.nameWords, request.extraRecipes) ??
+    findConceptCue(request.words, request.extraRecipes)
   const concept = conceptCue?.concept ?? null
   const recipe = conceptCue?.recipe ?? null
   const conceptIcon = conceptCue?.icon ?? null
