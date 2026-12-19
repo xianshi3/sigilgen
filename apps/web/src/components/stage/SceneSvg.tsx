@@ -55,7 +55,7 @@ export function SceneSvg({ scene, selection, guides, tool }: SceneSvgProps) {
   return (
     <>
       {background !== 'none' ? (
-        <rect x={0} y={0} width={scene.size} height={scene.size} fill={background} />
+        <rect x={0} y={0} width={scene.width} height={scene.height} fill={background} />
       ) : null}
       {scene.elements.map(element => {
         if (element.hidden === true) {
@@ -95,7 +95,7 @@ export function SceneSvg({ scene, selection, guides, tool }: SceneSvgProps) {
           x1={guides.x}
           y1={0}
           x2={guides.x}
-          y2={scene.size}
+          y2={scene.height}
           stroke="var(--sheet-accent)"
           strokeWidth={1}
           strokeDasharray="5 4"
@@ -108,7 +108,7 @@ export function SceneSvg({ scene, selection, guides, tool }: SceneSvgProps) {
         <line
           x1={0}
           y1={guides.y}
-          x2={scene.size}
+          x2={scene.width}
           y2={guides.y}
           stroke="var(--sheet-accent)"
           strokeWidth={1}

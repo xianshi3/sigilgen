@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { act } from '@testing-library/react'
-import { normaliseScene, renderScene, type SceneElement } from '@sigilgen/scene'
-import { resizeScene } from '../src/lib/sceneEdit'
+import { normaliseScene, renderScene, sceneElementBounds, type SceneElement } from '@sigilgen/scene'
+import { arrangeScene, resizeScene, ungroupSceneElement } from '../src/lib/sceneEdit'
 import { useStudio } from '../src/store/useStudio'
 import { generate, type StudioConfig } from '../src/lib/generate'
 
@@ -220,6 +220,92 @@ describe('scene document', () => {
     if (element?.type === 'path') {
       expect(element.d).toContain('20')
     }
+  })
+
+  it('scales new primitive, boolean, text-anchor and group geometry with the canvas', () => {
+    const scene = normaliseScene({
+      size: 512,
+      elements: [
+        { type: 'line', x1: 10, y1: 20, x2: 110, y2: 120, strokeWidth: 4 },
+        { type: 'dots', x: 10, y: 20, width: 100, height: 60, columns: 4, rows: 3, radius: 6 },
+        {
+          type: 'boolean',
+          operation: 'subtract',
+          shapes: [
+            { type: 'rect', x: 10, y: 20, width: 100, height: 80 },
+            { type: 'circle', cx: 60, cy: 60, r: 20 },
+          ],
+        },
+        {
+          type: 'group',
+          translate: [5, 10],
+          children: [{ type: 'circle', cx: 30, cy: 40, r: 10 }],
+        },
+        { type: 'text', text: 'ACME', x: 20, y: 30, size: 40 },
+      ],
+    })
+    const resized = resizeScene(scene, 1024)
+    expect(resized).toMatchObject({ size: 1024, width: 1024, height: 1024 })
+    expect(resized.elements[0]).toMatchObject({ x1: 20, y1: 40, x2: 220, y2: 240, strokeWidth: 8 })
+    expect(resized.elements[1]).toMatchObject({ x: 20, width: 200, height: 120, radius: 12 })
+    expect(resized.elements[2]).toMatchObject({
+      shapes: [
+        { type: 'rect', x: 20, width: 200, height: 160 },
+        { type: 'circle', cx: 120, r: 40 },
+      ],
+    })
+    expect(resized.elements[3]).toMatchObject({
+      translate: [10, 20],
+      children: [{ cx: 60, cy: 80, r: 20 }],
+    })
+    expect(resized.elements[4]).toMatchObject({ x: 40, y: 60, size: 80 })
+  })
+
+  it('aligns and distributes visible elements', () => {
+    const scene = normaliseScene({
+      width: 400,
+      height: 200,
+      elements: [
+        { id: 'a', type: 'rect', x: 10, y: 10, width: 20, height: 20 },
+        { id: 'b', type: 'rect', x: 300, y: 40, width: 40, height: 40 },
+        { id: 'c', type: 'rect', x: 100, y: 80, width: 20, height: 20 },
+      ],
+    })
+    const right = arrangeScene(scene, 'right')
+    for (const element of right.elements) {
+      expect(element.translate?.[0]).toBeDefined()
+    }
+    const rights = right.elements.map(element => {
+      const box = sceneElementBounds(element)
+      return (box?.x ?? 0) + (box?.width ?? 0)
+    })
+    expect(rights.every(value => Math.abs(value - 400) < 0.01)).toBe(true)
+
+    const distributed = arrangeScene(scene, 'distribute-x')
+    const boxes = distributed.elements.map(element => sceneElementBounds(element)!)
+    const sorted = [...boxes].toSorted((a, b) => a.x - b.x)
+    const gap1 = sorted[1]!.x - (sorted[0]!.x + sorted[0]!.width)
+    const gap2 = sorted[2]!.x - (sorted[1]!.x + sorted[1]!.width)
+    expect(gap1).toBeCloseTo(gap2, 1)
+  })
+
+  it('ungroups a plain group and keeps translated children in place', () => {
+    const scene = normaliseScene({
+      elements: [
+        {
+          type: 'group',
+          id: 'group-1',
+          translate: [10, 20],
+          children: [
+            { type: 'rect', x: 0, y: 0, width: 10, height: 10 },
+            { type: 'circle', cx: 20, cy: 20, r: 5 },
+          ],
+        },
+      ],
+    })
+    const next = ungroupSceneElement(scene, 'group-1')
+    expect(next.elements).toHaveLength(2)
+    expect(next.elements[0]).toMatchObject({ translate: [10, 20] })
   })
 
   it('persists the workspace and the scene', () => {

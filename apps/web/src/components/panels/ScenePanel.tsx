@@ -40,6 +40,7 @@ export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
   const updateElement = useStudio(state => state.updateSceneElement)
   const removeElement = useStudio(state => state.removeSceneElement)
   const moveElement = useStudio(state => state.moveSceneElement)
+  const arrange = useStudio(state => state.arrangeSceneElements)
   const undo = useStudio(state => state.undo)
   const redo = useStudio(state => state.redo)
   const canUndo = useStudio(state => state.past.length > 0)
@@ -264,6 +265,93 @@ export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
         {/* Snapping is a preference rather than a mode, so it sits with the tools and survives a reload.
             It applies to dragging on the canvas, which is exactly what the reader is about to do. */}
         <Toggle checked={snap} onChange={setSnap} label={t('edit.snap')} />
+      </Section>
+
+      <Section title={t('scene.arrange')}>
+        <div className="grid grid-cols-3 gap-1">
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={elements.length === 0}
+            onClick={() => {
+              arrange('left')
+            }}
+          >
+            {t('scene.alignLeft')}
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={elements.length === 0}
+            onClick={() => {
+              arrange('center-x')
+            }}
+          >
+            {t('scene.alignCentreX')}
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={elements.length === 0}
+            onClick={() => {
+              arrange('right')
+            }}
+          >
+            {t('scene.alignRight')}
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={elements.length === 0}
+            onClick={() => {
+              arrange('top')
+            }}
+          >
+            {t('scene.alignTop')}
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={elements.length === 0}
+            onClick={() => {
+              arrange('middle')
+            }}
+          >
+            {t('scene.alignMiddle')}
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={elements.length === 0}
+            onClick={() => {
+              arrange('bottom')
+            }}
+          >
+            {t('scene.alignBottom')}
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            className="col-span-1"
+            disabled={elements.length < 2}
+            onClick={() => {
+              arrange('distribute-x')
+            }}
+          >
+            {t('scene.distributeX')}
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            className="col-span-1"
+            disabled={elements.length < 2}
+            onClick={() => {
+              arrange('distribute-y')
+            }}
+          >
+            {t('scene.distributeY')}
+          </Button>
+        </div>
       </Section>
 
       <Section

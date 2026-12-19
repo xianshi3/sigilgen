@@ -85,8 +85,8 @@ export function SceneStage({ onImport }: SceneStageProps) {
     }
     const rect = svg.getBoundingClientRect()
     return {
-      x: ((clientX - rect.left) / rect.width) * scene.size,
-      y: ((clientY - rect.top) / rect.height) * scene.size,
+      x: ((clientX - rect.left) / rect.width) * scene.width,
+      y: ((clientY - rect.top) / rect.height) * scene.height,
     }
   }
 
@@ -161,8 +161,8 @@ export function SceneStage({ onImport }: SceneStageProps) {
             threshold: SNAP_THRESHOLD_PX,
           })
         : { deltaX, deltaY, guideX: null, guideY: null }
-    const scaleX = width > 0 ? scene.size / width : 1
-    const scaleY = height > 0 ? scene.size / height : 1
+    const scaleX = width > 0 ? scene.width / width : 1
+    const scaleY = height > 0 ? scene.height / height : 1
     const nextTranslate: [number, number] = [
       Math.round((active.translate[0] + snapped.deltaX * scaleX) * 100) / 100,
       Math.round((active.translate[1] + snapped.deltaY * scaleY) * 100) / 100,
@@ -171,11 +171,11 @@ export function SceneStage({ onImport }: SceneStageProps) {
       x:
         snapped.guideX === null || width <= 0
           ? null
-          : ((snapped.guideX - active.canvas.left) / width) * scene.size,
+          : ((snapped.guideX - active.canvas.left) / width) * scene.width,
       y:
         snapped.guideY === null || height <= 0
           ? null
-          : ((snapped.guideY - active.canvas.top) / height) * scene.size,
+          : ((snapped.guideY - active.canvas.top) / height) * scene.height,
     })
     if (nextTranslate[0] === active.translate[0] && nextTranslate[1] === active.translate[1]) {
       return
@@ -192,19 +192,28 @@ export function SceneStage({ onImport }: SceneStageProps) {
     setGuides({ x: null, y: null })
   }
 
+  const sceneAspect = scene === null ? 1 : scene.width / Math.max(scene.height, 1)
+  const sheetAspect = scene === null ? '1 / 1' : `${scene.width} / ${Math.max(scene.height, 1)}`
+  const sheetWidth = sceneAspect >= 1 ? 'min(100cqw, 100cqh)' : undefined
+  const sheetHeight = sceneAspect < 1 ? '100cqh' : undefined
   return (
     <div className="[container-type:size] relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-5 sm:p-10">
       <div
-        className={`relative flex aspect-square w-[min(100cqw,100cqh)] items-center justify-center
+        className={`relative flex max-h-full max-w-full items-center justify-center
           overflow-hidden rounded-panel ${BACKDROP_STYLE[backdrop]} shadow-[var(--shadow-lift)]
           animate-[stage-drift_18s_ease-in-out_infinite]`}
         data-paper={BACKDROP_PAPER[backdrop]}
-        style={sheetStyle}
+        style={{
+          ...sheetStyle,
+          aspectRatio: sheetAspect,
+          width: sheetWidth,
+          height: sheetHeight,
+        }}
       >
         {scene === null ? null : (
           <svg
             ref={svgRef}
-            viewBox={`0 0 ${scene.size} ${scene.size}`}
+            viewBox={`0 0 ${scene.width} ${scene.height}`}
             // `touch-none` keeps a drag a drag on a touch screen instead of scrolling the page, and the
             // cursor is the only hint that an armed tool places rather than selects. Without both the
             // canvas felt inert right up until something appeared on it.
@@ -252,7 +261,7 @@ export function SceneStage({ onImport }: SceneStageProps) {
           {t('scene.meta')}
         </span>
         <span className="type-caps hidden text-ink-faint tabular-nums min-[480px]:inline">
-          {scene === null ? '' : `${scene.elements.length} · ${scene.size}`}
+          {scene === null ? '' : `${scene.elements.length} · ${scene.width}×${scene.height}`}
         </span>
       </div>
       <div className="pointer-events-none absolute bottom-0 left-0 flex items-baseline gap-2 p-5 sm:p-10">

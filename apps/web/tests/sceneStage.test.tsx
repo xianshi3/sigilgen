@@ -148,6 +148,25 @@ describe('SceneStage', () => {
     expect(container.querySelector('[data-scene-id]')).not.toBeNull()
   })
 
+  it('renders a rectangular scene with the matching viewBox', () => {
+    act(() => {
+      useStudio.setState({
+        scene: normaliseScene({
+          width: 640,
+          height: 320,
+          palette: 'ink-monolith',
+          elements: [{ type: 'rect', x: 20, y: 20, width: 100, height: 60 }],
+        }),
+      })
+    })
+    const { container } = render(
+      <I18nProvider initialLocale="en">
+        <SceneStage />
+      </I18nProvider>
+    )
+    expect(container.querySelector('svg')?.getAttribute('viewBox')).toBe('0 0 640 320')
+  })
+
   it('offers the generated logo from the empty sheet', () => {
     // The empty sheet is the focal point, so the one action worth taking from it belongs there rather
     // than only in the panel beside it. Without this, a reader who has just switched to Draw sees a

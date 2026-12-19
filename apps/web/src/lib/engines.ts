@@ -23,6 +23,8 @@ export const ENGINE_LABEL: Record<EngineName, MessageKey> = {
   plate: 'engine.plate',
   halftone: 'engine.halftone',
   scanline: 'engine.scanline',
+  glyph: 'engine.glyph',
+  symbol: 'engine.symbol',
 }
 
 /** One-line explanation shown under the picker. */
@@ -39,6 +41,8 @@ export const ENGINE_HINT: Record<EngineName, MessageKey> = {
   plate: 'engine.plateHint',
   halftone: 'engine.halftoneHint',
   scanline: 'engine.scanlineHint',
+  glyph: 'engine.glyphHint',
+  symbol: 'engine.symbolHint',
 }
 
 /**
@@ -60,6 +64,8 @@ export const ENGINE_USES_ICON: Record<EngineName | 'auto', boolean> = {
   abstract: false,
   halftone: false,
   scanline: false,
+  glyph: false,
+  symbol: false,
   wordmark: true,
   emblem: true,
   pictogram: true,

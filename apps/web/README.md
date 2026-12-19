@@ -36,19 +36,20 @@ Other scripts:
 `tests/` runs in `jsdom`, which is the only way the browser-only surface is testable at all: persistence
 and its rehydration, the clipboard fallbacks, locale detection and switching.
 
-| File                      | What it holds                                           |
-| ------------------------- | ------------------------------------------------------- |
-| `dimensions.test.ts`      | the dictionaries agree, and every offered value is real |
-| `studio.test.ts`          | the store, persistence, generation and file naming      |
-| `sceneStore.test.ts`      | the draw document, its history and persistence          |
-| `sceneStage.test.tsx`     | placing and dragging scene elements with guides         |
-| `scenePanel.test.tsx`     | draw tools, history controls and layer selection        |
-| `sceneInspector.test.tsx` | draw inspector order and selected-element fields        |
-| `snapping.test.ts`        | alignment capture distances, targets and thresholds     |
-| `i18n.test.tsx`           | the provider, rendered rather than merely imported      |
-| `desktop.test.tsx`        | the shell bridge, native save and the window strip      |
-| `layout.test.tsx`         | wide/narrow branches, panel symmetry and drawer rules   |
-| `tokens.test.ts`          | contrast contract and scrollbar-gutter placement        |
+| File                      | What it holds                                                     |
+| ------------------------- | ----------------------------------------------------------------- |
+| `dimensions.test.ts`      | the dictionaries agree, and every offered value is real           |
+| `studio.test.ts`          | the store, persistence, generation and file naming                |
+| `sceneStore.test.ts`      | the draw document, its history and persistence                    |
+| `sceneStage.test.tsx`     | placing and dragging scene elements with guides                   |
+| `scenePanel.test.tsx`     | draw tools, history controls and layer selection                  |
+| `sceneInspector.test.tsx` | draw inspector order, stroke controls, groups and export controls |
+| `sceneExport.test.ts`     | browser-side ICO container encoding                               |
+| `snapping.test.ts`        | alignment capture distances, targets and thresholds               |
+| `i18n.test.tsx`           | the provider, rendered rather than merely imported                |
+| `desktop.test.tsx`        | the shell bridge, native save and the window strip                |
+| `layout.test.tsx`         | wide/narrow branches, panel symmetry and drawer rules             |
+| `tokens.test.ts`          | contrast contract and scrollbar-gutter placement                  |
 
 Three assertions are worth keeping an eye on, because each catches a way this app can quietly break:
 
@@ -124,7 +125,7 @@ produce thirteen identical rows. `fontSample` lays the run out with the generato
 metrics instead, set in the reader's own brand name.
 
 **A pinned value the engine cannot use is offered nothing.** `OptionPanel` lists only the dimensions
-`DIMENSIONS[engine]` declares, and `ENGINE_USES_ICON` disables the pictogram group for the six
+`DIMENSIONS[engine]` declares, and `ENGINE_USES_ICON` disables the pictogram group for the eight
 engines that draw no pictogram. A control that silently does nothing is worse than no control.
 
 **Alignment guides are a preference, not a mode.** In edit mode a drag snaps a part's left/centre/right
@@ -140,30 +141,44 @@ The titlebar's **Generate / Draw** switch swaps the panels and the stage, not th
 panels stay 300px, the narrow breakpoint is unchanged, and the draw canvas uses the same sheet, zoom,
 backdrops and snapping as the generated stage.
 
-- **Tools are one-shot.** Select, rectangle, circle, ellipse, star, ring, text and icon. Placing a shape
-  returns to the pointer, because the next thing a reader wants is usually to position it. The canvas
-  shows a crosshair and the stage names what the next click will do while a tool is armed, so the reset
-  is visible instead of being discovered by placing two shapes.
+- **Tools are one-shot.** Select, rectangle, circle, ellipse, polygon, star, ring, line, polyline, arc,
+  sector, dots, grid, boolean, group, text and icon. Placing a shape returns to the pointer, because the
+  next thing a reader wants is usually to position it. The canvas shows a crosshair and the stage names
+  what the next click will do while a tool is armed, so the reset is visible instead of being discovered
+  by placing two shapes.
 - **Undo, redo and snapping sit with the tools.** The draw panel carries the same history controls as the
   generated edit section, and the snapping toggle lives beside them because it applies to the drag the
   reader is about to make. Both are pointer-reachable; the chords still work.
+- **Arrange** offers align left/centre/right/top/middle/bottom and distribute horizontally/vertically
+  over the visible elements as one undoable edit.
 - **Selection comes before Canvas in the inspector.** A shape is placed and then adjusted, while the
   canvas size, palette and background are set once. On a 300px panel the old order pushed every element
-  control below the fold.
+  control below the fold. Canvas width and height can be set independently for rectangular documents,
+  and the stage preserves the canvas aspect ratio.
+- **Crisp geometry controls.** The inspector edits stroke width, line cap, line join, miter limit, dash
+  pattern and fill rule alongside fill, stroke, opacity, rotation and scale. Groups expose their child
+  count, an ungroup action and a transform; boolean elements expose their operation. Text supports box
+  fit and ink-anchor modes, case preservation and curated Han characters (whose lazy CJK chunk loads on
+  demand in the browser).
 - **Import current logo** runs `sceneFromLogo` on the generated concept. It is a snapshot of paths, not
   a live link; editing the scene cannot change the generator's output and vice versa. An empty sheet
   offers the same action on the sheet itself, so the first move is where the reader is already looking.
 - **The scene is a document.** It holds ids, layer names, visibility, geometry, translation, rotation,
-  scale, opacity, fill and stroke. Colours may be palette roles, so changing the palette recolours the
-  drawing without breaking literal colours.
-- **Text and pictograms come from the brain.** A text run is compiled to outlines through `fitText` and
-  `textPath`; a pictogram is a brain key, not an uploaded file. No font is parsed in the browser.
+  scale, opacity, fill, stroke, stroke caps/joins/miter/dash, fill rule and groups. Colours may be
+  palette roles, so changing the palette recolours the drawing without breaking literal colours.
+- **Text and pictograms come from the brain.** A text run is compiled to outlines through `fitText`,
+  `placeTextInk` and `textPath`; a pictogram is a brain key, not an uploaded file. No font is parsed in
+  the browser.
 - **The same undo stack covers both workspaces.** The history entry stores the generated edits map and
   the scene together. A drag is one step, and a snap that leaves the element where it was records none.
 - **A drawing is a file.** The File section opens and saves `.scene.json` — the same document the MCP
   server's `render_scene` accepts — and keeps the last five by title in local storage, so a document can
   be reopened without finding the download. Opening a file is an undoable edit, and the draft
-  autosaves with the design. **Export** in the inspector still writes SVG.
+  autosaves with the design.
+- **Export is more than SVG.** The inspector copies or saves SVG, and renders PNG (~1024px), WebP and a
+  multi-size favicon ICO (16/32/48/64) in the browser through `src/lib/sceneExport.ts` without the
+  Node-only `sharp` dependency. ICO containers wrap the PNG encodes with the same header layout as the
+  library's `encodeIco`.
 - **Save has one meaning, whichever surface triggers it.** The File section's button, the `Cmd/Ctrl+S`
   chord and the desktop shell's File menu all go through `saveCurrentDocument`: the drawing document in
   the draw workspace, the edited concept's SVG in the generator. In the shell both ask through the

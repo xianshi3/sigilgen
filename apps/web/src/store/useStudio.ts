@@ -12,9 +12,12 @@ import type { StudioConfig } from '../lib/generate'
 import { emptyEdit, type PartEdit } from '../lib/svgParts'
 import {
   applyScenePatch,
+  arrangeScene,
   blankScene,
   nextSceneElementId,
   resizeScene,
+  ungroupSceneElement,
+  type ArrangeCommand,
   type SceneElementPatch,
   type SceneTool,
 } from '../lib/sceneEdit'
@@ -354,8 +357,10 @@ export interface StudioState extends StudioConfig {
   setScenePalette: (paletteId: string) => void
   /** Sets the scene background, or clears it. */
   setSceneBackground: (value: string | null) => void
-  /** Sets the square canvas size in user units. Coordinates are not rescaled. */
+  /** Sets the square canvas size in user units, or the longest edge of a rectangular canvas. */
   setSceneSize: (size: number) => void
+  /** Sets an explicit rectangular canvas width and height without rescaling. */
+  setSceneDimensions: (width: number, height: number) => void
   /** Sets the default typeface for new text. */
   setSceneFont: (fontId: string) => void
   /** Sets the document title, used for file names. */
@@ -369,6 +374,10 @@ export interface StudioState extends StudioConfig {
   duplicateSceneElementById: (id: string) => void
   /** Moves an element one step through the paint order; `1` is towards the front. */
   moveSceneElement: (id: string, direction: -1 | 1) => void
+  /** Aligns or distributes the visible elements on the canvas as one undoable edit. */
+  arrangeSceneElements: (command: ArrangeCommand) => void
+  /** Replaces a plain group with its children as one undoable edit. */
+  ungroupSceneElementById: (id: string) => void
   /** Puts a saved or opened document at the front of the recent list and stores it. */
   rememberRecent: (scene: LogoScene, title: string) => void
   /** Drops one document from the recent list and from storage. */
@@ -734,11 +743,25 @@ export const useStudio = create<StudioState>()(
 
       setSceneSize: size => {
         const scene = get().scene
-        if (scene === null || scene.size === size) {
+        if (scene === null || Math.max(scene.width, scene.height) === size) {
           return
         }
         get().beginEdit()
         set({ scene: resizeScene(scene, size) })
+      },
+
+      setSceneDimensions: (width, height) => {
+        const scene = get().scene
+        if (scene === null) {
+          return
+        }
+        const nextWidth = Math.round(Math.max(16, Math.min(4096, width)))
+        const nextHeight = Math.round(Math.max(16, Math.min(4096, height)))
+        if (nextWidth === scene.width && nextHeight === scene.height) {
+          return
+        }
+        get().beginEdit()
+        set({ scene: { ...scene, size: nextWidth, width: nextWidth, height: nextHeight } })
       },
 
       setSceneFont: fontId => {
@@ -840,6 +863,35 @@ export const useStudio = create<StudioState>()(
         }
         elements.splice(target, 0, element)
         set({ scene: { ...scene, elements } })
+      },
+
+      arrangeSceneElements: command => {
+        const scene = get().scene
+        if (scene === null) {
+          return
+        }
+        const next = arrangeScene(scene, command)
+        if (next === scene) {
+          return
+        }
+        get().beginEdit()
+        set({ scene: next })
+      },
+
+      ungroupSceneElementById: id => {
+        const scene = get().scene
+        if (scene === null) {
+          return
+        }
+        const next = ungroupSceneElement(scene, id)
+        if (next === scene) {
+          return
+        }
+        get().beginEdit()
+        set({
+          scene: next,
+          sceneSelection: next.elements.some(element => element.id === id) ? id : null,
+        })
       },
 
       rememberRecent: (scene, title) => {

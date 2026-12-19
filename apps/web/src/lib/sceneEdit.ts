@@ -1,9 +1,33 @@
 import { ALL_ICONS, ALL_PALETTES } from './resources'
-import { normaliseScene, type LogoScene, type SceneElement } from '@sigilgen/scene'
+import {
+  normaliseScene,
+  sceneElementBounds,
+  type LogoScene,
+  type SceneBooleanShape,
+  type SceneElement,
+  type SceneElementBase,
+} from '@sigilgen/scene'
 import { transformPath } from '@sigilgen/path'
 
 /** The tools the draw workspace offers. `select` is the pointer; the rest create an element. */
-export type SceneTool = 'select' | 'rect' | 'circle' | 'ellipse' | 'star' | 'ring' | 'text' | 'icon'
+export type SceneTool =
+  | 'select'
+  | 'rect'
+  | 'circle'
+  | 'ellipse'
+  | 'polygon'
+  | 'star'
+  | 'ring'
+  | 'line'
+  | 'polyline'
+  | 'arc'
+  | 'sector'
+  | 'dots'
+  | 'grid'
+  | 'boolean'
+  | 'group'
+  | 'text'
+  | 'icon'
 
 /** Every tool, in the order the toolbar lists them. */
 export const SCENE_TOOLS: readonly SceneTool[] = [
@@ -11,8 +35,17 @@ export const SCENE_TOOLS: readonly SceneTool[] = [
   'rect',
   'circle',
   'ellipse',
+  'polygon',
   'star',
   'ring',
+  'line',
+  'polyline',
+  'arc',
+  'sector',
+  'dots',
+  'grid',
+  'boolean',
+  'group',
   'text',
   'icon',
 ]
@@ -28,6 +61,10 @@ export interface SceneElementPatch {
   fill?: string
   stroke?: string
   strokeWidth?: number
+  strokeLinecap?: 'butt' | 'round' | 'square'
+  strokeLinejoin?: 'miter' | 'round' | 'bevel'
+  strokeMiterlimit?: number
+  dash?: number[] | null
   fillRule?: 'nonzero' | 'evenodd'
   x?: number
   y?: number
@@ -38,6 +75,10 @@ export interface SceneElementPatch {
   cx?: number
   cy?: number
   r?: number
+  x1?: number
+  y1?: number
+  x2?: number
+  y2?: number
   points?: number | [number, number][]
   outer?: number
   inner?: number
@@ -46,22 +87,45 @@ export interface SceneElementPatch {
   text?: string
   font?: string
   tracking?: number
-  key?: string
+  textCase?: 'upper' | 'preserve'
+  anchor?: 'left' | 'center' | 'right'
+  baseline?: 'cap-top' | 'baseline'
   size?: number
+  key?: string
+  cut?: number | [number, number, number, number] | null
+  closed?: boolean
+  from?: number
+  to?: number
+  columns?: number
+  rows?: number
+  radius?: number
+  inset?: number
+  operation?: 'union' | 'subtract' | 'intersect'
+  shapes?: SceneBooleanShape[]
+  children?: SceneElement[]
 }
 
 /**
  * Applies a patch without changing an element's identity.
  *
  * The patch type deliberately has no `type` or `id`, so a control cannot turn a circle into a path or
- * make two elements share a selection id by accident.
+ * make two elements share a selection id by accident. Null removes an optional field such as a dash
+ * pattern or rounded corners.
  *
  * @param element - The element to update.
  * @param patch - Fields to replace.
  * @returns A new element.
  */
 export function applyScenePatch(element: SceneElement, patch: SceneElementPatch): SceneElement {
-  return { ...element, ...patch } as SceneElement
+  const next: Record<string, unknown> = { ...element }
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === null || value === undefined) {
+      delete next[key]
+    } else {
+      next[key] = value
+    }
+  }
+  return next as unknown as SceneElement
 }
 
 /**
@@ -72,7 +136,16 @@ export function applyScenePatch(element: SceneElement, patch: SceneElementPatch)
  * @returns A stable, unique id.
  */
 export function nextSceneElementId(scene: LogoScene, prefix: string): string {
-  const used = new Set(scene.elements.map(element => element.id))
+  const used = new Set<string>()
+  const collect = (elements: readonly SceneElement[]): void => {
+    for (const element of elements) {
+      used.add(element.id)
+      if (element.type === 'group') {
+        collect(element.children)
+      }
+    }
+  }
+  collect(scene.elements)
   let counter = 1
   while (used.has(`${prefix}-${counter}`)) {
     counter += 1
@@ -103,127 +176,452 @@ export function blankScene(paletteId: string): LogoScene {
   })
 }
 
+/** Rounds a scaled coordinate to the emitted precision. */
+function scaleValue(value: number, ratio: number): number {
+  return Math.round(value * ratio * 100) / 100
+}
+
+/** Scales a point list. */
+function scalePoints(
+  points: readonly (readonly [number, number])[],
+  ratio: number
+): [number, number][] {
+  return points.map(([x, y]) => [scaleValue(x, ratio), scaleValue(y, ratio)] as [number, number])
+}
+
+/** Scales one boolean operand shape. */
+function scaleBooleanShape(shape: SceneBooleanShape, ratio: number): SceneBooleanShape {
+  switch (shape.type) {
+    case 'rect':
+      return {
+        ...shape,
+        x: scaleValue(shape.x, ratio),
+        y: scaleValue(shape.y, ratio),
+        width: scaleValue(shape.width, ratio),
+        height: scaleValue(shape.height, ratio),
+        ...(shape.rx === undefined ? {} : { rx: scaleValue(shape.rx, ratio) }),
+      }
+    case 'circle':
+      return {
+        ...shape,
+        cx: scaleValue(shape.cx, ratio),
+        cy: scaleValue(shape.cy, ratio),
+        r: scaleValue(shape.r, ratio),
+      }
+    case 'ellipse':
+      return {
+        ...shape,
+        cx: scaleValue(shape.cx, ratio),
+        cy: scaleValue(shape.cy, ratio),
+        rx: scaleValue(shape.rx, ratio),
+        ry: scaleValue(shape.ry, ratio),
+      }
+    case 'polygon':
+      return { ...shape, points: scalePoints(shape.points, ratio) }
+  }
+}
+
+/** Scales one common base, including transforms, stroke and dash. */
+function scaleBase(element: SceneElement, ratio: number): SceneElementBase {
+  const base: SceneElementBase = { id: element.id }
+  if (element.name !== undefined) {
+    base.name = element.name
+  }
+  if (element.hidden !== undefined) {
+    base.hidden = element.hidden
+  }
+  if (element.translate !== undefined) {
+    base.translate = [
+      scaleValue(element.translate[0], ratio),
+      scaleValue(element.translate[1], ratio),
+    ]
+  }
+  if (element.rotate !== undefined) {
+    base.rotate = element.rotate
+  }
+  if (element.scale !== undefined) {
+    base.scale = element.scale
+  }
+  if (element.opacity !== undefined) {
+    base.opacity = element.opacity
+  }
+  if (element.fill !== undefined) {
+    base.fill = element.fill
+  }
+  if (element.stroke !== undefined) {
+    base.stroke = element.stroke
+  }
+  if (element.strokeWidth !== undefined) {
+    base.strokeWidth = scaleValue(element.strokeWidth, ratio)
+  }
+  if (element.strokeLinecap !== undefined) {
+    base.strokeLinecap = element.strokeLinecap
+  }
+  if (element.strokeLinejoin !== undefined) {
+    base.strokeLinejoin = element.strokeLinejoin
+  }
+  if (element.strokeMiterlimit !== undefined) {
+    base.strokeMiterlimit = element.strokeMiterlimit
+  }
+  if (element.dash !== undefined) {
+    base.dash = element.dash.map(value => scaleValue(value, ratio))
+  }
+  if (element.fillRule !== undefined) {
+    base.fillRule = element.fillRule
+  }
+  return base
+}
+
+/** Scales one element tree recursively. */
+function scaleElement(element: SceneElement, ratio: number): SceneElement {
+  const base = scaleBase(element, ratio)
+  switch (element.type) {
+    case 'rect':
+      return {
+        ...base,
+        type: 'rect',
+        x: scaleValue(element.x, ratio),
+        y: scaleValue(element.y, ratio),
+        width: scaleValue(element.width, ratio),
+        height: scaleValue(element.height, ratio),
+        ...(element.rx === undefined ? {} : { rx: scaleValue(element.rx, ratio) }),
+        ...(element.cut === undefined
+          ? {}
+          : {
+              cut: Array.isArray(element.cut)
+                ? (element.cut.map(value => scaleValue(value, ratio)) as [
+                    number,
+                    number,
+                    number,
+                    number,
+                  ])
+                : scaleValue(element.cut, ratio),
+            }),
+      }
+    case 'circle':
+      return {
+        ...base,
+        type: 'circle',
+        cx: scaleValue(element.cx, ratio),
+        cy: scaleValue(element.cy, ratio),
+        r: scaleValue(element.r, ratio),
+      }
+    case 'ellipse':
+      return {
+        ...base,
+        type: 'ellipse',
+        cx: scaleValue(element.cx, ratio),
+        cy: scaleValue(element.cy, ratio),
+        rx: scaleValue(element.rx, ratio),
+        ry: scaleValue(element.ry, ratio),
+      }
+    case 'polygon':
+      return {
+        ...base,
+        type: 'polygon',
+        points: scalePoints(element.points, ratio),
+        ...(element.holes === undefined
+          ? {}
+          : { holes: element.holes.map(hole => scalePoints(hole, ratio)) }),
+      }
+    case 'line':
+      return {
+        ...base,
+        type: 'line',
+        x1: scaleValue(element.x1, ratio),
+        y1: scaleValue(element.y1, ratio),
+        x2: scaleValue(element.x2, ratio),
+        y2: scaleValue(element.y2, ratio),
+      }
+    case 'polyline':
+      return {
+        ...base,
+        type: 'polyline',
+        points: scalePoints(element.points, ratio),
+        closed: element.closed,
+      }
+    case 'arc':
+      return {
+        ...base,
+        type: 'arc',
+        cx: scaleValue(element.cx, ratio),
+        cy: scaleValue(element.cy, ratio),
+        rx: scaleValue(element.rx, ratio),
+        ry: scaleValue(element.ry, ratio),
+        from: element.from,
+        to: element.to,
+      }
+    case 'sector':
+      return {
+        ...base,
+        type: 'sector',
+        cx: scaleValue(element.cx, ratio),
+        cy: scaleValue(element.cy, ratio),
+        rx: scaleValue(element.rx, ratio),
+        ry: scaleValue(element.ry, ratio),
+        inner: element.inner === undefined ? undefined : scaleValue(element.inner, ratio),
+        from: element.from,
+        to: element.to,
+      }
+    case 'dots':
+      return {
+        ...base,
+        type: 'dots',
+        x: scaleValue(element.x, ratio),
+        y: scaleValue(element.y, ratio),
+        width: scaleValue(element.width, ratio),
+        height: scaleValue(element.height, ratio),
+        columns: element.columns,
+        rows: element.rows,
+        ...(element.radius === undefined ? {} : { radius: scaleValue(element.radius, ratio) }),
+      }
+    case 'grid':
+      return {
+        ...base,
+        type: 'grid',
+        x: scaleValue(element.x, ratio),
+        y: scaleValue(element.y, ratio),
+        width: scaleValue(element.width, ratio),
+        height: scaleValue(element.height, ratio),
+        columns: element.columns,
+        rows: element.rows,
+        ...(element.inset === undefined ? {} : { inset: scaleValue(element.inset, ratio) }),
+      }
+    case 'star':
+      return {
+        ...base,
+        type: 'star',
+        cx: scaleValue(element.cx, ratio),
+        cy: scaleValue(element.cy, ratio),
+        outer: scaleValue(element.outer, ratio),
+        inner: scaleValue(element.inner, ratio),
+        points: element.points,
+        rotation: element.rotation,
+      }
+    case 'ring':
+      return {
+        ...base,
+        type: 'ring',
+        cx: scaleValue(element.cx, ratio),
+        cy: scaleValue(element.cy, ratio),
+        rx: scaleValue(element.rx, ratio),
+        ry: scaleValue(element.ry, ratio),
+        weight: scaleValue(element.weight, ratio),
+      }
+    case 'boolean':
+      return {
+        ...base,
+        type: 'boolean',
+        operation: element.operation,
+        shapes: element.shapes.map(shape => scaleBooleanShape(shape, ratio)),
+      }
+    case 'group':
+      return {
+        ...base,
+        type: 'group',
+        children: element.children.map(child => scaleElement(child, ratio)),
+      }
+    case 'path':
+      return { ...base, type: 'path', d: transformPath(element.d, ratio, 0, 0) }
+    case 'text':
+      return {
+        ...base,
+        type: 'text',
+        text: element.text,
+        font: element.font,
+        textCase: element.textCase,
+        anchor: element.anchor,
+        baseline: element.baseline,
+        tracking: element.tracking,
+        x: scaleValue(element.x, ratio),
+        y: scaleValue(element.y, ratio),
+        ...(element.size === undefined ? {} : { size: scaleValue(element.size, ratio) }),
+        ...(element.width === undefined ? {} : { width: scaleValue(element.width, ratio) }),
+        ...(element.height === undefined ? {} : { height: scaleValue(element.height, ratio) }),
+      }
+    case 'icon':
+      return {
+        ...base,
+        type: 'icon',
+        key: element.key,
+        x: scaleValue(element.x, ratio),
+        y: scaleValue(element.y, ratio),
+        size: scaleValue(element.size, ratio),
+      }
+  }
+}
+
 /**
- * Scales a scene to a new square canvas.
+ * Scales a scene to a new canvas size.
  *
- * Every coordinate, radius, text box, icon box, translation and stroke width is multiplied by the
- * ratio; a path's `d` is rewritten by the path toolkit. The composition stays centred because the old
- * canvas and the artwork scale together, which is what a reader choosing a larger size expects. The
- * alternative — keeping absolute coordinates — would leave the mark in the top-left corner.
+ * For a square scene the new side is `size`. A rectangular scene keeps its aspect ratio and is scaled
+ * so its longest edge becomes `size`. Every coordinate, radius, text size, icon box, translation,
+ * stroke width and dash length is multiplied by the ratio; path data is rewritten by the path toolkit.
+ * The composition stays centred because the old canvas and the artwork scale together.
  *
  * @param scene - The current scene.
- * @param size - The new canvas size in user units.
+ * @param size - The new longest-edge canvas size in user units.
  * @returns A new scene at the requested size.
  */
 export function resizeScene(scene: LogoScene, size: number): LogoScene {
-  if (size <= 0 || size === scene.size) {
+  if (size <= 0) {
     return scene
   }
-  const ratio = size / scene.size
-  const scale = (value: number): number => Math.round(value * ratio * 100) / 100
-  const elements = scene.elements.map((element): SceneElement => {
-    const translate: [number, number] | undefined = element.translate
-      ? [scale(element.translate[0]), scale(element.translate[1])]
-      : undefined
-    const strokeWidth = element.strokeWidth === undefined ? undefined : scale(element.strokeWidth)
-    const base = {
-      id: element.id,
-      name: element.name,
-      hidden: element.hidden,
-      translate,
-      rotate: element.rotate,
-      scale: element.scale,
-      opacity: element.opacity,
-      fill: element.fill,
-      stroke: element.stroke,
-      strokeWidth,
-      fillRule: element.fillRule,
+  const longest = Math.max(scene.width, scene.height)
+  if (longest === 0 || size === longest) {
+    return scene
+  }
+  const ratio = size / longest
+  const width = Math.round(scene.width * ratio)
+  const height = Math.round(scene.height * ratio)
+  const elements = scene.elements.map(element => scaleElement(element, ratio))
+  return { ...scene, size: width, width, height, elements }
+}
+
+/** Canvas arrangement commands the studio can apply to visible elements. */
+export type ArrangeCommand =
+  | 'left'
+  | 'center-x'
+  | 'right'
+  | 'top'
+  | 'middle'
+  | 'bottom'
+  | 'distribute-x'
+  | 'distribute-y'
+
+/**
+ * Arranges a scene's visible elements on the canvas.
+ *
+ * Alignment pins every visible element to the left, centre, right, top, middle or bottom of the
+ * canvas. Distribution keeps the outermost elements where they are and spaces the ones between them
+ * evenly on the chosen axis. Positions are applied as translation deltas, so geometry, rotation and
+ * scale are left untouched. Returns the same scene when there is nothing to move.
+ *
+ * @param scene - The scene to arrange.
+ * @param command - Which alignment or distribution to apply.
+ * @returns A new scene with adjusted translations.
+ */
+export function arrangeScene(scene: LogoScene, command: ArrangeCommand): LogoScene {
+  const visible = scene.elements
+    .map(element => ({ element, bounds: sceneElementBounds(element) }))
+    .filter(
+      (
+        entry
+      ): entry is {
+        element: SceneElement
+        bounds: NonNullable<ReturnType<typeof sceneElementBounds>>
+      } => entry.bounds !== null && entry.element.hidden !== true
+    )
+  if (visible.length === 0) {
+    return scene
+  }
+  if ((command === 'distribute-x' || command === 'distribute-y') && visible.length < 2) {
+    return scene
+  }
+  const deltas = new Map<string, { dx: number; dy: number }>()
+  for (const entry of visible) {
+    deltas.set(entry.element.id, { dx: 0, dy: 0 })
+  }
+  if (command === 'left' || command === 'center-x' || command === 'right') {
+    for (const { element, bounds } of visible) {
+      const targetX =
+        command === 'left'
+          ? 0
+          : command === 'center-x'
+            ? scene.width / 2 - bounds.width / 2
+            : scene.width - bounds.width
+      deltas.get(element.id)!.dx = Math.round((targetX - bounds.x) * 100) / 100
     }
-    switch (element.type) {
-      case 'rect':
-        return {
-          ...base,
-          type: 'rect',
-          x: scale(element.x),
-          y: scale(element.y),
-          width: scale(element.width),
-          height: scale(element.height),
-          rx: element.rx === undefined ? undefined : scale(element.rx),
-        }
-      case 'circle':
-        return {
-          ...base,
-          type: 'circle',
-          cx: scale(element.cx),
-          cy: scale(element.cy),
-          r: scale(element.r),
-        }
-      case 'ellipse':
-        return {
-          ...base,
-          type: 'ellipse',
-          cx: scale(element.cx),
-          cy: scale(element.cy),
-          rx: scale(element.rx),
-          ry: scale(element.ry),
-        }
-      case 'polygon':
-        return {
-          ...base,
-          type: 'polygon',
-          points: element.points.map(([x, y]) => [scale(x), scale(y)] as [number, number]),
-        }
-      case 'star':
-        return {
-          ...base,
-          type: 'star',
-          cx: scale(element.cx),
-          cy: scale(element.cy),
-          outer: scale(element.outer),
-          inner: scale(element.inner),
-          points: element.points,
-          rotation: element.rotation,
-        }
-      case 'ring':
-        return {
-          ...base,
-          type: 'ring',
-          cx: scale(element.cx),
-          cy: scale(element.cy),
-          rx: scale(element.rx),
-          ry: scale(element.ry),
-          weight: scale(element.weight),
-        }
-      case 'path':
-        return {
-          ...base,
-          type: 'path',
-          d: transformPath(element.d, ratio, 0, 0),
-        }
-      case 'text':
-        return {
-          ...base,
-          type: 'text',
-          text: element.text,
-          font: element.font,
-          tracking: element.tracking,
-          x: scale(element.x),
-          y: scale(element.y),
-          width: scale(element.width),
-          height: scale(element.height),
-        }
-      case 'icon':
-        return {
-          ...base,
-          type: 'icon',
-          key: element.key,
-          x: scale(element.x),
-          y: scale(element.y),
-          size: scale(element.size),
-        }
+  } else if (command === 'top' || command === 'middle' || command === 'bottom') {
+    for (const { element, bounds } of visible) {
+      const targetY =
+        command === 'top'
+          ? 0
+          : command === 'middle'
+            ? scene.height / 2 - bounds.height / 2
+            : scene.height - bounds.height
+      deltas.get(element.id)!.dy = Math.round((targetY - bounds.y) * 100) / 100
     }
+  } else if (command === 'distribute-x') {
+    const sorted = [...visible].toSorted((a, b) => a.bounds.x - b.bounds.x)
+    const first = sorted[0]!
+    const last = sorted.at(-1)!
+    const span = last.bounds.x + last.bounds.width - first.bounds.x
+    const total = sorted.reduce((sum, entry) => sum + entry.bounds.width, 0)
+    const gap = (span - total) / (sorted.length - 1)
+    let cursor = first.bounds.x
+    for (const { element, bounds } of sorted) {
+      deltas.get(element.id)!.dx = Math.round((cursor - bounds.x) * 100) / 100
+      cursor += bounds.width + gap
+    }
+  } else if (command === 'distribute-y') {
+    const sorted = [...visible].toSorted((a, b) => a.bounds.y - b.bounds.y)
+    const first = sorted[0]!
+    const last = sorted.at(-1)!
+    const span = last.bounds.y + last.bounds.height - first.bounds.y
+    const total = sorted.reduce((sum, entry) => sum + entry.bounds.height, 0)
+    const gap = (span - total) / (sorted.length - 1)
+    let cursor = first.bounds.y
+    for (const { element, bounds } of sorted) {
+      deltas.get(element.id)!.dy = Math.round((cursor - bounds.y) * 100) / 100
+      cursor += bounds.height + gap
+    }
+  }
+  let changed = false
+  const elements = scene.elements.map(element => {
+    const delta = deltas.get(element.id)
+    if (delta === undefined || (delta.dx === 0 && delta.dy === 0)) {
+      return element
+    }
+    changed = true
+    const translate = element.translate ?? [0, 0]
+    return {
+      ...element,
+      translate: [
+        Math.round((translate[0] + delta.dx) * 100) / 100,
+        Math.round((translate[1] + delta.dy) * 100) / 100,
+      ],
+    } as SceneElement
   })
-  return { ...scene, size, elements }
+  return changed ? { ...scene, elements } : scene
+}
+
+/**
+ * Ungroups a group element by replacing it with its children in paint order.
+ *
+ * The children are shifted into the document as-is: a group transform (translate/rotate/scale) is
+ * preserved by baking translation into each child and reporting when rotation or scale makes a full
+ * flatten lossy, in which case the group is left alone rather than redrawn differently.
+ *
+ * @param scene - The scene.
+ * @param id - Id of the group element to ungroup.
+ * @returns A new scene, or the same scene when the element is not a plain group.
+ */
+export function ungroupSceneElement(scene: LogoScene, id: string): LogoScene {
+  const group = scene.elements.find(element => element.id === id)
+  if (group === undefined || group.type !== 'group') {
+    return scene
+  }
+  if ((group.rotate ?? 0) !== 0 || (group.scale ?? 1) !== 1) {
+    return scene
+  }
+  const [tx, ty] = group.translate ?? [0, 0]
+  const children = group.children.map(child => {
+    const [cx, cy] = child.translate ?? [0, 0]
+    return {
+      ...child,
+      translate: [Math.round((cx + tx) * 100) / 100, Math.round((cy + ty) * 100) / 100],
+    } as SceneElement
+  })
+  const elements: SceneElement[] = []
+  for (const element of scene.elements) {
+    if (element.id === id) {
+      elements.push(...children)
+    } else {
+      elements.push(element)
+    }
+  }
+  return { ...scene, elements }
 }
 
 /**
@@ -250,8 +648,9 @@ export function createSceneElement(
   if (tool === 'select') {
     return null
   }
-  const unit = scene.size / 512
+  const unit = Math.max(scene.width, scene.height) / 512
   const fill = scene.palette === null ? '#111111' : 'primary'
+  const accent = scene.palette === null ? '#555555' : 'accent'
   const id = nextSceneElementId(scene, tool)
   switch (tool) {
     case 'rect': {
@@ -282,6 +681,18 @@ export function createSceneElement(
         ry: 60 * unit,
         fill,
       }
+    case 'polygon':
+      return {
+        id,
+        type: 'polygon',
+        name: 'Polygon',
+        points: [
+          [x, y - 70 * unit],
+          [x + 76 * unit, y + 46 * unit],
+          [x - 76 * unit, y + 46 * unit],
+        ],
+        fill,
+      }
     case 'star':
       return {
         id,
@@ -306,6 +717,142 @@ export function createSceneElement(
         ry: 80 * unit,
         weight: 14 * unit,
         fill,
+      }
+    case 'line':
+      return {
+        id,
+        type: 'line',
+        name: 'Line',
+        x1: x - 70 * unit,
+        y1: y,
+        x2: x + 70 * unit,
+        y2: y,
+        fill: 'none',
+        stroke: fill,
+        strokeWidth: 4 * unit,
+        strokeLinecap: 'butt',
+        strokeLinejoin: 'miter',
+      }
+    case 'polyline':
+      return {
+        id,
+        type: 'polyline',
+        name: 'Polyline',
+        points: [
+          [x - 70 * unit, y + 30 * unit],
+          [x, y - 40 * unit],
+          [x + 70 * unit, y + 30 * unit],
+        ],
+        closed: false,
+        fill: 'none',
+        stroke: fill,
+        strokeWidth: 6 * unit,
+        strokeLinejoin: 'miter',
+      }
+    case 'arc':
+      return {
+        id,
+        type: 'arc',
+        name: 'Arc',
+        cx: x,
+        cy: y,
+        rx: 70 * unit,
+        ry: 70 * unit,
+        from: 180,
+        to: 360,
+        fill: 'none',
+        stroke: fill,
+        strokeWidth: 8 * unit,
+      }
+    case 'sector':
+      return {
+        id,
+        type: 'sector',
+        name: 'Sector',
+        cx: x,
+        cy: y,
+        rx: 76 * unit,
+        ry: 76 * unit,
+        inner: 0,
+        from: 0,
+        to: 270,
+        fill,
+      }
+    case 'dots':
+      return {
+        id,
+        type: 'dots',
+        name: 'Dots',
+        x: x - 70 * unit,
+        y: y - 50 * unit,
+        width: 140 * unit,
+        height: 100 * unit,
+        columns: 5,
+        rows: 4,
+        radius: 8 * unit,
+        fill,
+      }
+    case 'grid':
+      return {
+        id,
+        type: 'grid',
+        name: 'Grid',
+        x: x - 70 * unit,
+        y: y - 50 * unit,
+        width: 140 * unit,
+        height: 100 * unit,
+        columns: 4,
+        rows: 4,
+        inset: 6 * unit,
+        fill: 'none',
+        stroke: fill,
+        strokeWidth: 2 * unit,
+      }
+    case 'boolean':
+      return {
+        id,
+        type: 'boolean',
+        name: 'Boolean',
+        operation: 'subtract',
+        shapes: [
+          {
+            type: 'rect',
+            x: x - 70 * unit,
+            y: y - 50 * unit,
+            width: 140 * unit,
+            height: 100 * unit,
+          },
+          { type: 'circle', cx: x, cy: y, r: 32 * unit },
+        ],
+        fill,
+      }
+    case 'group':
+      return {
+        id,
+        type: 'group',
+        name: 'Group',
+        children: [
+          {
+            id: `${id}-a`,
+            type: 'rect',
+            name: 'Group plate',
+            x: x - 70 * unit,
+            y: y - 50 * unit,
+            width: 140 * unit,
+            height: 100 * unit,
+            rx: 10 * unit,
+            fill,
+          },
+          {
+            id: `${id}-b`,
+            type: 'circle',
+            name: 'Group dot',
+            cx: x,
+            cy: y,
+            r: 30 * unit,
+            fill: accent,
+          },
+        ],
       }
     case 'text': {
       const width = 320 * unit

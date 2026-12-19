@@ -3,10 +3,12 @@ import { MODES } from '@sigilgen/engines/abstract'
 import { APPARATUS_STYLES } from '@sigilgen/engines/apparatus'
 import { CONSTRUCT_STYLES } from '@sigilgen/engines/construct'
 import { FRAMES } from '@sigilgen/engines/emblem'
+import { GLYPH_TREATMENTS } from '@sigilgen/engines/glyph'
 import { ACCENTS } from '@sigilgen/engines/lettermark'
 import { PICTOGRAM_MODES } from '@sigilgen/engines/pictogram'
 import { PLATE_MODES, PLATE_SHAPES } from '@sigilgen/engines/plate'
 import { CONTAINERS, LETTER_LAYOUTS } from '@sigilgen/engines/shared'
+import { SYMBOL_MODES } from '@sigilgen/engines/symbol'
 import { LAYOUTS, TREATMENTS } from '@sigilgen/engines/wordmark'
 import type { DesignDimension, EngineName } from '@sigilgen/types'
 import type { MessageKey } from '../i18n/locales/zh'
@@ -55,6 +57,8 @@ export const DIMENSIONS: Record<EngineName, readonly DimensionSpec[]> = {
   // The two letterform engines draw their ink from the glyph itself; there is nothing to hold still.
   halftone: [],
   scanline: [],
+  glyph: [{ dimension: 'treatment', label: 'dimension.treatment', values: GLYPH_TREATMENTS }],
+  symbol: [{ dimension: 'mode', label: 'dimension.mode', values: SYMBOL_MODES }],
 }
 
 /**

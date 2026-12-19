@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
+import { loadCjkFonts } from '@sigilgen/brain/index'
+import { hasCjk } from '@sigilgen/text'
 import { Titlebar } from './components/chrome/Titlebar'
 import { WindowChrome } from './components/chrome/WindowChrome'
 import { DesignPanel } from './components/panels/DesignPanel'
@@ -47,25 +49,36 @@ export default function App() {
     preferences,
   } = studio
 
+  // The curated CJK outlines are a lazy chunk. A name or scene with Han characters asks for them
+  // once and re-renders when they arrive, so the sync generator and scene compiler can stay sync.
+  const mode = useStudio(state => state.mode)
+  const scene = useStudio(state => state.scene)
+  const [cjkReady, setCjkReady] = useState(false)
+  useEffect(() => {
+    const sceneText = scene === null ? '' : JSON.stringify(scene)
+    if (!hasCjk(name) && !hasCjk(sceneText) && !sceneText.includes('noto-sans-sc-')) {
+      return
+    }
+    let active = true
+    void loadCjkFonts()
+      .then(() => {
+        if (active) {
+          setCjkReady(true)
+        }
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [name, scene])
+
   // Generated from the individual fields rather than a config object: a fresh object would be a new
   // reference on every render and the memo would never hit.
-  const { concepts, errorKey, errorDetail } = useMemo(
-    () =>
-      generate({
-        name,
-        keywords,
-        brief,
-        engine,
-        palette,
-        font,
-        icon,
-        size,
-        variations,
-        background,
-        seed,
-        preferences,
-      }),
-    [
+  const { concepts, errorKey, errorDetail } = useMemo(() => {
+    if (hasCjk(name) && !cjkReady) {
+      return { concepts: [], errorKey: null, errorDetail: null }
+    }
+    return generate({
       name,
       keywords,
       brief,
@@ -78,16 +91,28 @@ export default function App() {
       background,
       seed,
       preferences,
-    ]
-  )
+    })
+  }, [
+    name,
+    keywords,
+    brief,
+    engine,
+    palette,
+    font,
+    icon,
+    size,
+    variations,
+    background,
+    seed,
+    preferences,
+    cjkReady,
+  ])
 
   const activeConcept = concepts[studio.activeConcept] ?? concepts[0]
   useDesktopCommands(activeConcept, name)
   // The chord and the shell's File menu are the same save; only the surface differs.
   useSaveShortcut(activeConcept, name)
 
-  const mode = useStudio(state => state.mode)
-  const scene = useStudio(state => state.scene)
   const createScene = useStudio(state => state.createScene)
   const importScene = useStudio(state => state.importScene)
 
