@@ -4,6 +4,12 @@ import { useI18n } from '../../i18n/I18nProvider'
 import { isDesktop } from '../../lib/desktop'
 import { ENGINE_LABEL } from '../../lib/engines'
 import { copyText, downloadSvg, fileStem } from '../../lib/export'
+import {
+  exportSceneIconSet,
+  exportSceneIco,
+  exportScenePng,
+  exportSceneWebp,
+} from '../../lib/sceneExport'
 import { applyEdits, emptyEdit, parseSvgParts } from '../../lib/svgParts'
 import { useStudio } from '../../store/useStudio'
 import { Button } from '../primitives/Button'
@@ -48,7 +54,10 @@ export function InspectorPanel({ concept }: InspectorPanelProps) {
   const [copied, setCopied] = useState(false)
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [exporting, setExporting] = useState(false)
+  const [exportFailed, setExportFailed] = useState(false)
   const desktop = isDesktop()
+  const backgroundRequested = useStudio(state => state.background)
 
   const editMode = useStudio(state => state.editMode)
   const setEditMode = useStudio(state => state.setEditMode)
@@ -78,6 +87,31 @@ export function InspectorPanel({ concept }: InspectorPanelProps) {
   const stem = fileStem(name)
   const selected = selectedPart === null ? null : (edits?.[selectedPart] ?? emptyEdit())
   const selectedPath = selectedPart === null ? null : (parts?.parts[selectedPart] ?? null)
+  const exportSvg = applyEdits(concept.svg, edits ?? [])
+  const viewBox = /viewBox="([^"]+)"/i.exec(exportSvg)?.[1]
+  const viewBoxNumbers = (viewBox ?? '')
+    .trim()
+    .split(/[\s,]+/)
+    .map(Number)
+  const sourceWidth =
+    viewBoxNumbers[2] !== undefined && viewBoxNumbers[2] > 0 ? viewBoxNumbers[2] : 512
+  const sourceHeight =
+    viewBoxNumbers[3] !== undefined && viewBoxNumbers[3] > 0 ? viewBoxNumbers[3] : sourceWidth
+  const exportBackground =
+    backgroundRequested && concept.palette.background !== null
+      ? concept.palette.background
+      : undefined
+  const runExport = (action: () => Promise<void>): void => {
+    setExporting(true)
+    setExportFailed(false)
+    void action()
+      .catch(() => {
+        setExportFailed(true)
+      })
+      .finally(() => {
+        setExporting(false)
+      })
+  }
 
   return (
     <>
@@ -327,6 +361,95 @@ export function InspectorPanel({ concept }: InspectorPanelProps) {
             {saved ? t('action.saved') : desktop ? t('action.saveSvg') : t('action.downloadSvg')}
           </Button>
         </div>
+        <div className="flex gap-1.5">
+          <Button
+            size="sm"
+            variant="secondary"
+            className="flex-1"
+            disabled={exporting}
+            onClick={() => {
+              runExport(() =>
+                exportScenePng(
+                  exportSvg,
+                  `${stem}.png`,
+                  1024,
+                  Math.max(1, Math.round((1024 * sourceHeight) / sourceWidth)),
+                  {
+                    sourceWidth,
+                    sourceHeight,
+                    ...(exportBackground === undefined ? {} : { background: exportBackground }),
+                  }
+                )
+              )
+            }}
+          >
+            {exporting ? t('scene.exporting') : t('scene.downloadPng')}
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            className="flex-1"
+            disabled={exporting}
+            onClick={() => {
+              runExport(() =>
+                exportSceneWebp(
+                  exportSvg,
+                  `${stem}.webp`,
+                  1024,
+                  Math.max(1, Math.round((1024 * sourceHeight) / sourceWidth)),
+                  {
+                    sourceWidth,
+                    sourceHeight,
+                    ...(exportBackground === undefined ? {} : { background: exportBackground }),
+                  }
+                )
+              )
+            }}
+          >
+            {t('scene.downloadWebp')}
+          </Button>
+        </div>
+        <div className="flex gap-1.5">
+          <Button
+            size="sm"
+            variant="secondary"
+            className="flex-1"
+            disabled={exporting}
+            onClick={() => {
+              runExport(() =>
+                exportSceneIco(exportSvg, `${stem}.ico`, {
+                  sourceWidth,
+                  sourceHeight,
+                  ...(exportBackground === undefined ? {} : { background: exportBackground }),
+                })
+              )
+            }}
+          >
+            {t('scene.downloadIco')}
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            className="flex-1"
+            disabled={exporting}
+            onClick={() => {
+              runExport(() =>
+                exportSceneIconSet(exportSvg, stem, {
+                  sourceWidth,
+                  sourceHeight,
+                  ...(exportBackground === undefined ? {} : { background: exportBackground }),
+                })
+              )
+            }}
+          >
+            {t('scene.iconSet')}
+          </Button>
+        </div>
+        {exportFailed ? (
+          <p role="alert" className="type-caption text-ink">
+            {t('scene.exportFailed')}
+          </p>
+        ) : null}
       </Section>
     </>
   )

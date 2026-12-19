@@ -117,6 +117,40 @@ describe('ScenePanel', () => {
     expect(hideButtons.every(button => button.className.includes('h-8'))).toBe(true)
   })
 
+  it('lists group children nested and groups a selected subset', () => {
+    act(() => {
+      useStudio.setState({
+        scene: normaliseScene({
+          version: 1,
+          size: 512,
+          palette: 'ink-monolith',
+          elements: [
+            {
+              id: 'group-1',
+              type: 'group',
+              name: 'Badge',
+              children: [{ id: 'child-1', type: 'circle', name: 'Dot', cx: 10, cy: 10, r: 5 }],
+            },
+            { id: 'rect-1', type: 'rect', name: 'Plate', x: 20, y: 20, width: 40, height: 40 },
+          ],
+        }),
+        sceneSelection: null,
+        sceneSelectionIds: [],
+      })
+    })
+    renderPanel()
+    const rows = screen.getAllByRole('listitem')
+    expect(rows.map(row => row.textContent)).toEqual(
+      expect.arrayContaining([expect.stringContaining('Badge'), expect.stringContaining('Dot')])
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Plate' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Badge' }), { shiftKey: true })
+    expect(useStudio.getState().sceneSelectionIds).toEqual(['rect-1', 'group-1'])
+    fireEvent.click(screen.getByRole('button', { name: 'Group selected' }))
+    expect(useStudio.getState().scene?.elements).toHaveLength(1)
+    expect(useStudio.getState().scene?.elements[0]?.type).toBe('group')
+  })
+
   it('saves the document as a scene file and remembers it', async () => {
     renderPanel()
     await act(async () => {

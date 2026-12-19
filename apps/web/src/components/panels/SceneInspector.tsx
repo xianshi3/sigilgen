@@ -1,9 +1,22 @@
 import { useState, type ReactNode } from 'react'
-import { renderScene, resolveSceneColour, type LogoScene, type SceneElement } from '@sigilgen/scene'
+import {
+  renderScene,
+  resolveSceneColour,
+  SCENE_DEFAULT_SIZE,
+  type LogoScene,
+  type SceneBooleanShape,
+  type SceneElement,
+} from '@sigilgen/scene'
 import { useI18n } from '../../i18n/I18nProvider'
 import { ALL_FONTS, ALL_ICONS } from '../../lib/resources'
-import type { SceneElementPatch } from '../../lib/sceneEdit'
-import { exportSceneIco, exportScenePng, exportSceneWebp } from '../../lib/sceneExport'
+import { findSceneElement, type SceneElementPatch } from '../../lib/sceneEdit'
+import {
+  exportSceneIco,
+  exportSceneIconSet,
+  exportScenePng,
+  exportScenePreviewSheet,
+  exportSceneWebp,
+} from '../../lib/sceneExport'
 import { copyText, fileStem, saveSvg } from '../../lib/export'
 import { useStudio } from '../../store/useStudio'
 import { Button } from '../primitives/Button'
@@ -12,8 +25,183 @@ import { RangeField } from '../primitives/RangeField'
 import { Section } from '../primitives/Section'
 import { SelectField } from '../primitives/SelectField'
 import { TextField } from '../primitives/TextField'
+import { Toggle } from '../primitives/Toggle'
 import { ScenePaintField } from './ScenePaintField'
 import { SwatchGrid } from './PalettePicker'
+
+/** Formats a point list as `x,y x,y`. */
+function formatPointList(points: readonly (readonly [number, number])[]): string {
+  return points.map(([x, y]) => `${x},${y}`).join(' ')
+}
+
+/** Parses `x,y x,y` into points, or `null` when the text is not a valid point list. */
+function parsePointList(text: string): [number, number][] | null {
+  const numbers = [...text.matchAll(/-?\d+(?:\.\d+)?/g)].map(match => Number(match[0]))
+  if (numbers.length < 6 || numbers.length % 2 !== 0) {
+    return null
+  }
+  const points: [number, number][] = []
+  for (let index = 0; index < numbers.length; index += 2) {
+    points.push([numbers[index] as number, numbers[index + 1] as number])
+  }
+  return points
+}
+
+/** Formats polygon holes as rings separated by `;`. */
+function formatHoles(holes: readonly (readonly (readonly [number, number])[])[]): string {
+  return holes.map(hole => formatPointList(hole)).join('; ')
+}
+
+/** Parses semicolon-separated rings, or `null` when any ring is malformed. */
+function parseHoles(text: string): [number, number][][] | null {
+  const rings = text
+    .split(';')
+    .map(part => part.trim())
+    .filter(part => part !== '')
+  if (rings.length > 8) {
+    return null
+  }
+  const holes: [number, number][][] = []
+  for (const ring of rings) {
+    const points = parsePointList(ring)
+    if (points === null) {
+      return null
+    }
+    holes.push(points)
+  }
+  return holes
+}
+
+/** Reads the rendered SVG viewBox size for browser raster exports. */
+function viewportSize(
+  svg: string,
+  fallbackWidth: number,
+  fallbackHeight: number
+): { width: number; height: number } {
+  const match = /viewBox="([^"]+)"/i.exec(svg)
+  if (match?.[1] !== undefined) {
+    const numbers = match[1]
+      .trim()
+      .split(/[\s,]+/)
+      .map(Number)
+    const width = numbers[2]
+    const height = numbers[3]
+    if (width !== undefined && height !== undefined && width > 0 && height > 0) {
+      return { width, height }
+    }
+  }
+  return { width: fallbackWidth, height: fallbackHeight }
+}
+
+/** Editor for one operand of a boolean element. */
+function BooleanShapeEditor({
+  index,
+  shape,
+  canRemove,
+  onFocus,
+  onChange,
+  onRemove,
+}: {
+  index: number
+  shape: SceneBooleanShape
+  canRemove: boolean
+  onFocus: () => void
+  onChange: (shape: SceneBooleanShape) => void
+  onRemove: () => void
+}) {
+  const { t } = useI18n()
+  const field = (label: string, value: number, set: (value: number) => void): ReactNode => (
+    <NumberField label={label} value={value} min={0} onFocus={onFocus} onChange={set} />
+  )
+  const setType = (type: SceneBooleanShape['type']): void => {
+    if (type === shape.type) {
+      return
+    }
+    if (type === 'rect') {
+      onChange({ type: 'rect', x: 0, y: 0, width: 60, height: 60 })
+    } else if (type === 'circle') {
+      onChange({ type: 'circle', cx: 0, cy: 0, r: 30 })
+    } else if (type === 'ellipse') {
+      onChange({ type: 'ellipse', cx: 0, cy: 0, rx: 40, ry: 24 })
+    } else {
+      onChange({
+        type: 'polygon',
+        points: [
+          [0, 0],
+          [60, 0],
+          [30, 50],
+        ],
+      })
+    }
+  }
+  return (
+    <div className="flex flex-col gap-1 rounded-control border border-[var(--hairline)] p-1.5">
+      <div className="flex items-center justify-between gap-1">
+        <span className="type-caption text-ink-soft">{`${t('scene.shape')} ${index + 1}`}</span>
+        {canRemove ? (
+          <button
+            type="button"
+            aria-label={t('scene.removeShape')}
+            title={t('scene.removeShape')}
+            onClick={onRemove}
+            className="type-caption text-ink-faint hover:text-ink"
+          >
+            ×
+          </button>
+        ) : null}
+      </div>
+      <SelectField
+        label={t('scene.shapeType')}
+        value={shape.type}
+        options={[
+          { value: 'rect', label: 'rect' },
+          { value: 'circle', label: 'circle' },
+          { value: 'ellipse', label: 'ellipse' },
+          { value: 'polygon', label: 'polygon' },
+        ]}
+        onChange={value => setType(value as SceneBooleanShape['type'])}
+      />
+      {shape.type === 'rect' ? (
+        <>
+          {field(t('scene.x'), shape.x, value => onChange({ ...shape, x: value }))}
+          {field(t('scene.y'), shape.y, value => onChange({ ...shape, y: value }))}
+          {field(t('scene.width'), shape.width, value =>
+            onChange({ ...shape, width: Math.max(1, value) })
+          )}
+          {field(t('scene.height'), shape.height, value =>
+            onChange({ ...shape, height: Math.max(1, value) })
+          )}
+        </>
+      ) : shape.type === 'circle' ? (
+        <>
+          {field(t('scene.x'), shape.cx, value => onChange({ ...shape, cx: value }))}
+          {field(t('scene.y'), shape.cy, value => onChange({ ...shape, cy: value }))}
+          {field(t('scene.r'), shape.r, value => onChange({ ...shape, r: Math.max(1, value) }))}
+        </>
+      ) : shape.type === 'ellipse' ? (
+        <>
+          {field(t('scene.x'), shape.cx, value => onChange({ ...shape, cx: value }))}
+          {field(t('scene.y'), shape.cy, value => onChange({ ...shape, cy: value }))}
+          {field(t('scene.rx'), shape.rx, value => onChange({ ...shape, rx: Math.max(1, value) }))}
+          {field(t('scene.ry'), shape.ry, value => onChange({ ...shape, ry: Math.max(1, value) }))}
+        </>
+      ) : (
+        <TextField
+          id={`boolean-shape-${index}-points`}
+          label={t('scene.pointsList')}
+          value={formatPointList(shape.points)}
+          onFocus={onFocus}
+          onChange={event => {
+            const parsed = parsePointList(event.currentTarget.value)
+            if (parsed !== null) {
+              onChange({ ...shape, points: parsed })
+            }
+          }}
+        />
+      )}
+    </div>
+  )
+}
 
 interface GeometryFieldsProps {
   element: SceneElement
@@ -71,12 +259,29 @@ function GeometryFields({
           {field(t('scene.corner'), element.rx ?? 0, value => update({ rx: Math.max(0, value) }), {
             min: 0,
           })}
-          {field(
-            t('scene.cut'),
-            Array.isArray(element.cut) ? (element.cut[0] ?? 0) : (element.cut ?? 0),
-            value => update({ cut: Math.max(0, value) }),
-            { min: 0 }
-          )}
+          {(() => {
+            const cuts: [number, number, number, number] = Array.isArray(element.cut)
+              ? element.cut
+              : [element.cut ?? 0, element.cut ?? 0, element.cut ?? 0, element.cut ?? 0]
+            const setCorner = (corner: number, value: number): void => {
+              const next: [number, number, number, number] = [...cuts] as [
+                number,
+                number,
+                number,
+                number,
+              ]
+              next[corner] = Math.max(0, value)
+              update({ cut: next.some(entry => entry > 0) ? next : null })
+            }
+            return (
+              <div className="grid grid-cols-2 gap-1.5">
+                {field(t('scene.cutTL'), cuts[0], value => setCorner(0, value), { min: 0 })}
+                {field(t('scene.cutTR'), cuts[1], value => setCorner(1, value), { min: 0 })}
+                {field(t('scene.cutBR'), cuts[2], value => setCorner(2, value), { min: 0 })}
+                {field(t('scene.cutBL'), cuts[3], value => setCorner(3, value), { min: 0 })}
+              </div>
+            )
+          })()}
         </>
       )
     case 'circle':
@@ -165,26 +370,53 @@ function GeometryFields({
         </>
       )
     case 'polyline':
-    case 'polygon':
+    case 'polygon': {
+      const points = element.type === 'polygon' || element.type === 'polyline' ? element.points : []
+      return (
+        <>
+          {field(t('scene.offsetX'), offsetX, value => update({ translate: [value, offsetY] }))}
+          {field(t('scene.offsetY'), offsetY, value => update({ translate: [offsetX, value] }))}
+          <TextField
+            id="scene-element-points"
+            label={t('scene.pointsList')}
+            value={formatPointList(points)}
+            onFocus={beginEdit}
+            onChange={event => {
+              const parsed = parsePointList(event.currentTarget.value)
+              if (parsed !== null) {
+                update({ points: parsed })
+              }
+            }}
+          />
+          {element.type === 'polygon' ? (
+            <TextField
+              id="scene-element-holes"
+              label={t('scene.holes')}
+              placeholder={t('scene.holesHint')}
+              value={formatHoles(element.holes ?? [])}
+              onFocus={beginEdit}
+              onChange={event => {
+                const raw = event.currentTarget.value.trim()
+                if (raw === '') {
+                  update({ holes: null })
+                  return
+                }
+                const parsed = parseHoles(raw)
+                if (parsed !== null && parsed.length > 0) {
+                  update({ holes: parsed })
+                }
+              }}
+            />
+          ) : null}
+        </>
+      )
+    }
     case 'path':
-    case 'boolean':
     case 'group':
       return (
         <>
           {field(t('scene.offsetX'), offsetX, value => update({ translate: [value, offsetY] }))}
           {field(t('scene.offsetY'), offsetY, value => update({ translate: [offsetX, value] }))}
-          {element.type === 'boolean' ? (
-            <SelectField
-              label={t('scene.operation')}
-              value={element.operation}
-              options={[
-                { value: 'union', label: 'union' },
-                { value: 'subtract', label: 'subtract' },
-                { value: 'intersect', label: 'intersect' },
-              ]}
-              onChange={value => update({ operation: value as 'union' | 'subtract' | 'intersect' })}
-            />
-          ) : null}
           {element.type === 'group' ? (
             <p className="type-caption text-ink-faint">
               {t('scene.groupCount', { count: element.children.length })}
@@ -192,6 +424,60 @@ function GeometryFields({
           ) : null}
         </>
       )
+    case 'boolean': {
+      const shapes = element.shapes
+      const replaceShape = (index: number, shape: SceneBooleanShape): void => {
+        const next = [...shapes]
+        next[index] = shape
+        update({ shapes: next })
+      }
+      return (
+        <>
+          {field(t('scene.offsetX'), offsetX, value => update({ translate: [value, offsetY] }))}
+          {field(t('scene.offsetY'), offsetY, value => update({ translate: [offsetX, value] }))}
+          <SelectField
+            label={t('scene.operation')}
+            value={element.operation}
+            options={[
+              { value: 'union', label: 'union' },
+              { value: 'subtract', label: 'subtract' },
+              { value: 'intersect', label: 'intersect' },
+            ]}
+            onChange={value => update({ operation: value as 'union' | 'subtract' | 'intersect' })}
+          />
+          {shapes.map((shape, index) => (
+            <BooleanShapeEditor
+              key={index}
+              index={index}
+              shape={shape}
+              canRemove={shapes.length > 2}
+              onFocus={beginEdit}
+              onChange={next => replaceShape(index, next)}
+              onRemove={() =>
+                update({ shapes: shapes.filter((_, shapeIndex) => shapeIndex !== index) })
+              }
+            />
+          ))}
+          {shapes.length < 8 ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              className="w-full"
+              onClick={() =>
+                update({
+                  shapes: [
+                    ...shapes,
+                    { type: 'rect', x: offsetX, y: offsetY, width: 60, height: 60 },
+                  ],
+                })
+              }
+            >
+              {t('scene.addShape')}
+            </Button>
+          ) : null}
+        </>
+      )
+    }
     case 'arc':
     case 'sector':
       return (
@@ -320,13 +606,13 @@ function GeometryFields({
             <>
               {field(
                 t('scene.width'),
-                element.width ?? 200,
+                element.width ?? SCENE_DEFAULT_SIZE,
                 value => update({ width: Math.max(1, value) }),
                 { min: 1 }
               )}
               {field(
                 t('scene.height'),
-                element.height ?? 64,
+                element.height ?? SCENE_DEFAULT_SIZE,
                 value => update({ height: Math.max(1, value) }),
                 { min: 1 }
               )}
@@ -386,6 +672,7 @@ export function SceneInspector() {
   const { t } = useI18n()
   const scene = useStudio(state => state.scene)
   const selection = useStudio(state => state.sceneSelection)
+  const selectionIds = useStudio(state => state.sceneSelectionIds)
   const beginEdit = useStudio(state => state.beginEdit)
   const updateElement = useStudio(state => state.updateSceneElement)
   const removeElement = useStudio(state => state.removeSceneElement)
@@ -404,6 +691,9 @@ export function SceneInspector() {
   const [saving, setSaving] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [exportFailed, setExportFailed] = useState(false)
+  const [trimmed, setTrimmed] = useState(false)
+  const [exportPadding, setExportPadding] = useState(0)
+  const [exportBleed, setExportBleed] = useState(0)
 
   if (scene === null) {
     return (
@@ -413,8 +703,7 @@ export function SceneInspector() {
     )
   }
 
-  const selected =
-    selection === null ? undefined : scene.elements.find(element => element.id === selection)
+  const selected = selection === null ? undefined : findSceneElement(scene.elements, selection)
   const offsetX = selected?.translate?.[0] ?? 0
   const offsetY = selected?.translate?.[1] ?? 0
   const stem = fileStem(scene.title?.trim() || name || 'scene')
@@ -424,7 +713,12 @@ export function SceneInspector() {
     }
     updateElement(selected.id, patch)
   }
-  const svg = renderScene(scene)
+  const svg = renderScene(scene, {
+    trim: trimmed,
+    padding: exportPadding,
+    bleed: exportBleed,
+  })
+  const viewport = viewportSize(svg, scene.width, scene.height)
   const resolvedBackground =
     scene.background === null ? 'none' : resolveSceneColour(scene.background, scene)
   const exportBackground = resolvedBackground === 'none' ? undefined : resolvedBackground
@@ -473,6 +767,11 @@ export function SceneInspector() {
           )
         }
       >
+        {selectionIds.length > 1 ? (
+          <p className="type-caption text-ink-soft">
+            {t('scene.selectedCount', { count: selectionIds.length })}
+          </p>
+        ) : null}
         {selected === undefined ? (
           <p className="type-caption text-ink-faint">{t('scene.pick')}</p>
         ) : (
@@ -615,6 +914,7 @@ export function SceneInspector() {
                 size="sm"
                 variant="secondary"
                 className="w-full"
+                disabled={(selected.rotate ?? 0) !== 0 || (selected.scale ?? 1) !== 1}
                 onClick={() => {
                   ungroup(selected.id)
                 }}
@@ -732,6 +1032,29 @@ export function SceneInspector() {
       </Section>
 
       <Section title={t('scene.export')}>
+        <div className="flex flex-col gap-1.5">
+          <Toggle checked={trimmed} onChange={setTrimmed} label={t('scene.trim')} />
+          <div className="grid grid-cols-2 gap-1.5">
+            <NumberField
+              label={t('scene.exportPadding')}
+              value={exportPadding}
+              min={0}
+              max={512}
+              onChange={value => {
+                setExportPadding(Math.max(0, value))
+              }}
+            />
+            <NumberField
+              label={t('scene.exportBleed')}
+              value={exportBleed}
+              min={0}
+              max={512}
+              onChange={value => {
+                setExportBleed(Math.max(0, value))
+              }}
+            />
+          </div>
+        </div>
         <div className="flex gap-1.5">
           <Button
             size="sm"
@@ -779,17 +1102,18 @@ export function SceneInspector() {
             className="flex-1"
             disabled={exporting}
             onClick={() => {
-              const width = 1024
-              const height = Math.max(
-                1,
-                Math.round((width * scene.height) / Math.max(scene.width, 1))
-              )
               runExport(() =>
-                exportScenePng(svg, `${stem}.png`, width, height, {
-                  sourceWidth: scene.width,
-                  sourceHeight: scene.height,
-                  ...(exportBackground === undefined ? {} : { background: exportBackground }),
-                })
+                exportScenePng(
+                  svg,
+                  `${stem}.png`,
+                  1024,
+                  Math.max(1, Math.round((1024 * viewport.height) / Math.max(viewport.width, 1))),
+                  {
+                    sourceWidth: viewport.width,
+                    sourceHeight: viewport.height,
+                    ...(exportBackground === undefined ? {} : { background: exportBackground }),
+                  }
+                )
               )
             }}
           >
@@ -801,17 +1125,18 @@ export function SceneInspector() {
             className="flex-1"
             disabled={exporting}
             onClick={() => {
-              const width = 1024
-              const height = Math.max(
-                1,
-                Math.round((width * scene.height) / Math.max(scene.width, 1))
-              )
               runExport(() =>
-                exportSceneWebp(svg, `${stem}.webp`, width, height, {
-                  sourceWidth: scene.width,
-                  sourceHeight: scene.height,
-                  ...(exportBackground === undefined ? {} : { background: exportBackground }),
-                })
+                exportSceneWebp(
+                  svg,
+                  `${stem}.webp`,
+                  1024,
+                  Math.max(1, Math.round((1024 * viewport.height) / Math.max(viewport.width, 1))),
+                  {
+                    sourceWidth: viewport.width,
+                    sourceHeight: viewport.height,
+                    ...(exportBackground === undefined ? {} : { background: exportBackground }),
+                  }
+                )
               )
             }}
           >
@@ -825,14 +1150,49 @@ export function SceneInspector() {
             onClick={() => {
               runExport(() =>
                 exportSceneIco(svg, `${stem}.ico`, {
-                  sourceWidth: scene.width,
-                  sourceHeight: scene.height,
+                  sourceWidth: viewport.width,
+                  sourceHeight: viewport.height,
                   ...(exportBackground === undefined ? {} : { background: exportBackground }),
                 })
               )
             }}
           >
             {t('scene.downloadIco')}
+          </Button>
+        </div>
+        <div className="flex gap-1.5">
+          <Button
+            size="sm"
+            variant="secondary"
+            className="flex-1"
+            disabled={exporting}
+            onClick={() => {
+              runExport(() =>
+                exportSceneIconSet(svg, stem, {
+                  sourceWidth: viewport.width,
+                  sourceHeight: viewport.height,
+                  ...(exportBackground === undefined ? {} : { background: exportBackground }),
+                })
+              )
+            }}
+          >
+            {t('scene.iconSet')}
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            className="flex-1"
+            disabled={exporting}
+            onClick={() => {
+              runExport(() =>
+                exportScenePreviewSheet(svg, `${stem}-preview.png`, {
+                  sourceWidth: viewport.width,
+                  sourceHeight: viewport.height,
+                })
+              )
+            }}
+          >
+            {t('scene.previewSheet')}
           </Button>
         </div>
         {exportFailed ? (

@@ -148,6 +148,52 @@ describe('SceneStage', () => {
     expect(container.querySelector('[data-scene-id]')).not.toBeNull()
   })
 
+  it('selects a second element with shift and moves both together', () => {
+    stubGeometry()
+    act(() => {
+      useStudio.setState({
+        scene: normaliseScene({
+          version: 1,
+          size: 512,
+          palette: 'ink-monolith',
+          elements: [
+            {
+              id: 'rect-1',
+              type: 'rect',
+              x: 200,
+              y: 200,
+              width: 100,
+              height: 100,
+              fill: 'primary',
+            },
+            { id: 'rect-2', type: 'rect', x: 300, y: 300, width: 100, height: 100, fill: 'accent' },
+          ],
+        }),
+        sceneSelection: null,
+        sceneSelectionIds: [],
+      })
+    })
+    const { container } = render(
+      <I18nProvider initialLocale="en">
+        <SceneStage />
+      </I18nProvider>
+    )
+    const first = container.querySelector('[data-scene-id="rect-1"]') as SVGGElement
+    const second = container.querySelector('[data-scene-id="rect-2"]') as SVGGElement
+    fireEvent.pointerDown(first, { pointerId: 1, clientX: 250, clientY: 250 })
+    fireEvent.pointerDown(second, { pointerId: 1, clientX: 350, clientY: 350, shiftKey: true })
+    expect(useStudio.getState().sceneSelectionIds).toEqual(['rect-1', 'rect-2'])
+    fireEvent.pointerDown(first, { pointerId: 1, clientX: 250, clientY: 250 })
+    fireEvent.pointerMove(container.querySelector('svg') as SVGSVGElement, {
+      pointerId: 1,
+      clientX: 270,
+      clientY: 250,
+    })
+    const elements = useStudio.getState().scene?.elements ?? []
+    expect(elements[0]?.translate?.[0]).toBeGreaterThan(0)
+    expect(elements[1]?.translate?.[0]).toBeGreaterThan(0)
+  })
+
   it('renders a rectangular scene with the matching viewBox', () => {
     act(() => {
       useStudio.setState({

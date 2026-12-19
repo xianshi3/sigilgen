@@ -14,8 +14,15 @@ import {
   applyScenePatch,
   arrangeScene,
   blankScene,
+  duplicateSceneElementIn,
+  findSceneElement,
+  groupSceneElements,
+  mapSceneElements,
+  moveSceneElementIn,
   nextSceneElementId,
+  removeSceneElementIn,
   resizeScene,
+  translateSceneElements,
   ungroupSceneElement,
   type ArrangeCommand,
   type SceneElementPatch,
@@ -287,6 +294,8 @@ export interface StudioState extends StudioConfig {
   scene: LogoScene | null
   /** The selected scene element's id, or `null`. */
   sceneSelection: string | null
+  /** All selected scene element ids, including group children; `sceneSelection` is the primary. */
+  sceneSelectionIds: string[]
   /** The shape tool armed for the next canvas click. */
   sceneTool: SceneTool
   /**
@@ -366,16 +375,20 @@ export interface StudioState extends StudioConfig {
   /** Sets the document title, used for file names. */
   setSceneTitle: (title: string) => void
   setSceneTool: (tool: SceneTool) => void
-  selectSceneElement: (id: string | null) => void
+  selectSceneElement: (id: string | null, additive?: boolean) => void
   addSceneElement: (element: SceneElement) => void
   /** Patches one element without touching history; wrap a gesture in {@link beginEdit}. */
   updateSceneElement: (id: string, patch: SceneElementPatch) => void
+  /** Applies absolute translations to several elements without touching history. */
+  moveSceneElements: (translations: Readonly<Record<string, [number, number]>>) => void
   removeSceneElement: (id: string) => void
   duplicateSceneElementById: (id: string) => void
   /** Moves an element one step through the paint order; `1` is towards the front. */
   moveSceneElement: (id: string, direction: -1 | 1) => void
-  /** Aligns or distributes the visible elements on the canvas as one undoable edit. */
+  /** Aligns or distributes the selected elements (or all visible ones when none are selected). */
   arrangeSceneElements: (command: ArrangeCommand) => void
+  /** Wraps the selected top-level elements in a group as one undoable edit. */
+  groupSelectedSceneElements: () => void
   /** Replaces a plain group with its children as one undoable edit. */
   ungroupSceneElementById: (id: string) => void
   /** Puts a saved or opened document at the front of the recent list and stores it. */
@@ -517,6 +530,7 @@ export const useStudio = create<StudioState>()(
       mode: 'generate',
       scene: null,
       sceneSelection: null,
+      sceneSelectionIds: [],
       sceneTool: 'select',
       recentFiles: loadRecentFiles(),
 
@@ -693,6 +707,7 @@ export const useStudio = create<StudioState>()(
           mode: 'draw',
           scene: blankScene(paletteId),
           sceneSelection: null,
+          sceneSelectionIds: [],
           sceneTool: 'select',
         })
       },
@@ -705,6 +720,7 @@ export const useStudio = create<StudioState>()(
           mode: 'draw',
           scene: sceneFromLogo(logo, title),
           sceneSelection: null,
+          sceneSelectionIds: [],
           sceneTool: 'select',
         })
       },
@@ -717,6 +733,7 @@ export const useStudio = create<StudioState>()(
           mode: 'draw',
           scene,
           sceneSelection: null,
+          sceneSelectionIds: [],
           sceneTool: 'select',
         })
       },
@@ -785,7 +802,26 @@ export const useStudio = create<StudioState>()(
 
       setSceneTool: sceneTool => set({ sceneTool }),
 
-      selectSceneElement: sceneSelection => set({ sceneSelection }),
+      selectSceneElement: (sceneSelection, additive = false) =>
+        set(state => {
+          if (sceneSelection === null) {
+            return { sceneSelection: null, sceneSelectionIds: [] }
+          }
+          if (!additive) {
+            return { sceneSelection, sceneSelectionIds: [sceneSelection] }
+          }
+          if (state.sceneSelectionIds.includes(sceneSelection)) {
+            const ids = state.sceneSelectionIds.filter(id => id !== sceneSelection)
+            return {
+              sceneSelection: ids.at(-1) ?? null,
+              sceneSelectionIds: ids,
+            }
+          }
+          return {
+            sceneSelection,
+            sceneSelectionIds: [...state.sceneSelectionIds, sceneSelection],
+          }
+        }),
 
       addSceneElement: element => {
         const scene = get().scene
@@ -796,6 +832,7 @@ export const useStudio = create<StudioState>()(
         set({
           scene: { ...scene, elements: [...scene.elements, element] },
           sceneSelection: element.id,
+          sceneSelectionIds: [element.id],
           sceneTool: 'select',
         })
       },
@@ -808,9 +845,23 @@ export const useStudio = create<StudioState>()(
           return {
             scene: {
               ...state.scene,
-              elements: state.scene.elements.map(element =>
-                element.id === id ? applyScenePatch(element, patch) : element
+              elements: mapSceneElements(state.scene.elements, id, element =>
+                applyScenePatch(element, patch)
               ),
+            },
+          }
+        }),
+
+      moveSceneElements: translations =>
+        set(state => {
+          if (state.scene === null) {
+            return state
+          }
+          const map = new Map<string, [number, number]>(Object.entries(translations))
+          return {
+            scene: {
+              ...state.scene,
+              elements: translateSceneElements(state.scene.elements, map),
             },
           }
         }),
@@ -821,10 +872,14 @@ export const useStudio = create<StudioState>()(
           return
         }
         get().beginEdit()
-        set(state => ({
-          scene: { ...scene, elements: scene.elements.filter(element => element.id !== id) },
-          sceneSelection: state.sceneSelection === id ? null : state.sceneSelection,
-        }))
+        set(state => {
+          const remaining = state.sceneSelectionIds.filter(selected => selected !== id)
+          return {
+            scene: { ...scene, elements: removeSceneElementIn(scene.elements, id) },
+            sceneSelection: remaining.at(-1) ?? null,
+            sceneSelectionIds: remaining,
+          }
+        })
       },
 
       duplicateSceneElementById: id => {
@@ -832,15 +887,20 @@ export const useStudio = create<StudioState>()(
         if (scene === null) {
           return
         }
-        const source = scene.elements.find(element => element.id === id)
+        const source = findSceneElement(scene.elements, id)
         if (source === undefined) {
           return
         }
         get().beginEdit()
         const copy = duplicateSceneElement(source, nextSceneElementId(scene, source.type))
+        const elements = duplicateSceneElementIn(scene.elements, id, copy)
+        if (elements === null) {
+          return
+        }
         set({
-          scene: { ...scene, elements: [...scene.elements, copy] },
+          scene: { ...scene, elements },
           sceneSelection: copy.id,
+          sceneSelectionIds: [copy.id],
           sceneTool: 'select',
         })
       },
@@ -850,18 +910,11 @@ export const useStudio = create<StudioState>()(
         if (scene === null) {
           return
         }
-        const index = scene.elements.findIndex(element => element.id === id)
-        const target = index + direction
-        if (index === -1 || target < 0 || target >= scene.elements.length) {
+        const elements = moveSceneElementIn(scene.elements, id, direction)
+        if (elements === null) {
           return
         }
         get().beginEdit()
-        const elements = [...scene.elements]
-        const [element] = elements.splice(index, 1)
-        if (element === undefined) {
-          return
-        }
-        elements.splice(target, 0, element)
         set({ scene: { ...scene, elements } })
       },
 
@@ -870,12 +923,33 @@ export const useStudio = create<StudioState>()(
         if (scene === null) {
           return
         }
-        const next = arrangeScene(scene, command)
+        const ids = get().sceneSelectionIds.length > 0 ? get().sceneSelectionIds : undefined
+        const next = arrangeScene(scene, command, ids)
         if (next === scene) {
           return
         }
         get().beginEdit()
         set({ scene: next })
+      },
+
+      groupSelectedSceneElements: () => {
+        const scene = get().scene
+        if (scene === null) {
+          return
+        }
+        const next = groupSceneElements(scene, get().sceneSelectionIds)
+        if (next === scene) {
+          return
+        }
+        const group = next.elements.find(
+          element => element.type === 'group' && !scene.elements.some(old => old.id === element.id)
+        )
+        get().beginEdit()
+        set({
+          scene: next,
+          sceneSelection: group?.id ?? null,
+          sceneSelectionIds: group === undefined ? [] : [group.id],
+        })
       },
 
       ungroupSceneElementById: id => {
@@ -891,6 +965,7 @@ export const useStudio = create<StudioState>()(
         set({
           scene: next,
           sceneSelection: next.elements.some(element => element.id === id) ? id : null,
+          sceneSelectionIds: next.elements.some(element => element.id === id) ? [id] : [],
         })
       },
 
@@ -920,6 +995,7 @@ export const useStudio = create<StudioState>()(
           // Selection and the armed tool are transient; a stale id from another session would point at
           // nothing and an armed shape tool would make the first click create an accidental element.
           sceneSelection: null,
+          sceneSelectionIds: [],
           sceneTool: 'select',
         }
       },

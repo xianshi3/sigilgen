@@ -54,22 +54,18 @@ export function encodeIco(entries: readonly IcoEntry[]): { data: Uint8Array; siz
   return { data: buffer, sizes: sorted.map(entry => Math.round(entry.size)) }
 }
 
-/** Draws an SVG into a canvas and encodes it with the requested MIME type. */
-async function rasteriseSvg(
-  svg: string,
-  width: number,
-  height: number,
-  sourceWidth: number,
-  sourceHeight: number,
-  background: string | undefined,
-  mime: 'image/png' | 'image/webp',
-  quality: number
-): Promise<Uint8Array> {
+/** Loads an SVG string into an image element with a temporary object URL. */
+async function loadSvgImage(
+  svg: string
+): Promise<{ image: HTMLImageElement; release: () => void }> {
   const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })
   const url = URL.createObjectURL(blob)
+  const release = (): void => {
+    URL.revokeObjectURL(url)
+  }
+  const image = new Image()
+  image.decoding = 'async'
   try {
-    const image = new Image()
-    image.decoding = 'async'
     await new Promise<void>((resolve, reject) => {
       const cleanup = (): void => {
         image.removeEventListener('load', onLoad)
@@ -87,6 +83,64 @@ async function rasteriseSvg(
       image.addEventListener('error', onError)
       image.src = url
     })
+  } catch (error) {
+    release()
+    throw error
+  }
+  return { image, release }
+}
+
+/** Draws an already-loaded SVG image contain-fitted into a canvas rectangle. */
+function drawContained(
+  context: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  sourceWidth: number,
+  sourceHeight: number
+): void {
+  const scale = Math.min(width / Math.max(sourceWidth, 1), height / Math.max(sourceHeight, 1))
+  const drawWidth = sourceWidth * scale
+  const drawHeight = sourceHeight * scale
+  context.drawImage(
+    image,
+    x + (width - drawWidth) / 2,
+    y + (height - drawHeight) / 2,
+    drawWidth,
+    drawHeight
+  )
+}
+
+/** Encodes a canvas as a Blob, rejecting when the browser returns none. */
+async function canvasBlob(
+  canvas: HTMLCanvasElement,
+  mime: 'image/png' | 'image/webp',
+  quality: number
+): Promise<Blob> {
+  const encoded = await new Promise<Blob | null>(resolve => {
+    canvas.toBlob(resolve, mime, quality)
+  })
+  if (encoded === null) {
+    throw new Error('the browser could not encode the image')
+  }
+  return encoded
+}
+
+/** Draws an SVG into a canvas and encodes it with the requested MIME type. */
+async function rasteriseSvg(
+  svg: string,
+  width: number,
+  height: number,
+  sourceWidth: number,
+  sourceHeight: number,
+  background: string | undefined,
+  mime: 'image/png' | 'image/webp',
+  quality: number
+): Promise<Uint8Array> {
+  const { image, release } = await loadSvgImage(svg)
+  try {
     const canvas = document.createElement('canvas')
     canvas.width = width
     canvas.height = height
@@ -98,25 +152,11 @@ async function rasteriseSvg(
       context.fillStyle = background
       context.fillRect(0, 0, width, height)
     }
-    const scale = Math.min(width / Math.max(sourceWidth, 1), height / Math.max(sourceHeight, 1))
-    const drawWidth = sourceWidth * scale
-    const drawHeight = sourceHeight * scale
-    context.drawImage(
-      image,
-      (width - drawWidth) / 2,
-      (height - drawHeight) / 2,
-      drawWidth,
-      drawHeight
-    )
-    const encoded = await new Promise<Blob | null>(resolve => {
-      canvas.toBlob(resolve, mime, quality)
-    })
-    if (encoded === null) {
-      throw new Error('the browser could not encode the image')
-    }
+    drawContained(context, image, 0, 0, width, height, sourceWidth, sourceHeight)
+    const encoded = await canvasBlob(canvas, mime, quality)
     return new Uint8Array(await encoded.arrayBuffer())
   } finally {
-    URL.revokeObjectURL(url)
+    release()
   }
 }
 
@@ -224,4 +264,117 @@ export async function exportSceneIco(
   }
   const ico = encodeIco(entries)
   download(filename, bytesBlob(ico.data, 'image/x-icon'))
+}
+
+/**
+ * Downloads a browser-rendered icon set for a scene: favicon PNGs, an apple touch icon, a 192px
+ * icon, a 512px maskable icon, `favicon.ico` and a WebP icon.
+ *
+ * @param svg - The SVG document.
+ * @param stem - File name stem, usually the scene title.
+ * @param options - Source dimensions and optional background.
+ */
+export async function exportSceneIconSet(
+  svg: string,
+  stem: string,
+  options: BrowserExportOptions
+): Promise<void> {
+  const png = async (size: number, filename: string): Promise<void> => {
+    const bytes = await rasteriseSvg(
+      svg,
+      size,
+      size,
+      options.sourceWidth,
+      options.sourceHeight,
+      options.background,
+      'image/png',
+      1
+    )
+    download(filename, bytesBlob(bytes, 'image/png'))
+  }
+  for (const size of [16, 32, 48, 64]) {
+    await png(size, `${stem}-favicon-${size}.png`)
+  }
+  await png(180, `${stem}-apple-touch-icon.png`)
+  await png(192, `${stem}-icon-192.png`)
+  await png(512, `${stem}-maskable-icon-512.png`)
+  const webp = await rasteriseSvg(
+    svg,
+    512,
+    512,
+    options.sourceWidth,
+    options.sourceHeight,
+    options.background,
+    'image/webp',
+    0.92
+  )
+  download(`${stem}-icon.webp`, bytesBlob(webp, 'image/webp'))
+  const entries: IcoEntry[] = []
+  for (const size of ICON_SIZES) {
+    const data = await rasteriseSvg(
+      svg,
+      size,
+      size,
+      options.sourceWidth,
+      options.sourceHeight,
+      options.background,
+      'image/png',
+      1
+    )
+    entries.push({ size, data })
+  }
+  download(`${stem}.ico`, bytesBlob(encodeIco(entries).data, 'image/x-icon'))
+}
+
+/**
+ * Downloads a light/dark preview sheet for a scene, laid out side by side on one PNG.
+ *
+ * @param svg - The SVG document.
+ * @param filename - Suggested file name.
+ * @param options - Source dimensions and optional output cell size.
+ */
+export async function exportScenePreviewSheet(
+  svg: string,
+  filename: string,
+  options: BrowserExportOptions & { cellSize?: number } = {
+    sourceWidth: 512,
+    sourceHeight: 512,
+  }
+): Promise<void> {
+  const cell = options.cellSize ?? 320
+  const gap = 16
+  const padding = 16
+  const width = padding * 2 + cell * 2 + gap
+  const height = padding * 2 + cell
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const context = canvas.getContext('2d')
+  if (context === null) {
+    throw new Error('a 2D canvas context is unavailable')
+  }
+  context.fillStyle = '#D9DCE3'
+  context.fillRect(0, 0, width, height)
+  const { image, release } = await loadSvgImage(svg)
+  try {
+    for (const [index, background] of ['#FFFFFF', '#111318'].entries()) {
+      const left = padding + index * (cell + gap)
+      context.fillStyle = background
+      context.fillRect(left, padding, cell, cell)
+      drawContained(
+        context,
+        image,
+        left,
+        padding,
+        cell,
+        cell,
+        options.sourceWidth,
+        options.sourceHeight
+      )
+    }
+  } finally {
+    release()
+  }
+  const encoded = await canvasBlob(canvas, 'image/png', 1)
+  download(filename, bytesBlob(new Uint8Array(await encoded.arrayBuffer()), 'image/png'))
 }

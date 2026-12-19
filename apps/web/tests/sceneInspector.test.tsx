@@ -137,5 +137,145 @@ describe('SceneInspector', () => {
     expect(screen.getByRole('button', { name: 'PNG' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'WebP' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'ICO' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Icon set' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Light / dark sheet' })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Trim to ink' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Export padding')).toBeInTheDocument()
+    expect(screen.getByLabelText('Export bleed')).toBeInTheDocument()
+  })
+
+  it('edits per-corner cuts, polygon points and holes', () => {
+    act(() => {
+      useStudio.setState({
+        scene: normaliseScene({
+          version: 1,
+          size: 512,
+          palette: 'ink-monolith',
+          elements: [
+            {
+              id: 'poly-1',
+              type: 'polygon',
+              points: [
+                [0, 0],
+                [40, 0],
+                [20, 40],
+              ],
+              holes: [
+                [
+                  [10, 10],
+                  [20, 10],
+                  [15, 20],
+                ],
+              ],
+            },
+          ],
+        }),
+        sceneSelection: 'poly-1',
+        sceneSelectionIds: ['poly-1'],
+      })
+    })
+    const { unmount } = renderInspector()
+    expect(screen.getByLabelText('Points')).toHaveValue('0,0 40,0 20,40')
+    fireEvent.change(screen.getByLabelText('Points'), {
+      target: { value: '0,0 50,0 50,50' },
+    })
+    expect(useStudio.getState().scene?.elements[0]).toMatchObject({
+      points: [
+        [0, 0],
+        [50, 0],
+        [50, 50],
+      ],
+    })
+    fireEvent.change(screen.getByLabelText('Holes'), {
+      target: { value: '10,10 20,10 20,20' },
+    })
+    expect(useStudio.getState().scene?.elements[0]).toMatchObject({
+      holes: [
+        [
+          [10, 10],
+          [20, 10],
+          [20, 20],
+        ],
+      ],
+    })
+    unmount()
+
+    act(() => {
+      useStudio.setState({
+        scene: normaliseScene({
+          version: 1,
+          size: 512,
+          palette: 'ink-monolith',
+          elements: [
+            {
+              id: 'rect-1',
+              type: 'rect',
+              x: 0,
+              y: 0,
+              width: 100,
+              height: 100,
+              cut: [2, 0, 0, 0],
+            },
+          ],
+        }),
+        sceneSelection: 'rect-1',
+        sceneSelectionIds: ['rect-1'],
+      })
+    })
+    renderInspector()
+    fireEvent.change(screen.getByLabelText('Cut TR'), { target: { value: '8' } })
+    expect(useStudio.getState().scene?.elements[0]).toMatchObject({ cut: [2, 8, 0, 0] })
+  })
+
+  it('edits boolean operands and disables ungroup for transformed groups', () => {
+    act(() => {
+      useStudio.setState({
+        scene: normaliseScene({
+          version: 1,
+          size: 512,
+          palette: 'ink-monolith',
+          elements: [
+            {
+              id: 'bool-1',
+              type: 'boolean',
+              operation: 'subtract',
+              shapes: [
+                { type: 'rect', x: 0, y: 0, width: 60, height: 60 },
+                { type: 'circle', cx: 30, cy: 30, r: 15 },
+              ],
+            },
+            {
+              id: 'group-1',
+              type: 'group',
+              rotate: 15,
+              children: [{ id: 'child-1', type: 'circle', cx: 10, cy: 10, r: 5 }],
+            },
+          ],
+        }),
+        sceneSelection: 'bool-1',
+        sceneSelectionIds: ['bool-1'],
+      })
+    })
+    const { unmount } = renderInspector()
+    const types = screen.getAllByLabelText('Operand type')
+    expect(types).toHaveLength(2)
+    fireEvent.change(types[1] as HTMLElement, { target: { value: 'ellipse' } })
+    expect(useStudio.getState().scene?.elements[0]).toMatchObject({
+      shapes: [{ type: 'rect' }, { type: 'ellipse' }],
+    })
+    const widths = screen.getAllByLabelText('W')
+    fireEvent.change(widths[0] as HTMLElement, { target: { value: '80' } })
+    const booleanElement = useStudio.getState().scene?.elements[0]
+    expect(booleanElement?.type === 'boolean' ? booleanElement.shapes[0] : null).toMatchObject({
+      type: 'rect',
+      width: 80,
+    })
+    unmount()
+
+    act(() => {
+      useStudio.setState({ sceneSelection: 'group-1', sceneSelectionIds: ['group-1'] })
+    })
+    renderInspector()
+    expect(screen.getByRole('button', { name: 'Ungroup' })).toBeDisabled()
   })
 })

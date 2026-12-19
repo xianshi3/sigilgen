@@ -79,7 +79,8 @@ export interface SceneElementPatch {
   y1?: number
   x2?: number
   y2?: number
-  points?: number | [number, number][]
+  points?: number | [number, number][] | [number, number][][]
+  holes?: [number, number][][] | null
   outer?: number
   inner?: number
   weight?: number
@@ -126,6 +127,214 @@ export function applyScenePatch(element: SceneElement, patch: SceneElementPatch)
     }
   }
   return next as unknown as SceneElement
+}
+
+/**
+ * Finds an element by id at any nesting depth.
+ *
+ * @param elements - Top-level elements.
+ * @param id - Element id to find.
+ * @returns The element, or `undefined`.
+ */
+export function findSceneElement(
+  elements: readonly SceneElement[],
+  id: string
+): SceneElement | undefined {
+  for (const element of elements) {
+    if (element.id === id) {
+      return element
+    }
+    if (element.type === 'group') {
+      const nested = findSceneElement(element.children, id)
+      if (nested !== undefined) {
+        return nested
+      }
+    }
+  }
+  return undefined
+}
+
+/**
+ * Replaces one element anywhere in a tree, preserving all other references.
+ *
+ * @param elements - Elements to traverse.
+ * @param id - Target id.
+ * @param update - Replacement producer.
+ * @returns The updated array.
+ */
+export function mapSceneElements(
+  elements: readonly SceneElement[],
+  id: string,
+  update: (element: SceneElement) => SceneElement
+): SceneElement[] {
+  return elements.map(element => {
+    if (element.id === id) {
+      return update(element)
+    }
+    if (element.type === 'group') {
+      return { ...element, children: mapSceneElements(element.children, id, update) }
+    }
+    return element
+  })
+}
+
+/**
+ * Removes an element anywhere in a tree.
+ *
+ * @param elements - Elements to traverse.
+ * @param id - Target id.
+ * @returns The updated array.
+ */
+export function removeSceneElementIn(
+  elements: readonly SceneElement[],
+  id: string
+): SceneElement[] {
+  const next: SceneElement[] = []
+  for (const element of elements) {
+    if (element.id === id) {
+      continue
+    }
+    if (element.type === 'group') {
+      next.push({ ...element, children: removeSceneElementIn(element.children, id) })
+    } else {
+      next.push(element)
+    }
+  }
+  return next
+}
+
+/**
+ * Moves an element one sibling position up or down, at any depth.
+ *
+ * @param elements - Elements to traverse.
+ * @param id - Target id.
+ * @param direction - `1` towards the front, `-1` towards the back.
+ * @returns Updated elements, or `null` when the move is out of range.
+ */
+export function moveSceneElementIn(
+  elements: readonly SceneElement[],
+  id: string,
+  direction: -1 | 1
+): SceneElement[] | null {
+  const index = elements.findIndex(element => element.id === id)
+  if (index !== -1) {
+    const target = index + direction
+    if (target < 0 || target >= elements.length) {
+      return null
+    }
+    const next = [...elements]
+    const [element] = next.splice(index, 1)
+    if (element === undefined) {
+      return null
+    }
+    next.splice(target, 0, element)
+    return next
+  }
+  for (const [elementIndex, element] of elements.entries()) {
+    if (element.type !== 'group') {
+      continue
+    }
+    const children = moveSceneElementIn(element.children, id, direction)
+    if (children !== null) {
+      const next = [...elements]
+      next[elementIndex] = { ...element, children }
+      return next
+    }
+  }
+  return null
+}
+
+/**
+ * Duplicates an element anywhere in a tree, inserting the copy after it.
+ *
+ * @param elements - Elements to traverse.
+ * @param id - Source id.
+ * @param copy - Prepared copy with a unique id.
+ * @returns Updated elements, or `null` when the source was not found.
+ */
+export function duplicateSceneElementIn(
+  elements: readonly SceneElement[],
+  id: string,
+  copy: SceneElement
+): SceneElement[] | null {
+  const index = elements.findIndex(element => element.id === id)
+  if (index !== -1) {
+    return [...elements.slice(0, index + 1), copy, ...elements.slice(index + 1)]
+  }
+  for (const [elementIndex, element] of elements.entries()) {
+    if (element.type !== 'group') {
+      continue
+    }
+    const children = duplicateSceneElementIn(element.children, id, copy)
+    if (children !== null) {
+      const next = [...elements]
+      next[elementIndex] = { ...element, children }
+      return next
+    }
+  }
+  return null
+}
+
+/**
+ * Applies absolute translations to several elements at any depth.
+ *
+ * @param elements - Elements to traverse.
+ * @param translations - New translate pair by element id.
+ * @returns The updated array.
+ */
+export function translateSceneElements(
+  elements: readonly SceneElement[],
+  translations: ReadonlyMap<string, [number, number]>
+): SceneElement[] {
+  return elements.map(element => {
+    if (element.type === 'group') {
+      const translated = translations.get(element.id)
+      const group =
+        translated === undefined ? element : ({ ...element, translate: translated } as SceneElement)
+      return {
+        ...group,
+        type: 'group',
+        children: translateSceneElements(element.children, translations),
+      } as SceneElement
+    }
+    const translated = translations.get(element.id)
+    return translated === undefined
+      ? element
+      : ({ ...element, translate: translated } as SceneElement)
+  })
+}
+
+/**
+ * Wraps the selected top-level elements in a group at the position of the frontmost one.
+ *
+ * @param scene - Scene to edit.
+ * @param ids - Top-level element ids to group; fewer than two leaves the scene unchanged.
+ * @returns A new scene with one group, or the same scene.
+ */
+export function groupSceneElements(scene: LogoScene, ids: readonly string[]): LogoScene {
+  const unique = [...new Set(ids)]
+  if (unique.length < 2) {
+    return scene
+  }
+  const selected = scene.elements.filter(element => unique.includes(element.id))
+  if (selected.length < 2) {
+    return scene
+  }
+  const lastIndex = scene.elements.findLastIndex(element => unique.includes(element.id))
+  const insertIndex = scene.elements
+    .slice(0, lastIndex + 1)
+    .filter(element => !unique.includes(element.id)).length
+  const remaining = scene.elements.filter(element => !unique.includes(element.id))
+  const group: SceneElement = {
+    id: nextSceneElementId(scene, 'group'),
+    type: 'group',
+    name: 'Group',
+    children: selected,
+  }
+  return {
+    ...scene,
+    elements: [...remaining.slice(0, insertIndex), group, ...remaining.slice(insertIndex)],
+  }
 }
 
 /**
@@ -499,10 +708,17 @@ export type ArrangeCommand =
  *
  * @param scene - The scene to arrange.
  * @param command - Which alignment or distribution to apply.
+ * @param ids - Optional subset of top-level element ids; omitted means all visible elements.
  * @returns A new scene with adjusted translations.
  */
-export function arrangeScene(scene: LogoScene, command: ArrangeCommand): LogoScene {
+export function arrangeScene(
+  scene: LogoScene,
+  command: ArrangeCommand,
+  ids?: readonly string[]
+): LogoScene {
+  const scope = ids === undefined ? null : new Set(ids)
   const visible = scene.elements
+    .filter(element => scope === null || scope.has(element.id))
     .map(element => ({ element, bounds: sceneElementBounds(element) }))
     .filter(
       (

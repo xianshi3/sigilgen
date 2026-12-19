@@ -2,9 +2,9 @@ import { createElement, type ReactNode } from 'react'
 import type { SVGElement } from '@sigilgen/types'
 import {
   resolveSceneColour,
-  sceneElementBounds,
   sceneElementToSvg,
   sceneElementTransform,
+  sceneElementWorldBounds,
   type LogoScene,
 } from '@sigilgen/scene'
 import type { SceneTool } from '../../lib/sceneEdit'
@@ -26,6 +26,8 @@ export interface SceneSvgProps {
   scene: LogoScene
   /** Selected element id, or `null`. */
   selection: string | null
+  /** All selected element ids; defaults to `[selection]` when omitted. */
+  selections?: readonly string[]
   /** Active alignment guides in user units. */
   guides: { x: number | null; y: number | null }
   /** The armed tool. Only the pointer makes an element draggable, so only it shows a move cursor. */
@@ -43,15 +45,23 @@ export interface SceneSvgProps {
  * @param props - The scene, selection and guides.
  * @returns The drawing's child nodes.
  */
-export function SceneSvg({ scene, selection, guides, tool }: SceneSvgProps) {
+export function SceneSvg({ scene, selection, selections, guides, tool }: SceneSvgProps) {
   const background =
     scene.background === null ? 'none' : resolveSceneColour(scene.background, scene)
-  const selected =
-    selection === null ? null : scene.elements.find(element => element.id === selection)
-  const bounds =
-    selected === undefined || selected === null || selected.hidden === true
-      ? null
-      : sceneElementBounds(selected)
+  const selectedIds =
+    selections !== undefined && selections.length > 0
+      ? selections
+      : selection === null
+        ? []
+        : [selection]
+  const bounds = selectedIds
+    .map(id => ({ id, box: sceneElementWorldBounds(scene, id) }))
+    .filter(
+      (
+        entry
+      ): entry is { id: string; box: NonNullable<ReturnType<typeof sceneElementWorldBounds>> } =>
+        entry.box !== null
+    )
   return (
     <>
       {background !== 'none' ? (
@@ -75,12 +85,13 @@ export function SceneSvg({ scene, selection, guides, tool }: SceneSvgProps) {
           </g>
         )
       })}
-      {bounds === null ? null : (
+      {bounds.map(entry => (
         <rect
-          x={bounds.x}
-          y={bounds.y}
-          width={bounds.width}
-          height={bounds.height}
+          key={`outline-${entry.id}`}
+          x={entry.box.x}
+          y={entry.box.y}
+          width={entry.box.width}
+          height={entry.box.height}
           fill="none"
           stroke="var(--sheet-accent)"
           strokeWidth={1.5}
@@ -89,7 +100,7 @@ export function SceneSvg({ scene, selection, guides, tool }: SceneSvgProps) {
           pointerEvents="none"
           aria-hidden="true"
         />
-      )}
+      ))}
       {guides.x === null ? null : (
         <line
           x1={guides.x}

@@ -1,7 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { act } from '@testing-library/react'
 import { normaliseScene, renderScene, sceneElementBounds, type SceneElement } from '@sigilgen/scene'
-import { arrangeScene, resizeScene, ungroupSceneElement } from '../src/lib/sceneEdit'
+import {
+  arrangeScene,
+  duplicateSceneElementIn,
+  groupSceneElements,
+  mapSceneElements,
+  removeSceneElementIn,
+  resizeScene,
+  translateSceneElements,
+  ungroupSceneElement,
+} from '../src/lib/sceneEdit'
 import { useStudio } from '../src/store/useStudio'
 import { generate, type StudioConfig } from '../src/lib/generate'
 
@@ -306,6 +315,107 @@ describe('scene document', () => {
     const next = ungroupSceneElement(scene, 'group-1')
     expect(next.elements).toHaveLength(2)
     expect(next.elements[0]).toMatchObject({ translate: [10, 20] })
+  })
+
+  it('arranges only selected ids when provided and groups selected elements', () => {
+    const scene = normaliseScene({
+      width: 400,
+      height: 200,
+      elements: [
+        { id: 'a', type: 'rect', x: 10, y: 10, width: 20, height: 20 },
+        { id: 'b', type: 'rect', x: 100, y: 40, width: 40, height: 40 },
+        { id: 'c', type: 'rect', x: 200, y: 80, width: 20, height: 20 },
+      ],
+    })
+    const aligned = arrangeScene(scene, 'right', ['a'])
+    expect(sceneElementBounds(aligned.elements[0]!)?.x).toBe(380)
+    expect(aligned.elements[1]).toBe(scene.elements[1])
+    const grouped = groupSceneElements(scene, ['a', 'c'])
+    expect(grouped.elements).toHaveLength(2)
+    const group = grouped.elements.find(element => element.type === 'group')
+    expect(group?.type === 'group' ? group.children.map(child => child.id) : []).toEqual(['a', 'c'])
+  })
+
+  it('updates, moves, duplicates and removes nested group children', () => {
+    const scene = normaliseScene({
+      elements: [
+        {
+          id: 'group-1',
+          type: 'group',
+          children: [
+            { id: 'child-a', type: 'rect', x: 0, y: 0, width: 10, height: 10 },
+            { id: 'child-b', type: 'circle', cx: 20, cy: 20, r: 5 },
+          ],
+        },
+      ],
+    })
+    const updated = mapSceneElements(
+      scene.elements,
+      'child-a',
+      element =>
+        ({
+          ...element,
+          x: 42,
+        }) as SceneElement
+    )
+    const group = updated[0]
+    expect(group?.type === 'group' ? group.children[0] : null).toMatchObject({ x: 42 })
+    const copy: SceneElement = { id: 'child-a-2', type: 'circle', cx: 0, cy: 0, r: 2 }
+    const duplicated = duplicateSceneElementIn(scene.elements, 'child-a', copy)
+    expect(
+      duplicated?.[0]?.type === 'group' ? duplicated[0].children.map(child => child.id) : []
+    ).toEqual(['child-a', 'child-a-2', 'child-b'])
+    const removed = removeSceneElementIn(scene.elements, 'child-b')
+    expect(removed[0]?.type === 'group' ? removed[0].children : []).toHaveLength(1)
+    const translated = translateSceneElements(
+      scene.elements,
+      new Map([['child-a', [7, 8] as [number, number]]])
+    )
+    expect(translated[0]?.type === 'group' ? translated[0].children[0] : null).toMatchObject({
+      translate: [7, 8],
+    })
+  })
+
+  it('groups and ungroups through the store with multi-selection', () => {
+    act(() => {
+      useStudio.getState().createScene('ink-monolith')
+      useStudio.getState().addSceneElement(rect('rect-1'))
+      useStudio.getState().addSceneElement(rect('rect-2'))
+      useStudio.getState().selectSceneElement('rect-1')
+      useStudio.getState().selectSceneElement('rect-2', true)
+      useStudio.getState().groupSelectedSceneElements()
+    })
+    let state = useStudio.getState()
+    expect(state.sceneSelectionIds).toHaveLength(1)
+    expect(state.scene?.elements).toHaveLength(1)
+    expect(state.scene?.elements[0]?.type).toBe('group')
+    const groupId = state.sceneSelectionIds[0] as string
+    act(() => {
+      state.ungroupSceneElementById(groupId)
+    })
+    state = useStudio.getState()
+    expect(state.scene?.elements.map(element => element.id)).toEqual(['rect-1', 'rect-2'])
+  })
+
+  it('arranges the selected subset in the store', () => {
+    act(() => {
+      useStudio.setState({
+        scene: normaliseScene({
+          width: 400,
+          height: 200,
+          elements: [
+            { id: 'a', type: 'rect', x: 10, y: 10, width: 20, height: 20 },
+            { id: 'b', type: 'rect', x: 100, y: 40, width: 20, height: 20 },
+          ],
+        }),
+        sceneSelection: 'a',
+        sceneSelectionIds: ['a'],
+      })
+      useStudio.getState().arrangeSceneElements('right')
+    })
+    const elements = useStudio.getState().scene?.elements ?? []
+    expect(sceneElementBounds(elements[0]!)?.x).toBe(380)
+    expect(sceneElementBounds(elements[1]!)?.x).toBe(100)
   })
 
   it('persists the workspace and the scene', () => {

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { SceneElement } from '@sigilgen/scene'
 import { useI18n } from '../../i18n/I18nProvider'
 import { readSceneFile, saveSceneDocument, SceneFileError, sceneTitle } from '../../lib/sceneFile'
 import { SCENE_TOOLS } from '../../lib/sceneEdit'
@@ -15,6 +16,32 @@ export interface ScenePanelProps {
   onImport: () => void
   /** Starts a blank canvas, keeping the current palette. */
   onNew: () => void
+}
+
+/** One row in the front-to-back layer list, including group children. */
+interface LayerEntry {
+  element: SceneElement
+  depth: number
+  siblingIndex: number
+  siblingCount: number
+}
+
+/** Flattens a scene tree front-to-back for the layer list. */
+function flattenLayers(elements: readonly SceneElement[], depth = 0): LayerEntry[] {
+  const rows: LayerEntry[] = []
+  for (let index = elements.length - 1; index >= 0; index--) {
+    const element = elements[index] as SceneElement
+    rows.push({
+      element,
+      depth,
+      siblingIndex: index,
+      siblingCount: elements.length,
+    })
+    if (element.type === 'group') {
+      rows.push(...flattenLayers(element.children, depth + 1))
+    }
+  }
+  return rows
 }
 
 /**
@@ -35,12 +62,14 @@ export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
   const tool = useStudio(state => state.sceneTool)
   const setTool = useStudio(state => state.setSceneTool)
   const selection = useStudio(state => state.sceneSelection)
+  const selectionIds = useStudio(state => state.sceneSelectionIds)
   const selectElement = useStudio(state => state.selectSceneElement)
   const beginEdit = useStudio(state => state.beginEdit)
   const updateElement = useStudio(state => state.updateSceneElement)
   const removeElement = useStudio(state => state.removeSceneElement)
   const moveElement = useStudio(state => state.moveSceneElement)
   const arrange = useStudio(state => state.arrangeSceneElements)
+  const groupSelected = useStudio(state => state.groupSelectedSceneElements)
   const undo = useStudio(state => state.undo)
   const redo = useStudio(state => state.redo)
   const canUndo = useStudio(state => state.past.length > 0)
@@ -57,6 +86,10 @@ export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
   const [saving, setSaving] = useState(false)
 
   const elements = scene === null ? [] : [...scene.elements].toReversed()
+  const layerRows = scene === null ? [] : flattenLayers(scene.elements)
+  const topLevelVisible =
+    scene === null ? 0 : scene.elements.filter(element => element.hidden !== true).length
+  const arrangeScopeCount = selectionIds.length > 0 ? selectionIds.length : topLevelVisible
   const title = sceneTitle(scene, t('file.untitled'))
   const date = new Intl.DateTimeFormat(locale === 'zh' ? 'zh-CN' : 'en', {
     month: 'short',
@@ -272,7 +305,7 @@ export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
           <Button
             size="sm"
             variant="secondary"
-            disabled={elements.length === 0}
+            disabled={arrangeScopeCount === 0}
             onClick={() => {
               arrange('left')
             }}
@@ -282,7 +315,7 @@ export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
           <Button
             size="sm"
             variant="secondary"
-            disabled={elements.length === 0}
+            disabled={arrangeScopeCount === 0}
             onClick={() => {
               arrange('center-x')
             }}
@@ -292,7 +325,7 @@ export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
           <Button
             size="sm"
             variant="secondary"
-            disabled={elements.length === 0}
+            disabled={arrangeScopeCount === 0}
             onClick={() => {
               arrange('right')
             }}
@@ -302,7 +335,7 @@ export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
           <Button
             size="sm"
             variant="secondary"
-            disabled={elements.length === 0}
+            disabled={arrangeScopeCount === 0}
             onClick={() => {
               arrange('top')
             }}
@@ -312,7 +345,7 @@ export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
           <Button
             size="sm"
             variant="secondary"
-            disabled={elements.length === 0}
+            disabled={arrangeScopeCount === 0}
             onClick={() => {
               arrange('middle')
             }}
@@ -322,7 +355,7 @@ export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
           <Button
             size="sm"
             variant="secondary"
-            disabled={elements.length === 0}
+            disabled={arrangeScopeCount === 0}
             onClick={() => {
               arrange('bottom')
             }}
@@ -333,7 +366,7 @@ export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
             size="sm"
             variant="secondary"
             className="col-span-1"
-            disabled={elements.length < 2}
+            disabled={arrangeScopeCount < 2}
             onClick={() => {
               arrange('distribute-x')
             }}
@@ -344,12 +377,21 @@ export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
             size="sm"
             variant="secondary"
             className="col-span-1"
-            disabled={elements.length < 2}
+            disabled={arrangeScopeCount < 2}
             onClick={() => {
               arrange('distribute-y')
             }}
           >
             {t('scene.distributeY')}
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            className="col-span-3"
+            disabled={selectionIds.length < 2}
+            onClick={groupSelected}
+          >
+            {t('scene.groupSelected')}
           </Button>
         </div>
       </Section>
@@ -357,20 +399,21 @@ export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
       <Section
         title={`${t('scene.layers')}${elements.length === 0 ? '' : ` · ${elements.length}`}`}
       >
-        {elements.length === 0 ? (
+        {layerRows.length === 0 ? (
           <p className="type-caption text-ink-faint">{t('scene.noElements')}</p>
         ) : (
           <ol className="flex flex-col gap-0.5">
-            {elements.map((element, displayIndex) => {
-              const index = elements.length - 1 - displayIndex
-              const selected = selection === element.id
+            {layerRows.map(entry => {
+              const { element, depth, siblingIndex, siblingCount } = entry
+              const selected = selectionIds.includes(element.id) || selection === element.id
               const label =
-                element.name?.trim() || `${t(SCENE_TYPE_KEYS[element.type])} ${index + 1}`
+                element.name?.trim() || `${t(SCENE_TYPE_KEYS[element.type])} ${siblingIndex + 1}`
               return (
                 <li
                   key={element.id}
                   className={`flex items-center gap-0.5 rounded-control px-1
                     ${selected ? 'bg-[var(--accent-soft)]' : ''}`}
+                  style={{ paddingLeft: 4 + depth * 12 }}
                 >
                   <button
                     type="button"
@@ -388,8 +431,8 @@ export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
                   <button
                     type="button"
                     aria-current={selected}
-                    onClick={() => {
-                      selectElement(element.id)
+                    onClick={event => {
+                      selectElement(element.id, event.shiftKey || event.metaKey || event.ctrlKey)
                     }}
                     className={`min-w-0 flex-1 truncate py-1.5 text-left text-caption
                       ${selected ? 'text-ink' : 'text-ink-soft hover:text-ink'}`}
@@ -400,7 +443,7 @@ export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
                     type="button"
                     aria-label={t('scene.moveUp')}
                     title={t('scene.moveUp')}
-                    disabled={index === elements.length - 1}
+                    disabled={siblingIndex === siblingCount - 1}
                     onClick={() => {
                       moveElement(element.id, 1)
                     }}
@@ -413,7 +456,7 @@ export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
                     type="button"
                     aria-label={t('scene.moveDown')}
                     title={t('scene.moveDown')}
-                    disabled={index === 0}
+                    disabled={siblingIndex === 0}
                     onClick={() => {
                       moveElement(element.id, -1)
                     }}

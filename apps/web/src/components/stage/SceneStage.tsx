@@ -36,6 +36,7 @@ export function SceneStage({ onImport }: SceneStageProps) {
   const { t } = useI18n()
   const scene = useStudio(state => state.scene)
   const selection = useStudio(state => state.sceneSelection)
+  const selectionIds = useStudio(state => state.sceneSelectionIds)
   const tool = useStudio(state => state.sceneTool)
   const backdrop = useStudio(state => state.backdrop)
   const zoom = useStudio(state => state.zoom)
@@ -43,15 +44,18 @@ export function SceneStage({ onImport }: SceneStageProps) {
   const name = useStudio(state => state.name)
   const beginEdit = useStudio(state => state.beginEdit)
   const updateSceneElement = useStudio(state => state.updateSceneElement)
+  const moveSceneElements = useStudio(state => state.moveSceneElements)
   const addSceneElement = useStudio(state => state.addSceneElement)
   const selectSceneElement = useStudio(state => state.selectSceneElement)
 
   const svgRef = useRef<SVGSVGElement>(null)
   const drag = useRef<{
     id: string
+    ids: string[]
     startX: number
     startY: number
     translate: [number, number]
+    translates: Record<string, [number, number]>
     base: ScreenBox
     canvas: ScreenBox
     others: ScreenBox[]
@@ -118,17 +122,34 @@ export function SceneStage({ onImport }: SceneStageProps) {
     if (element === undefined) {
       return
     }
-    selectSceneElement(id)
+    if (event.shiftKey || event.metaKey || event.ctrlKey) {
+      drag.current = null
+      selectSceneElement(id, true)
+      return
+    }
+    const existingIds = useStudio.getState().sceneSelectionIds
+    const keepGroup = existingIds.includes(id) && existingIds.length > 1
+    const ids = keepGroup ? [...existingIds] : [id]
+    if (!keepGroup) {
+      selectSceneElement(id, false)
+    }
+    const translates: Record<string, [number, number]> = {}
+    for (const selectedId of ids) {
+      const selectedElement = scene.elements.find(entry => entry.id === selectedId)
+      translates[selectedId] = selectedElement?.translate ?? [0, 0]
+    }
     const others = [...svg.querySelectorAll<SVGGElement>('[data-scene-id]')]
-      .filter(group => group.getAttribute('data-scene-id') !== id)
+      .filter(group => !ids.includes(group.getAttribute('data-scene-id') ?? ''))
       .map(group => group.getBoundingClientRect())
       .filter(rect => rect.width > 0 && rect.height > 0)
       .map(rect => toScreenBox(rect))
     drag.current = {
       id,
+      ids,
       startX: event.clientX,
       startY: event.clientY,
       translate: element.translate ?? [0, 0],
+      translates,
       base: toScreenBox(target.getBoundingClientRect()),
       canvas: toScreenBox(svg.getBoundingClientRect()),
       others,
@@ -184,7 +205,19 @@ export function SceneStage({ onImport }: SceneStageProps) {
       active.engaged = true
       beginEdit()
     }
-    updateSceneElement(active.id, { translate: nextTranslate })
+    if (active.ids.length === 1) {
+      updateSceneElement(active.id, { translate: nextTranslate })
+    } else {
+      const updates: Record<string, [number, number]> = {}
+      for (const id of active.ids) {
+        const base = active.translates[id] ?? [0, 0]
+        updates[id] = [
+          Math.round((base[0] + snapped.deltaX * scaleX) * 100) / 100,
+          Math.round((base[1] + snapped.deltaY * scaleY) * 100) / 100,
+        ]
+      }
+      moveSceneElements(updates)
+    }
   }
 
   const endDrag = (): void => {
@@ -227,7 +260,13 @@ export function SceneStage({ onImport }: SceneStageProps) {
             role="img"
             aria-label={t('scene.canvasLabel')}
           >
-            <SceneSvg scene={scene} selection={selection} guides={guides} tool={tool} />
+            <SceneSvg
+              scene={scene}
+              selection={selection}
+              selections={selectionIds}
+              guides={guides}
+              tool={tool}
+            />
           </svg>
         )}
         {scene === null || scene.elements.length === 0 ? (

@@ -149,17 +149,22 @@ backdrops and snapping as the generated stage.
 - **Undo, redo and snapping sit with the tools.** The draw panel carries the same history controls as the
   generated edit section, and the snapping toggle lives beside them because it applies to the drag the
   reader is about to make. Both are pointer-reachable; the chords still work.
-- **Arrange** offers align left/centre/right/top/middle/bottom and distribute horizontally/vertically
-  over the visible elements as one undoable edit.
+- **Layers, selection and groups.** The layer list shows nested group children; shift/Cmd/Ctrl-click
+  extends the selection, dragging moves every selected element together, and two or more selected
+  top-level elements can be grouped (`Group selected`). Groups can be ungrouped when they have no lossy
+  rotation/scale transform; children are selectable and editable individually.
+- **Arrange** applies align left/centre/right/top/middle/bottom and distribute horizontally/vertically
+  to the selected subset (or all visible elements when nothing is selected) as one undoable edit.
 - **Selection comes before Canvas in the inspector.** A shape is placed and then adjusted, while the
   canvas size, palette and background are set once. On a 300px panel the old order pushed every element
   control below the fold. Canvas width and height can be set independently for rectangular documents,
   and the stage preserves the canvas aspect ratio.
 - **Crisp geometry controls.** The inspector edits stroke width, line cap, line join, miter limit, dash
-  pattern and fill rule alongside fill, stroke, opacity, rotation and scale. Groups expose their child
-  count, an ungroup action and a transform; boolean elements expose their operation. Text supports box
-  fit and ink-anchor modes, case preservation and curated Han characters (whose lazy CJK chunk loads on
-  demand in the browser).
+  pattern and fill rule alongside fill, stroke, opacity, rotation and scale. Rectangles expose four
+  per-corner cut distances; polygons expose points and holes; polylines expose points; boolean elements
+  expose editable operands (type, dimensions/points, add/remove). Groups show child counts and a
+  transform. Text supports box fit and ink-anchor modes, case preservation and curated Han characters
+  (whose lazy per-weight CJK chunks load on demand in the browser).
 - **Import current logo** runs `sceneFromLogo` on the generated concept. It is a snapshot of paths, not
   a live link; editing the scene cannot change the generator's output and vice versa. An empty sheet
   offers the same action on the sheet itself, so the first move is where the reader is already looking.
@@ -175,10 +180,13 @@ backdrops and snapping as the generated stage.
   server's `render_scene` accepts — and keeps the last five by title in local storage, so a document can
   be reopened without finding the download. Opening a file is an undoable edit, and the draft
   autosaves with the design.
-- **Export is more than SVG.** The inspector copies or saves SVG, and renders PNG (~1024px), WebP and a
-  multi-size favicon ICO (16/32/48/64) in the browser through `src/lib/sceneExport.ts` without the
-  Node-only `sharp` dependency. ICO containers wrap the PNG encodes with the same header layout as the
-  library's `encodeIco`.
+- **Export is more than SVG.** The draw inspector copies or saves SVG, renders PNG (~1024px), WebP and a
+  16/32/48/64 favicon ICO, and also runs a batch icon set (favicon PNGs, apple-touch 180, 192 icon,
+  maskable 512, WebP and ICO values) and a light/dark preview sheet in the browser through
+  `src/lib/sceneExport.ts` without the Node-only `sharp` dependency. Trim, export padding and bleed
+  controls adjust the exported viewBox. The generated workspace's inspector exports PNG, WebP, ICO and
+  the icon set too. ICO containers wrap the PNG encodes with the same header layout as the library's
+  `encodeIco`.
 - **Save has one meaning, whichever surface triggers it.** The File section's button, the `Cmd/Ctrl+S`
   chord and the desktop shell's File menu all go through `saveCurrentDocument`: the drawing document in
   the draw workspace, the edited concept's SVG in the generator. In the shell both ask through the
