@@ -44,12 +44,14 @@ import {
   measureScene,
   normaliseScene,
   rasterise,
+  rasteriseBrandKit,
   rasterisePreviewSheet,
   rasteriseSizeSheet,
   renderScene,
   sceneFromLogo,
   type BrandKit,
   type BrandKitInput,
+  type BrandKitRasterFile,
   type EngineName,
   type GenerateOptions,
   type LogoResult,
@@ -305,6 +307,14 @@ const TRIM_FIELDS = {
     .max(1024)
     .optional()
     .describe('Extra margin in user units around trimmed ink. Default 0.'),
+  bleed: z
+    .number()
+    .min(0)
+    .max(1024)
+    .optional()
+    .describe(
+      'Extra bleed around the exported canvas, or added to trim padding; background fills it.'
+    ),
 }
 
 /** Preview options passed through the scene renderer. */
@@ -321,6 +331,8 @@ interface ScenePreviewOptions {
   trim?: boolean
   /** Padding around trimmed ink. */
   padding?: number
+  /** Bleed around the canvas or added to trim padding. */
+  bleed?: number
 }
 
 /** A scene ready to be formatted for an MCP result. */
@@ -452,6 +464,7 @@ async function buildScenePayload(
   const svg = renderScene(scene, {
     ...(preview.trim === undefined ? {} : { trim: preview.trim }),
     ...(preview.padding === undefined ? {} : { padding: preview.padding }),
+    ...(preview.bleed === undefined ? {} : { bleed: preview.bleed }),
   })
   const rendered = preview.needsPng
     ? await scenePreview(svg, scene, preview)
@@ -686,6 +699,7 @@ export function createServer(): McpServer {
       previewBackground,
       trim,
       padding,
+      bleed,
       outputDir,
     }) => {
       try {
@@ -700,6 +714,7 @@ export function createServer(): McpServer {
             previewBackground,
             trim,
             padding,
+            bleed,
           },
           outputDir
         )
@@ -741,6 +756,7 @@ export function createServer(): McpServer {
       previewBackground,
       trim,
       padding,
+      bleed,
       outputDir,
     }) => {
       const content: (TextBlock | ImageBlock)[] = []
@@ -758,6 +774,7 @@ export function createServer(): McpServer {
               previewBackground,
               trim,
               padding,
+              bleed,
             },
             outputDir
           )
@@ -888,6 +905,7 @@ export function createServer(): McpServer {
             'scene returns the editable document; svg returns markup; png returns a preview; both (default) returns the scene and a PNG; summary returns metadata only.'
           ),
         ...PREVIEW_FIELDS,
+        ...TRIM_FIELDS,
         outputDir: z
           .string()
           .optional()
@@ -899,6 +917,9 @@ export function createServer(): McpServer {
       previewSize = 512,
       previewSizes,
       previewBackground,
+      trim,
+      padding,
+      bleed,
       outputDir,
       ...config
     }) => {
@@ -921,6 +942,9 @@ export function createServer(): McpServer {
             previewSize,
             previewSizes,
             previewBackground,
+            trim,
+            padding,
+            bleed,
           },
           outputDir
         )
@@ -949,13 +973,32 @@ export function createServer(): McpServer {
           .describe(
             'summary returns metadata only; svg returns the asset documents; both is default.'
           ),
+        raster: z
+          .boolean()
+          .optional()
+          .describe(
+            'Write the raster icon set too: favicon PNGs, favicon.ico, apple-touch-icon.png, maskable PNG and WebP asset previews. Requires sharp.'
+          ),
+        sizes: z
+          .array(z.number().int().min(1).max(4096))
+          .min(1)
+          .max(12)
+          .optional()
+          .describe('Favicon PNG sizes for raster export. Defaults to 16, 32, 48, 64.'),
+        ico: z.boolean().optional().describe('Include favicon.ico in raster export.'),
+        webp: z
+          .boolean()
+          .optional()
+          .describe('Include WebP previews of every SVG asset in raster export.'),
         outputDir: z
           .string()
           .optional()
-          .describe('When set, writes every asset SVG, tokens.css and brand-kit.json.'),
+          .describe(
+            'When set, writes every asset SVG, optional raster files, tokens.css and brand-kit.json.'
+          ),
       },
     },
-    async ({ format = 'both', outputDir, ...config }) => {
+    async ({ format = 'both', outputDir, raster, sizes, ico, webp, ...config }) => {
       let kit: BrandKit
       try {
         await ensureBrandFonts(config.name, config.font)
@@ -970,14 +1013,40 @@ export function createServer(): McpServer {
           ...(config.font === undefined ? {} : { font: config.font }),
           ...(config.icon === undefined ? {} : { icon: config.icon }),
           ...(config.background === undefined ? {} : { background: config.background }),
+          ...(config.preferences === undefined ? {} : { preferences: config.preferences }),
         }
         kit = buildBrandKit(input)
       } catch (error) {
         return sceneFailure(error, 'build the brand kit')
       }
+      const wantsRaster = raster === true || sizes !== undefined || ico === true || webp === true
+      let rasterFiles: BrandKitRasterFile[] = []
+      let rasterNote: string | null = null
+      if (wantsRaster) {
+        try {
+          rasterFiles = await rasteriseBrandKit(kit, {
+            ...(sizes === undefined ? {} : { sizes }),
+            ico: ico ?? raster === true,
+            webp: webp === true || raster === true,
+          })
+        } catch (error) {
+          if (error instanceof RasterSupportError) {
+            rasterNote =
+              'Raster brand-kit files need the optional dependency "sharp"; the SVG assets are still valid.'
+          } else {
+            rasterNote = `Brand-kit raster export failed: ${error instanceof Error ? error.message : String(error)}`
+          }
+        }
+      }
       let files: string[] = []
+      let rasterPaths: string[] = []
       try {
-        files = await writeBrandKit(kit, outputDir)
+        files = await writeBrandKit(
+          kit,
+          rasterFiles.map(file => file.filename),
+          outputDir
+        )
+        rasterPaths = await writeRasterFiles(rasterFiles, outputDir)
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error)
         return {
@@ -987,7 +1056,8 @@ export function createServer(): McpServer {
           ],
         }
       }
-      const blocks: TextBlock[] = []
+      const allFiles = [...files, ...rasterPaths]
+      const blocks: (TextBlock | ImageBlock)[] = []
       if (format === 'summary' || format === 'both') {
         const summary = {
           name: kit.name,
@@ -1010,7 +1080,13 @@ export function createServer(): McpServer {
             height: asset.height,
             background: asset.background,
           })),
-          files,
+          rasterFiles: rasterFiles.map(file => ({
+            filename: file.filename,
+            format: file.format,
+            asset: file.asset,
+          })),
+          rasterNote,
+          files: allFiles,
         }
         blocks.push({ type: 'text', text: JSON.stringify(summary, null, 2) })
       }
@@ -1028,6 +1104,16 @@ export function createServer(): McpServer {
           ].join(' · ')
           blocks.push({ type: 'text', text: `${header}\n${asset.svg}` })
         }
+      }
+      if (format !== 'summary') {
+        for (const file of rasterFiles) {
+          if (file.format === 'png' && file.filename === 'maskable-icon-512.png') {
+            blocks.push(imageBlock(file.data))
+          }
+        }
+      }
+      if (rasterNote !== null) {
+        blocks.push({ type: 'text', text: rasterNote })
       }
       return { content: blocks }
     }
@@ -1165,10 +1251,15 @@ async function writeSceneFiles(
  * Writes a brand kit's assets, tokens and manifest into a directory.
  *
  * @param kit - The built brand kit.
+ * @param rasterNames - Raster file names produced beside the SVG assets, recorded in the manifest.
  * @param outputDir - Destination, or `undefined` to write nothing.
  * @returns One absolute path per file written.
  */
-async function writeBrandKit(kit: BrandKit, outputDir: string | undefined): Promise<string[]> {
+async function writeBrandKit(
+  kit: BrandKit,
+  rasterNames: readonly string[],
+  outputDir: string | undefined
+): Promise<string[]> {
   if (outputDir === undefined) {
     return []
   }
@@ -1196,6 +1287,7 @@ async function writeBrandKit(kit: BrandKit, outputDir: string | undefined): Prom
     safeArea: kit.safeArea,
     notes: kit.notes,
     iconSizes: kit.iconSizes,
+    rasterFiles: [...rasterNames],
     assets: kit.assets.map(asset => ({
       id: asset.id,
       title: asset.title,
@@ -1211,4 +1303,31 @@ async function writeBrandKit(kit: BrandKit, outputDir: string | undefined): Prom
   await writeFile(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8')
   files.push(manifestFile)
   return files
+}
+
+/**
+ * Writes encoded raster files produced by `rasteriseBrandKit` into a directory.
+ *
+ * @param rasterFiles - Encoded files with suggested names.
+ * @param outputDir - Destination, or `undefined` to write nothing.
+ * @returns One absolute path per file written.
+ */
+async function writeRasterFiles(
+  rasterFiles: readonly BrandKitRasterFile[],
+  outputDir: string | undefined
+): Promise<string[]> {
+  if (outputDir === undefined || rasterFiles.length === 0) {
+    return []
+  }
+  const { mkdir, writeFile } = await import('node:fs/promises')
+  const { join, resolve } = await import('node:path')
+  const directory = resolve(outputDir)
+  await mkdir(directory, { recursive: true })
+  const paths: string[] = []
+  for (const file of rasterFiles) {
+    const target = join(directory, file.filename)
+    await writeFile(target, Buffer.from(file.data))
+    paths.push(target)
+  }
+  return paths
 }

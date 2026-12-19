@@ -474,6 +474,22 @@ describe('scene extensions', () => {
     expect(text).toContain('viewBox="90 40 140 80"')
     expect(images(result)).toHaveLength(1)
 
+    const bled = await client.callTool({
+      name: 'render_scene',
+      arguments: {
+        scene: {
+          width: 400,
+          height: 200,
+          background: '#ffffff',
+          elements: [{ type: 'rect', x: -10, y: -10, width: 420, height: 220, fill: '#000000' }],
+        },
+        format: 'svg',
+        bleed: 10,
+      },
+    })
+    expect(bled.isError).toBeFalsy()
+    expect(texts(bled).join('\n')).toContain('viewBox="-10 -10 420 220"')
+
     const sheet = await client.callTool({
       name: 'render_scene',
       arguments: {
@@ -669,6 +685,8 @@ describe('export_brand_kit', () => {
           name: '现实博客',
           keywords: 'design',
           format: 'summary',
+          raster: true,
+          webp: true,
           outputDir: directory,
         },
       })
@@ -676,8 +694,20 @@ describe('export_brand_kit', () => {
       const files = (await readdir(directory)).toSorted()
       expect(files).toContain('logo-light.svg')
       expect(files).toContain('lockup-vertical-light.svg')
+      expect(files).toContain('icon-apple.svg')
       expect(files).toContain('tokens.css')
       expect(files).toContain('brand-kit.json')
+      expect(files).toContain('favicon-16.png')
+      expect(files).toContain('favicon.ico')
+      expect(files).toContain('apple-touch-icon.png')
+      expect(files).toContain('maskable-icon-512.png')
+      expect(files).toContain('logo-light.webp')
+      const summary = JSON.parse(texts(result).join('')) as {
+        rasterFiles: { filename: string }[]
+        files: string[]
+      }
+      expect(summary.rasterFiles.map(file => file.filename)).toContain('apple-touch-icon.png')
+      expect(summary.files.some(file => file.endsWith('favicon.ico'))).toBe(true)
       const css = await readFile(join(directory, 'tokens.css'), 'utf8')
       expect(css).toContain('--brand-primary:')
       const lockup = await readFile(join(directory, 'lockup-vertical-light.svg'), 'utf8')

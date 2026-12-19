@@ -9,17 +9,17 @@ curated JSON brain, and the same call always returns the same bytes.
 
 ## Tools
 
-| Tool               | What it does                                                                                                                                                                  |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `generate_logo`    | Generate 1–6 concepts for a brand. Returns each concept's SVG (default) or a JSON summary. Can write files into a directory.                                                  |
-| `import_logo`      | Run the generator once and return that concept as an editable scene, with a PNG preview by default.                                                                           |
-| `render_scene`     | Draw an explicit scene of shapes, booleans, groups, text and pictograms. Returns SVG and a PNG preview by default; supports trim/padding and preview backgrounds/size sheets. |
-| `render_scenes`    | Render up to 16 scenes in one batch call, with per-scene labels, previews and files.                                                                                          |
-| `measure_scene`    | Measure painted ink bounds, per-text metrics and the offset of the centre from the canvas centre, as JSON.                                                                    |
-| `lint_scene`       | Report duplicate, invisible, off-canvas, low-contrast, tiny-text and empty-scene issues with element ids and field paths.                                                     |
-| `critique_scene`   | Run the lint and add ink coverage, balance and design notes.                                                                                                                  |
-| `export_brand_kit` | Build light/dark logos, horizontal/vertical lockups, mono marks, icon mark/tile, maskable icon, safe-area guide, tokens, CSS variables and notes.                             |
-| `list_options`     | The ids the generator accepts, one catalogue at a time: `engines`, `palettes`, `fonts` (including CJK weights), `icons`, `moods`.                                             |
+| Tool               | What it does                                                                                                                                                                                                                                                   |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `generate_logo`    | Generate 1–6 concepts for a brand. Returns each concept's SVG (default) or a JSON summary. Can write files into a directory.                                                                                                                                   |
+| `import_logo`      | Run the generator once and return that concept as an editable scene, with a PNG preview by default.                                                                                                                                                            |
+| `render_scene`     | Draw an explicit scene of shapes, booleans, groups, text and pictograms. Returns SVG and a PNG preview by default; supports trim/padding and preview backgrounds/size sheets.                                                                                  |
+| `render_scenes`    | Render up to 16 scenes in one batch call, with per-scene labels, previews and files.                                                                                                                                                                           |
+| `measure_scene`    | Measure painted ink bounds, per-text metrics and the offset of the centre from the canvas centre, as JSON.                                                                                                                                                     |
+| `lint_scene`       | Report duplicate, invisible, off-canvas, low-contrast, tiny-text and empty-scene issues with element ids and field paths.                                                                                                                                      |
+| `critique_scene`   | Run the lint and add ink coverage, balance and design notes.                                                                                                                                                                                                   |
+| `export_brand_kit` | Build light/dark logos, horizontal/vertical lockups, mono marks, icon mark/tile, apple-touch source, maskable icon, safe-area guide, tokens, CSS variables and notes; rasterise favicon/ICO/apple/maskable PNG and WebP with `raster`, `sizes`, `ico`, `webp`. |
+| `list_options`     | The ids the generator accepts, one catalogue at a time: `engines`, `palettes`, `fonts` (including CJK weights), `icons`, `moods`.                                                                                                                              |
 
 The brand name's own words are matched as well: `Northwind Coffee` reaches the coffee mood and a
 coffee-cup pictogram without repeating `coffee` in `keywords`. Explicit keywords still outrank the name
@@ -68,8 +68,9 @@ Elements include rectangles with rounded or cut corners, circles, ellipses, poly
 rings, lines, polylines, arcs, sectors, dots, grids, boolean operations (union/subtract/intersect),
 recursively nested groups (up to four levels), safe paths, text runs and pictograms. Strokes can set
 `strokeLinecap`, `strokeLinejoin`, `strokeMiterlimit`, `dash` and `fillRule`. `trim`/`padding` crop the
-exported viewBox to visible ink. Text defaults to uppercase; set `textCase: "preserve"` for lowercase or
-mixed case. Curated Han characters (`noto-sans-sc-regular`/`medium`/`bold`, 512-character subset) are
+exported viewBox to visible ink, and `bleed` expands the canvas with background fill for full-bleed
+artwork. Text defaults to uppercase; set `textCase: "preserve"` for lowercase or mixed case. Curated Han
+characters (`noto-sans-sc-regular`/`medium`/`bold`, 512-character subset, one lazy chunk per weight) are
 loaded automatically by the server when a name, scene or forced font needs them; characters outside the
 subset are removed.
 
@@ -102,15 +103,15 @@ display images still receives the SVG and the scene JSON. PNG needs the optional
 works without it. `previewBackground` accepts `light`, `dark`, `both` (side-by-side sheet),
 `transparent` or a colour; `previewSizes` returns a multi-size comparison sheet instead of one preview.
 
-| Tool               | Arguments                                                                                                                                                           |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `render_scene`     | `scene` (required), `format` (`svg`, `png`, `both`, `summary`), `previewSize`, `previewSizes`, `previewBackground`, `trim`, `padding`, `outputDir`                  |
-| `render_scenes`    | `scenes` (1–16), `format` (`svg`, `scene`, `png`, `both`, `summary`), preview/trim options, `outputDir`                                                             |
-| `measure_scene`    | `scene` (required)                                                                                                                                                  |
-| `lint_scene`       | `scene` (required)                                                                                                                                                  |
-| `critique_scene`   | `scene` (required)                                                                                                                                                  |
-| `import_logo`      | the brand arguments from `generate_logo`, plus `format` (`scene`, `svg`, `png`, `both`, `summary`), `previewSize`, `previewSizes`, `previewBackground`, `outputDir` |
-| `export_brand_kit` | the brand arguments, plus `format` (`summary`, `svg`, `both`) and `outputDir` (writes every asset, `tokens.css` and `brand-kit.json`)                               |
+| Tool               | Arguments                                                                                                                                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `render_scene`     | `scene` (required), `format` (`svg`, `png`, `both`, `summary`), `previewSize`, `previewSizes`, `previewBackground`, `trim`, `padding`, `outputDir`                                                |
+| `render_scenes`    | `scenes` (1–16), `format` (`svg`, `scene`, `png`, `both`, `summary`), preview/trim options, `outputDir`                                                                                           |
+| `measure_scene`    | `scene` (required)                                                                                                                                                                                |
+| `lint_scene`       | `scene` (required)                                                                                                                                                                                |
+| `critique_scene`   | `scene` (required)                                                                                                                                                                                |
+| `import_logo`      | the brand arguments from `generate_logo`, plus `format` (`scene`, `svg`, `png`, `both`, `summary`), `previewSize`, `previewSizes`, `previewBackground`, `trim`, `padding`, `bleed`, `outputDir`   |
+| `export_brand_kit` | the brand arguments, plus `format` (`summary`, `svg`, `both`), `raster`, `sizes`, `ico`, `webp` and `outputDir` (writes every asset, optional raster icon set, `tokens.css` and `brand-kit.json`) |
 
 ## Install and run
 
