@@ -7,7 +7,7 @@
 
 import type { SeedResolver } from './seed-resolver'
 
-/** Identifier of one of the fourteen rendering engines. */
+/** Identifier of one of the fifteen rendering engines. */
 export type EngineName =
   | 'monogram'
   | 'wordmark'
@@ -23,6 +23,7 @@ export type EngineName =
   | 'scanline'
   | 'glyph'
   | 'symbol'
+  | 'recipe'
 
 /** Every engine, in the canonical order used for iteration and documentation. */
 export const ENGINE_NAMES: readonly EngineName[] = [
@@ -40,6 +41,7 @@ export const ENGINE_NAMES: readonly EngineName[] = [
   'scanline',
   'glyph',
   'symbol',
+  'recipe',
 ]
 
 /** Visual tone of a typeface family. */
@@ -127,6 +129,93 @@ export interface IconEntry {
   tags: string[]
 }
 
+/** A colour role understood by a symbol recipe. */
+export type RecipeColourRole =
+  | 'primary'
+  | 'secondary'
+  | 'accent'
+  | 'highlight'
+  | 'background'
+  | 'none'
+
+/** Shared paint options on a recipe shape. */
+export interface RecipeShapeBase {
+  /** Fill role. Defaults to `primary`. */
+  fill?: RecipeColourRole
+  /** Optional stroke role. */
+  stroke?: RecipeColourRole
+  /** Stroke width in recipe grid units (0..100 grid). */
+  strokeWidth?: number
+  /** Opacity from 0 to 1. */
+  opacity?: number
+}
+
+/** Polygon shape in a symbol recipe on the 0..100 grid. */
+export interface RecipePolygonShape extends RecipeShapeBase {
+  type: 'polygon'
+  points: [number, number][]
+}
+
+/** Circle shape in a symbol recipe on the 0..100 grid. */
+export interface RecipeCircleShape extends RecipeShapeBase {
+  type: 'circle'
+  cx: number
+  cy: number
+  r: number
+}
+
+/** Ellipse shape in a symbol recipe on the 0..100 grid. */
+export interface RecipeEllipseShape extends RecipeShapeBase {
+  type: 'ellipse'
+  cx: number
+  cy: number
+  rx: number
+  ry: number
+}
+
+/** Rounded rectangle shape in a symbol recipe on the 0..100 grid. */
+export interface RecipeRectShape extends RecipeShapeBase {
+  type: 'rect'
+  x: number
+  y: number
+  width: number
+  height: number
+  rx?: number
+}
+
+/** One drawable shape in a recipe variant. */
+export type RecipeShape =
+  | RecipePolygonShape
+  | RecipeCircleShape
+  | RecipeEllipseShape
+  | RecipeRectShape
+
+/** One named drawing of a symbol recipe. */
+export interface RecipeVariant {
+  /** Stable variant id, also usable as a `mode` preference. */
+  id: string
+  /** Human-readable title. */
+  title: string
+  /** Shapes in paint order, authored on a 0..100 grid. */
+  shapes: RecipeShape[]
+}
+
+/** A semantic object drawn from geometry, matched before generic icon routing. */
+export interface SymbolRecipe {
+  /** Stable kebab-case recipe id. */
+  id: string
+  /** Human-readable title. */
+  title: string
+  /** Bilingual names and aliases used to match a request. */
+  aliases: string[]
+  /** Additional concept tags for cataloguing and search. */
+  tags: string[]
+  /** Palette ids preferred when this recipe matches. */
+  paletteIds: string[]
+  /** Drawing variants, selected deterministically by seed or `preferences.mode`. */
+  variants: RecipeVariant[]
+}
+
 /** A rule that maps keywords to a coherent set of resources and engine weights. */
 export interface MoodRule {
   /** Stable kebab-case identifier. */
@@ -149,6 +238,7 @@ export interface Brain {
   fonts: FontEntry[]
   icons: IconEntry[]
   moods: MoodRule[]
+  recipes: SymbolRecipe[]
 }
 
 /**
@@ -168,7 +258,7 @@ export type DesignDimension =
   | 'accent'
   /** Emblem frame shape. */
   | 'frame'
-  /** Composition mode of a pure-geometry engine: the abstract modes, or the pictogram's container. */
+  /** A composition mode of a pure-geometry engine, a recipe presentation, or a recipe variant id. */
   | 'mode'
   /** Apparatus instrument grammar. */
   | 'style'
@@ -286,6 +376,8 @@ export interface EngineInput {
   font: FontEntry
   /** The resolved icon, or `null` when the engine does not use one. */
   icon: IconEntry | null
+  /** Semantic symbol recipe matched from the brand name, when one applies. */
+  recipe?: SymbolRecipe | null
   /** Which engine is drawing. */
   engine: EngineName
   /** Deterministic numeric stream for this concept. */

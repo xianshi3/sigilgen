@@ -1,0 +1,516 @@
+{
+  "recipes": [
+    {
+      "id": "fox",
+      "title": "Fox",
+      "aliases": ["fox", "foxes", "vixen", "狐狸", "狐", "狐狸头"],
+      "tags": ["animal", "wildlife", "mammal", "forest", "fox"],
+      "paletteIds": ["citrus-pop", "terracotta-kiln", "signal-amber"],
+      "variants": [
+        {
+          "id": "fox-head",
+          "title": "Fox head",
+          "shapes": [
+            {
+              "type": "polygon",
+              "points": [
+                [12, 42],
+                [8, 8],
+                [38, 26]
+              ],
+              "fill": "primary"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [88, 42],
+                [92, 8],
+                [62, 26]
+              ],
+              "fill": "primary"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [17, 34],
+                [14, 17],
+                [30, 27]
+              ],
+              "fill": "highlight"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [83, 34],
+                [86, 17],
+                [70, 27]
+              ],
+              "fill": "highlight"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [18, 40],
+                [50, 26],
+                [82, 40],
+                [78, 56],
+                [68, 70],
+                [50, 84],
+                [32, 70],
+                [22, 56]
+              ],
+              "fill": "primary"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [50, 52],
+                [68, 58],
+                [50, 84],
+                [32, 58]
+              ],
+              "fill": "accent"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [50, 32],
+                [56, 42],
+                [50, 50],
+                [44, 42]
+              ],
+              "fill": "highlight"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [44, 66],
+                [56, 66],
+                [50, 74]
+              ],
+              "fill": "secondary"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [34, 50],
+                [42, 48],
+                [44, 54],
+                [36, 55]
+              ],
+              "fill": "secondary"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [66, 50],
+                [58, 48],
+                [56, 54],
+                [64, 55]
+              ],
+              "fill": "secondary"
+            }
+          ]
+        },
+        {
+          "id": "fox-sitting",
+          "title": "Sitting fox",
+          "shapes": [
+            {
+              "type": "polygon",
+              "points": [
+                [58, 64],
+                [80, 54],
+                [92, 32],
+                [94, 58],
+                [84, 78],
+                [64, 80]
+              ],
+              "fill": "primary"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [84, 46],
+                [92, 32],
+                [94, 50],
+                [88, 48]
+              ],
+              "fill": "accent"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [48, 40],
+                [64, 44],
+                [68, 66],
+                [64, 88],
+                [36, 88],
+                [32, 68],
+                [36, 46]
+              ],
+              "fill": "primary"
+            },
+            { "type": "ellipse", "cx": 50, "cy": 34, "rx": 24, "ry": 18, "fill": "primary" },
+            {
+              "type": "polygon",
+              "points": [
+                [28, 30],
+                [22, 4],
+                [44, 18]
+              ],
+              "fill": "primary"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [72, 30],
+                [78, 4],
+                [56, 18]
+              ],
+              "fill": "primary"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [30, 25],
+                [26, 11],
+                [38, 20]
+              ],
+              "fill": "highlight"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [70, 25],
+                [74, 11],
+                [62, 20]
+              ],
+              "fill": "highlight"
+            },
+            { "type": "ellipse", "cx": 50, "cy": 58, "rx": 11, "ry": 16, "fill": "accent" },
+            { "type": "circle", "cx": 42, "cy": 34, "r": 2.6, "fill": "secondary" },
+            { "type": "circle", "cx": 58, "cy": 34, "r": 2.6, "fill": "secondary" },
+            {
+              "type": "polygon",
+              "points": [
+                [46, 42],
+                [54, 42],
+                [50, 48]
+              ],
+              "fill": "secondary"
+            }
+          ]
+        },
+        {
+          "id": "fox-badge",
+          "title": "Fox badge",
+          "shapes": [
+            { "type": "circle", "cx": 50, "cy": 50, "r": 46, "fill": "primary" },
+            {
+              "type": "polygon",
+              "points": [
+                [24, 44],
+                [20, 18],
+                [42, 32]
+              ],
+              "fill": "accent"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [76, 44],
+                [80, 18],
+                [58, 32]
+              ],
+              "fill": "accent"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [26, 42],
+                [50, 32],
+                [74, 42],
+                [70, 56],
+                [60, 68],
+                [50, 78],
+                [40, 68],
+                [30, 56]
+              ],
+              "fill": "accent"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [27, 38],
+                [24, 24],
+                [36, 32]
+              ],
+              "fill": "highlight"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [73, 38],
+                [76, 24],
+                [64, 32]
+              ],
+              "fill": "highlight"
+            },
+            { "type": "ellipse", "cx": 42, "cy": 49, "rx": 2.6, "ry": 1.8, "fill": "secondary" },
+            { "type": "ellipse", "cx": 58, "cy": 49, "rx": 2.6, "ry": 1.8, "fill": "secondary" },
+            {
+              "type": "polygon",
+              "points": [
+                [46, 58],
+                [54, 58],
+                [50, 64]
+              ],
+              "fill": "secondary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cat",
+      "title": "Cat",
+      "aliases": ["cat", "cats", "kitten", "feline", "猫", "猫咪", "小猫"],
+      "tags": ["animal", "wildlife", "mammal", "pet", "cat"],
+      "paletteIds": ["charcoal-luxe", "signal-amber", "terracotta-kiln"],
+      "variants": [
+        {
+          "id": "cat-head",
+          "title": "Cat head",
+          "shapes": [
+            {
+              "type": "polygon",
+              "points": [
+                [18, 44],
+                [12, 10],
+                [40, 26]
+              ],
+              "fill": "primary"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [82, 44],
+                [88, 10],
+                [60, 26]
+              ],
+              "fill": "primary"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [20, 38],
+                [16, 20],
+                [32, 28]
+              ],
+              "fill": "highlight"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [80, 38],
+                [84, 20],
+                [68, 28]
+              ],
+              "fill": "highlight"
+            },
+            { "type": "ellipse", "cx": 50, "cy": 54, "rx": 32, "ry": 26, "fill": "primary" },
+            { "type": "ellipse", "cx": 50, "cy": 62, "rx": 14, "ry": 10, "fill": "accent" },
+            { "type": "circle", "cx": 36, "cy": 50, "r": 4, "fill": "highlight" },
+            { "type": "circle", "cx": 64, "cy": 50, "r": 4, "fill": "highlight" },
+            { "type": "circle", "cx": 36, "cy": 50, "r": 1.8, "fill": "secondary" },
+            { "type": "circle", "cx": 64, "cy": 50, "r": 1.8, "fill": "secondary" },
+            {
+              "type": "polygon",
+              "points": [
+                [47, 58],
+                [53, 58],
+                [50, 63]
+              ],
+              "fill": "secondary"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [35, 62],
+                [18, 58],
+                [35, 65]
+              ],
+              "fill": "secondary"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [65, 62],
+                [82, 58],
+                [65, 65]
+              ],
+              "fill": "secondary"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [38, 70],
+                [28, 82],
+                [42, 76]
+              ],
+              "fill": "secondary"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [62, 70],
+                [72, 82],
+                [58, 76]
+              ],
+              "fill": "secondary"
+            }
+          ]
+        },
+        {
+          "id": "cat-badge",
+          "title": "Cat badge",
+          "shapes": [
+            { "type": "circle", "cx": 50, "cy": 50, "r": 46, "fill": "primary" },
+            {
+              "type": "polygon",
+              "points": [
+                [26, 42],
+                [22, 16],
+                [44, 32]
+              ],
+              "fill": "accent"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [74, 42],
+                [78, 16],
+                [56, 32]
+              ],
+              "fill": "accent"
+            },
+            { "type": "ellipse", "cx": 50, "cy": 54, "rx": 28, "ry": 24, "fill": "accent" },
+            { "type": "circle", "cx": 39, "cy": 50, "r": 3.4, "fill": "secondary" },
+            { "type": "circle", "cx": 61, "cy": 50, "r": 3.4, "fill": "secondary" },
+            {
+              "type": "polygon",
+              "points": [
+                [47, 58],
+                [53, 58],
+                [50, 63]
+              ],
+              "fill": "highlight"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [36, 62],
+                [22, 58],
+                [36, 65]
+              ],
+              "fill": "secondary"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [64, 62],
+                [78, 58],
+                [64, 65]
+              ],
+              "fill": "secondary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "whale",
+      "title": "Whale",
+      "aliases": ["whale", "whales", "orca", "鲸", "鲸鱼"],
+      "tags": ["animal", "wildlife", "ocean", "sea", "marine", "whale"],
+      "paletteIds": ["deep-ocean", "azure-current", "turquoise-tide", "glacier-ice"],
+      "variants": [
+        {
+          "id": "whale-tail",
+          "title": "Whale tail",
+          "shapes": [
+            {
+              "type": "polygon",
+              "points": [
+                [50, 88],
+                [44, 62],
+                [24, 50],
+                [10, 26],
+                [32, 22],
+                [46, 40],
+                [50, 54],
+                [54, 40],
+                [68, 22],
+                [90, 26],
+                [76, 50],
+                [56, 62]
+              ],
+              "fill": "primary"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [50, 54],
+                [56, 40],
+                [68, 22],
+                [90, 26],
+                [76, 50],
+                [56, 62]
+              ],
+              "fill": "secondary"
+            },
+            { "type": "circle", "cx": 50, "cy": 72, "r": 4, "fill": "highlight" }
+          ]
+        },
+        {
+          "id": "whale-body",
+          "title": "Whale body",
+          "shapes": [
+            { "type": "ellipse", "cx": 44, "cy": 52, "rx": 30, "ry": 20, "fill": "primary" },
+            {
+              "type": "polygon",
+              "points": [
+                [68, 48],
+                [88, 34],
+                [84, 58],
+                [70, 56]
+              ],
+              "fill": "primary"
+            },
+            {
+              "type": "polygon",
+              "points": [
+                [22, 54],
+                [10, 62],
+                [24, 66]
+              ],
+              "fill": "primary"
+            },
+            { "type": "ellipse", "cx": 38, "cy": 62, "rx": 16, "ry": 7, "fill": "accent" },
+            { "type": "circle", "cx": 30, "cy": 46, "r": 3, "fill": "highlight" },
+            {
+              "type": "polygon",
+              "points": [
+                [44, 24],
+                [48, 12],
+                [52, 24]
+              ],
+              "fill": "highlight"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

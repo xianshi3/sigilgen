@@ -22,6 +22,7 @@ generator draws follows from those statements, and the concept notes quote them 
 | `cjk-regular.json`, `cjk-medium.json`, `cjk-bold.json` | **Generated.** Curated Noto Sans SC subset, one file per weight (512 Han + Latin/punctuation), loaded lazily per weight by `loadCjkFont(id)` / `loadCjkFonts()` |
 | `cjk-characters.json`                                  | **Generated.** The 512 supported Han characters, so normalisation filters unsupported ones without loading outlines                                             |
 | `icons.json`                                           | 73 pictograms on a `0 0 24 24` grid                                                                                                                             |
+| `recipes.json`                                         | Curated symbol recipes: bilingual aliases, palette ids and flat geometry variants for fox, cat and whale                                                        |
 | `moods.json`                                           | 35 mood rules binding keywords to resources and engine weights                                                                                                  |
 | `colors.json`                                          | Colour names for `--palette "cream,rust"`, plus `none` and `transparent`                                                                                        |
 
@@ -128,6 +129,75 @@ interface IconEntry {
 Icons are scaled to fill their own bounding box when placed, so an icon that uses less of the grid
 still reads at the same optical size as one that uses all of it.
 
+### SymbolRecipe
+
+```ts
+interface SymbolRecipe {
+  id: string // kebab-case, e.g. "fox"
+  title: string
+  aliases: string[] // bilingual names: "fox", "狐狸", "vixen", …
+  tags: string[] // catalogue tags
+  paletteIds: string[] // preferred palettes when this recipe matches
+  variants: RecipeVariant[]
+}
+
+interface RecipeVariant {
+  id: string // stable variant id, usable as preferences.mode
+  title: string
+  shapes: RecipeShape[] // painted in order on a 0..100 grid
+}
+
+type RecipeShape =
+  | {
+      type: 'polygon'
+      points: [number, number][]
+      fill?: ColourRole
+      stroke?: ColourRole
+      strokeWidth?: number
+      opacity?: number
+    }
+  | {
+      type: 'circle'
+      cx: number
+      cy: number
+      r: number
+      fill?: ColourRole
+      stroke?: ColourRole
+      strokeWidth?: number
+      opacity?: number
+    }
+  | {
+      type: 'ellipse'
+      cx: number
+      cy: number
+      rx: number
+      ry: number
+      fill?: ColourRole
+      stroke?: ColourRole
+      strokeWidth?: number
+      opacity?: number
+    }
+  | {
+      type: 'rect'
+      x: number
+      y: number
+      width: number
+      height: number
+      rx?: number
+      fill?: ColourRole
+      stroke?: ColourRole
+      strokeWidth?: number
+      opacity?: number
+    }
+
+type ColourRole = 'primary' | 'secondary' | 'accent' | 'highlight' | 'background' | 'none'
+```
+
+Recipes are deterministic geometry, not generated bitmaps. A request word matches a recipe when it
+equals the id or an alias, shares a Latin prefix of at least three characters, or contains a CJK alias
+of at least two characters (so `狐狸科技` finds `狐狸`). Ties break on recipe id. A matched recipe is
+drawn by the `recipe` engine and takes its palette from `paletteIds` unless the caller forced one.
+
 ### Mood
 
 ```ts
@@ -155,15 +225,19 @@ matches, so it needs to work for any brand.
 3. **Normalise and rank.** Scores are divided by the square root of how many keywords a rule declares,
    so a rule does not win merely for listing more synonyms. Ties break on rule id, which keeps the
    outcome stable.
-4. **Route.** Engine weights come from the winning rule, adjusted for the shape of the name: a name of
-   three letters or fewer strongly favours a monogram, more than twelve favours a lettermark, a
-   multi-word name gains a little monogram and emblem weight, and a Chinese name lifts the name-bearing
-   `wordmark`, `glyph`, `symbol` and `emblem` engines. Chinese terms in keywords, briefs or names are
-   expanded through a small alias table to the English mood vocabulary.
-5. **Resolve.** Palettes, typefaces and pictograms are drawn from the mood's pools, with engines
-   applying further rules — letter marks drop serif and display faces, because a slab serif has no
-   personality at 24px. A Chinese name uses the loaded Noto Sans SC fallback (or merges an explicit
-   Latin face with it).
+4. **Match a recipe and route.** Before the weighted mood draw, words are checked against symbol
+   recipe ids and aliases; a match routes directly to the literal `recipe` engine and prefers that
+   recipe's palette pool. Otherwise engine weights come from the winning rule, adjusted for the shape
+   of the name: a name of three letters or fewer strongly favours a monogram, more than twelve favours
+   a lettermark, a multi-word name gains a little monogram and emblem weight, and a Chinese name lifts
+   the name-bearing `wordmark`, `glyph`, `symbol` and `emblem` engines. Chinese terms in keywords,
+   briefs or names are expanded through a small alias table to the English mood vocabulary. A name
+   with no drawable letters is rejected unless a symbol recipe matches it, in which case the recipe
+   mark speaks for the brand.
+5. **Resolve.** Palettes, typefaces and pictograms are drawn from the mood's pools (or the recipe's
+   palette pool), with engines applying further rules — letter marks drop serif and display faces,
+   because a slab serif has no personality at 24px. A Chinese name uses the loaded Noto Sans SC
+   fallback (or merges an explicit Latin face with it).
 6. **Draw and explain.** Each stage appends a line to `conceptNotes`.
 
 ## Authoring rules

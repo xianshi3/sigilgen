@@ -386,10 +386,12 @@ describe('main', () => {
     expect(out).not.toContain('<text')
   })
 
-  it('accepts the new glyph and symbol engines', async () => {
+  it('accepts the new glyph, symbol and recipe engines', async () => {
     expect(await run('--name', 'Northwind', '--engine', 'glyph', '-N', '1')).toBe(0)
     expect(out).toContain('<svg')
     expect(await run('--name', 'Northwind', '--engine', 'symbol', '-N', '1')).toBe(0)
+    expect(out).toContain('<svg')
+    expect(await run('--name', 'Fox', '--keywords', 'fox', '--engine', 'recipe', '-N', '1')).toBe(0)
     expect(out).toContain('<svg')
   })
 

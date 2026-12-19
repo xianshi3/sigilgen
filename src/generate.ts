@@ -24,6 +24,7 @@ import { explainFont, resolveFont } from './resolvers/font-resolver'
 import { explainIcon, resolveIcon } from './resolvers/icon-resolver'
 import { explainPalette, resolvePalette } from './resolvers/palette-resolver'
 import { clamp } from './format'
+import { findRecipeCue } from './recipes'
 import { hasCjk, mergeFonts, normaliseBrandLetters } from './text'
 import {
   ENGINE_NAMES,
@@ -89,12 +90,6 @@ export function normaliseConfig(config: GenerateOptions): ResolvedRequest {
   }
 
   const letters = normaliseBrandLetters(name)
-  if (letters === '') {
-    throw new TypeError(
-      `"name" must contain at least one letter; received ${JSON.stringify(config.name)}`
-    )
-  }
-
   const keywords =
     typeof config.keywords === 'string' ? config.keywords.trim().slice(0, MAX_KEYWORDS) : ''
   const brief = typeof config.brief === 'string' ? config.brief.trim().slice(0, MAX_BRIEF) : ''
@@ -108,6 +103,19 @@ export function normaliseConfig(config: GenerateOptions): ResolvedRequest {
       )
     }
     engine = requestedEngine
+  }
+
+  const words = buildWords(name, keywords, brief)
+  // A Han-only name whose characters sit outside the curated font subset is normally rejected,
+  // because no wordmark can draw it. When a symbol recipe matches, the mark itself carries the
+  // identity and the name can honestly be drawn without type, so the request is accepted.
+  if (
+    letters === '' &&
+    !(findRecipeCue(words) !== null && (engine === null || engine === 'recipe'))
+  ) {
+    throw new TypeError(
+      `"name" must contain at least one letter; received ${JSON.stringify(config.name)}`
+    )
   }
 
   const { seed: explicitSeed, randomSeed } = config
@@ -127,7 +135,7 @@ export function normaliseConfig(config: GenerateOptions): ResolvedRequest {
     name,
     letters,
     nameWords: buildWords(name, '', ''),
-    words: buildWords(name, keywords, brief),
+    words,
     keywords,
     brief,
     engine,
@@ -223,7 +231,11 @@ function generateConcept(request: ResolvedRequest, mood: MoodMatch, index: numbe
     index
   )
 
-  const engine = route(request, mood, root.derive('engine'))
+  // The brand name is the strongest signal: if it names a recipe, a keyword naming another one should
+  // not override it. Keywords and brief still match when the name itself names nothing.
+  const cue = findRecipeCue(request.nameWords) ?? findRecipeCue(request.words)
+  const recipe = cue === null ? null : cue.recipe
+  const engine = route(request, mood, root.derive('engine'), recipe)
   if (request.font !== null && isCjkFontId(request.font) && findFont(request.font) === undefined) {
     throw new TypeError(
       `font "${request.font}" needs the curated CJK outlines; await loadCjkFonts() before generating`
@@ -245,7 +257,7 @@ function generateConcept(request: ResolvedRequest, mood: MoodMatch, index: numbe
       font = mergeFonts(font, findCjkFont(font.weight) ?? cjk)
     }
   }
-  const palette = resolvePalette(request, mood, root.derive('palette'), index)
+  const palette = resolvePalette(request, mood, root.derive('palette'), index, recipe)
   const icon = resolveIcon(engine, mood, root.derive('icon'), request.icon, request.nameWords)
 
   // Engines append to the notes, so each concept gets its own copy rather than mutating the shared mood.
@@ -258,6 +270,7 @@ function generateConcept(request: ResolvedRequest, mood: MoodMatch, index: numbe
     palette,
     font,
     icon,
+    recipe,
     engine,
     seed: root.derive('draw'),
     index,
@@ -269,10 +282,16 @@ function generateConcept(request: ResolvedRequest, mood: MoodMatch, index: numbe
 
   const conceptNotes = [
     ...mood.notes,
-    explainRoute(request, mood, engine),
+    ...(cue === null ? [] : [`Semantic recipe: "${cue.recipe.id}" matched on "${cue.word}".`]),
+    explainRoute(request, mood, engine, recipe),
+    ...(cue !== null && request.engine !== null && request.engine !== 'recipe'
+      ? [`Engine "${engine}" overrides the matched recipe "${cue.recipe.id}".`]
+      : []),
     explainFont(font, engine, request.font),
-    explainPalette(palette, request),
-    explainIcon(icon, request.icon, request.nameWords),
+    explainPalette(palette, request, recipe),
+    engine === 'recipe'
+      ? 'Pictogram: none, because the recipe engine draws its semantic recipe or seeded fallback instead.'
+      : explainIcon(icon, request.icon, request.nameWords),
     ...(hasCjk(request.letters)
       ? [
           'Chinese brand name: Han characters use the curated 512-character Noto Sans SC subset; characters outside the subset are omitted.',

@@ -70,10 +70,11 @@ interface Brain {
   fonts: FontEntry[]
   icons: IconEntry[]
   moods: MoodRule[]
+  recipes: SymbolRecipe[]
 }
 ```
 
-`PaletteEntry`, `FontEntry`, `IconEntry` and `MoodRule` are specified in
+`PaletteEntry`, `FontEntry`, `IconEntry`, `MoodRule` and `SymbolRecipe` are specified in
 [002 — brain schema](002-brain-schema.md). `FontEntry` carries a `metrics` block alongside `glyphs`;
 the original design omitted it, but without per-glyph advance widths the wordmark engine cannot lay out
 a name without measuring text, which would mean a canvas or a font parser.
@@ -100,6 +101,7 @@ interface LogoConfig {
     | 'scanline'
     | 'glyph'
     | 'symbol'
+    | 'recipe'
   palette?: string // palette id, or a colour list
   font?: string
   icon?: string
@@ -158,29 +160,40 @@ keyword's weight: a reader who typed `tech` on a coffee brand meant the style, w
 
 ### 4.3 EngineRouter
 
-| Engine       | Selected when                                           | Output                                                                  |
-| ------------ | ------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `monogram`   | Name has ≤ 3 letters, or the mood weights it heavily    | Initials inside a geometric container                                   |
-| `wordmark`   | Name has 4–12 letters                                   | Pictogram plus brand name, horizontal or stacked                        |
-| `lettermark` | Minimal or abbreviation brands                          | Letters only, no pictogram                                              |
-| `apparatus`  | Technical, instrument or signage briefs                 | Initials in a chamfered core, framed by hairlines                       |
-| `construct`  | Industrial-software, automation or manufacturing briefs | Initials reversed out of a rigid chamfered plate with a built accent    |
-| `abstract`   | Abstract or generative concepts                         | Seed-driven pure geometry                                               |
-| `emblem`     | Badge, manufacturing or hospitality concepts            | Pictogram and name inside one frame                                     |
-| `pictogram`  | Product, app or icon-led briefs                         | The pictogram alone, ringed or reversed out                             |
-| `badge`      | Industrial, vision or institutional briefs              | A circular instrument badge with a graduated bezel and a centred symbol |
-| `plate`      | Modern product, app or vision briefs                    | A flat tile with concentric depth and pictogram                         |
-| `halftone`   | Print, craft or editorial briefs                        | The initial set as a dot screen                                         |
-| `scanline`   | Developer, cyber or signal briefs                       | The initial cut into horizontal bars                                    |
-| `glyph`      | Logotype, custom-lettering and poster briefs            | Geometric stroke wordmark, plain, on a tile or with an accent rule      |
-| `symbol`     | Symbol-composition and product briefs                   | Constructed orbit, prism, interlock or lens symbol over the name        |
+| Engine       | Selected when                                           | Output                                                                     |
+| ------------ | ------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `monogram`   | Name has ≤ 3 letters, or the mood weights it heavily    | Initials inside a geometric container                                      |
+| `wordmark`   | Name has 4–12 letters                                   | Pictogram plus brand name, horizontal or stacked                           |
+| `lettermark` | Minimal or abbreviation brands                          | Letters only, no pictogram                                                 |
+| `apparatus`  | Technical, instrument or signage briefs                 | Initials in a chamfered core, framed by hairlines                          |
+| `construct`  | Industrial-software, automation or manufacturing briefs | Initials reversed out of a rigid chamfered plate with a built accent       |
+| `abstract`   | Abstract or generative concepts                         | Seed-driven pure geometry                                                  |
+| `emblem`     | Badge, manufacturing or hospitality concepts            | Pictogram and name inside one frame                                        |
+| `pictogram`  | Product, app or icon-led briefs                         | The pictogram alone, ringed or reversed out                                |
+| `badge`      | Industrial, vision or institutional briefs              | A circular instrument badge with a graduated bezel and a centred symbol    |
+| `plate`      | Modern product, app or vision briefs                    | A flat tile with concentric depth and pictogram                            |
+| `halftone`   | Print, craft or editorial briefs                        | The initial set as a dot screen                                            |
+| `scanline`   | Developer, cyber or signal briefs                       | The initial cut into horizontal bars                                       |
+| `glyph`      | Logotype, custom-lettering and poster briefs            | Geometric stroke wordmark, plain, on a tile or with an accent rule         |
+| `symbol`     | Symbol-composition and product briefs                   | Constructed orbit, prism, interlock or lens symbol over the name           |
+| `recipe`     | Name, keywords or brief match a curated symbol recipe   | Flat recipe geometry (fox, cat, whale) in literal, hybrid or abstract mode |
+
+When the name, keywords or brief name a recipe alias (`fox`, `狐狸`, `cat`, `whale` and their
+variants), that literal match routes straight to `recipe` and takes priority over the weighted draw:
+a brand called Fox should look like a fox rather than a generic prism in an orange palette. The
+recipe engine draws the variant selected by concept index (so `variations: 3` shows every variant),
+and `preferences.mode` pins `literal`, `hybrid`, `abstract` or a specific variant id such as
+`fox-sitting`. The palette resolver prefers the recipe's palette ids unless the caller forced a
+palette. A Han-only name with a recipe match is accepted with an empty letter run, because the symbol
+carries the identity; other names with no drawable letters remain invalid.
 
 When the name itself names an object, the router lifts `wordmark`, `emblem`, `pictogram`, `badge` and
 `plate` and trims `abstract`: an abstract mark cannot carry a name. A coined name has no cue and keeps the normal weights,
 so `Zephyr` is free to become a wordmark or an abstract composition. Chinese names lift `wordmark`,
 `glyph`, `symbol` and `emblem` and damp `monogram`, `lettermark`, `halftone` and `scanline`, because a
 Han run carries the name better than a single initial or a Latin-skeleton screen. Short names (≤ 3
-letters) set `glyph` and `symbol` to zero so monogram/lettermark keep their share.
+letters) set `glyph` and `symbol` to zero so monogram/lettermark keep their share; a recipe match wins
+regardless of name length.
 
 ### 4.4 Resolvers
 
@@ -222,6 +235,11 @@ ones it has candidates for:
 | `mode`      | plate      | `solid`, `ring`, `lens`                           |
 | `treatment` | glyph      | `plain`, `tile`, `underline`                      |
 | `mode`      | symbol     | `orbit`, `prism`, `interlock`, `lens`             |
+| `mode`      | recipe     | `literal`, `hybrid`, `abstract`, or a variant id  |
+
+Recipe presentation modes change the lockup grammar: `literal` sets the recipe mark above the brand
+name, `hybrid` encloses it in a ring above the name, and `abstract` draws the mark alone without type.
+A variant id instead pins that specific drawing (for example `fox-head`, `fox-sitting` or `fox-badge`).
 
 Three rules keep it safe, and all three are enforced by tests:
 
@@ -461,6 +479,19 @@ A composed geometric mark: `orbit` (ring, core, accent arc and satellites), `pri
 accent dot), `interlock` (overlapping rings with a core) or `lens` (overlapping discs with an accent
 lens). The whole composition is centred on measured ink, and the full brand name is fitted beneath it
 unless the run is empty, in which case the symbol stands alone.
+
+### Recipe
+
+A semantic symbol drawn from `src/brain/recipes.json`. Each recipe carries bilingual aliases, a palette
+pool and one or more variants, each authored on a 0..100 grid as polygons, circles, ellipses and
+rounded rectangles painted through palette roles. The engine maps a variant to flat paths, places the
+mark above the name in `literal` or `hybrid` mode (or alone in `abstract` mode), and centres the whole
+lockup on measured ink. When the palette background collides with a recipe role (such as
+`deep-ocean`'s background equalling its primary), the primary role falls back to `highlight` so the
+mark never disappears on an opaque canvas. A recipe can carry several variants: `fox` ships a head, a
+sitting silhouette and a badge; `cat` ships head and badge variants; `whale` ships tail and body.
+Forcing `recipe` on a request that matches nothing draws a seeded geometric fallback with the same
+type lockup, so the engine contract holds on every input.
 
 ## 6. Flatness and safety
 

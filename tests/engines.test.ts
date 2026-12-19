@@ -863,7 +863,7 @@ describe('apparatus', () => {
 })
 
 describe('engine registry', () => {
-  it('has exactly the six documented engines', () => {
+  it('has exactly the documented engines', () => {
     expect(Object.keys(ENGINES).toSorted()).toEqual([...ENGINE_NAMES].toSorted())
   })
 

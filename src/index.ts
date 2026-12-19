@@ -139,6 +139,7 @@ export {
   ICONS,
   MOODS,
   PALETTES,
+  RECIPES,
   COLOR_NAMES,
   allFonts,
   fallbackMood,
@@ -146,6 +147,7 @@ export {
   findFont,
   findIcon,
   findPalette,
+  findRecipe,
   isCjkFontId,
   isIdLike,
   isKnownFontId,
@@ -154,6 +156,9 @@ export {
   normaliseColour,
 } from './brain/index'
 
+export { drawRecipeVariant, findRecipeCue, pickRecipeVariant } from './recipes'
+export type { RecipeCue, RecipeDrawOptions } from './recipes'
+export { RECIPE_MODES } from './engines/recipe'
 export { sha256, toHex } from './sha256'
 export { fmt, round, clamp } from './format'
 export { parsePath, transformPath, isSafePathData, arcPath } from './path'
@@ -210,6 +215,15 @@ export type {
   MoodMatch,
   MoodRule,
   PaletteEntry,
+  RecipeCircleShape,
+  RecipeColourRole,
+  RecipeEllipseShape,
+  RecipePolygonShape,
+  RecipeRectShape,
+  RecipeShape,
+  RecipeShapeBase,
+  RecipeVariant,
   ResolvedRequest,
   SVGElement,
+  SymbolRecipe,
 } from './types'

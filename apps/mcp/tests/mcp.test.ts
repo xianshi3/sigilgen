@@ -388,13 +388,14 @@ describe('list_options', () => {
       arguments: { kind: 'engines' },
     })
     const engines = JSON.parse(texts(result).join('')) as { id: string; hint: string }[]
-    expect(engines).toHaveLength(14)
+    expect(engines).toHaveLength(15)
     expect(engines.map(engine => engine.id)).toContain('pictogram')
     expect(engines.map(engine => engine.id)).toContain('badge')
     expect(engines.map(engine => engine.id)).toContain('plate')
     expect(engines.map(engine => engine.id)).toContain('construct')
     expect(engines.map(engine => engine.id)).toContain('glyph')
     expect(engines.map(engine => engine.id)).toContain('symbol')
+    expect(engines.map(engine => engine.id)).toContain('recipe')
     for (const engine of engines) {
       expect(engine.hint.length).toBeGreaterThan(0)
     }
@@ -405,6 +406,20 @@ describe('list_options', () => {
     const result = await client.callTool({ name: 'list_options', arguments: { kind: 'palettes' } })
     const palettes = JSON.parse(texts(result).join('')) as { id: string }[]
     expect(palettes.map(palette => palette.id)).toContain('ink-monolith')
+  })
+
+  it('lists the curated symbol recipes with their aliases and variants', async () => {
+    const { client } = await connect()
+    const result = await client.callTool({ name: 'list_options', arguments: { kind: 'recipes' } })
+    const recipes = JSON.parse(texts(result).join('')) as {
+      id: string
+      aliases: string[]
+      variants: { id: string }[]
+    }[]
+    const fox = recipes.find(recipe => recipe.id === 'fox')
+    expect(fox).toBeDefined()
+    expect(fox?.aliases).toContain('狐狸')
+    expect(fox?.variants.map(variant => variant.id)).toContain('fox-sitting')
   })
 })
 
@@ -419,6 +434,7 @@ describe('resources', () => {
       'sigilgen://options/icons',
       'sigilgen://options/moods',
       'sigilgen://options/palettes',
+      'sigilgen://options/recipes',
       'sigilgen://scene/schema',
     ])
   })

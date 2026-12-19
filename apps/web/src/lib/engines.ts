@@ -25,6 +25,7 @@ export const ENGINE_LABEL: Record<EngineName, MessageKey> = {
   scanline: 'engine.scanline',
   glyph: 'engine.glyph',
   symbol: 'engine.symbol',
+  recipe: 'engine.recipe',
 }
 
 /** One-line explanation shown under the picker. */
@@ -43,6 +44,7 @@ export const ENGINE_HINT: Record<EngineName, MessageKey> = {
   scanline: 'engine.scanlineHint',
   glyph: 'engine.glyphHint',
   symbol: 'engine.symbolHint',
+  recipe: 'engine.recipeHint',
 }
 
 /**
@@ -66,6 +68,7 @@ export const ENGINE_USES_ICON: Record<EngineName | 'auto', boolean> = {
   scanline: false,
   glyph: false,
   symbol: false,
+  recipe: false,
   wordmark: true,
   emblem: true,
   pictogram: true,

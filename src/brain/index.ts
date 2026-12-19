@@ -15,6 +15,7 @@ import fontsData from './fonts.json'
 import cjkCharactersData from './cjk-characters.json'
 import moodsData from './moods.json'
 import palettesData from './palettes.json'
+import recipesData from './recipes.json'
 import {
   ENGINE_NAMES,
   type Brain,
@@ -23,6 +24,8 @@ import {
   type IconEntry,
   type MoodRule,
   type PaletteEntry,
+  type RecipeShape,
+  type SymbolRecipe,
 } from '../types'
 import { isSafePathData } from '../path'
 
@@ -112,6 +115,7 @@ function assertIntegrity(brain: Brain): void {
     }
   }
 
+  assertRecipes(brain.recipes, paletteIds)
   for (const mood of brain.moods) {
     for (const id of mood.paletteIds) {
       if (!paletteIds.has(id)) {
@@ -455,6 +459,120 @@ export const ICONS: readonly IconEntry[] = iconsData.icons.map(entry => ({
   tags: [...entry.tags],
 }))
 
+/**
+ * Copies one recipe shape and defuses the coordinate tuples.
+ *
+ * @param shape - The shape to copy.
+ * @returns A detached copy.
+ */
+function copyRecipeShape(shape: RecipeShape): RecipeShape {
+  if (shape.type === 'polygon') {
+    return {
+      ...shape,
+      points: shape.points.map(([x, y]) => [x, y] as [number, number]),
+    }
+  }
+  return { ...shape }
+}
+
+/**
+ * Returns every numeric coordinate a recipe shape declares.
+ *
+ * @param shape - The shape to inspect.
+ * @returns Its finite-precision coordinates in a flat list.
+ */
+function shapeCoordinates(shape: RecipeShape): number[] {
+  switch (shape.type) {
+    case 'polygon':
+      return shape.points.flat()
+    case 'circle':
+      return [shape.cx, shape.cy, shape.r]
+    case 'ellipse':
+      return [shape.cx, shape.cy, shape.rx, shape.ry]
+    case 'rect':
+      return [shape.x, shape.y, shape.width, shape.height, shape.rx ?? 0]
+  }
+}
+
+/** Every curated symbol recipe. */
+export const RECIPES: readonly SymbolRecipe[] = (
+  recipesData.recipes as unknown as SymbolRecipe[]
+).map(recipe => ({
+  id: recipe.id,
+  title: recipe.title,
+  aliases: [...recipe.aliases],
+  tags: [...recipe.tags],
+  paletteIds: [...recipe.paletteIds],
+  variants: recipe.variants.map(variant => ({
+    id: variant.id,
+    title: variant.title,
+    shapes: variant.shapes.map(shape => copyRecipeShape(shape)),
+  })),
+}))
+
+/** Allowed colour-role names in recipe shapes. */
+const RECIPE_ROLES: ReadonlySet<string> = new Set([
+  'primary',
+  'secondary',
+  'accent',
+  'highlight',
+  'background',
+  'none',
+])
+
+/**
+ * Looks up a symbol recipe by id.
+ *
+ * @param id - Recipe id.
+ * @returns The recipe, or `undefined` when unknown.
+ */
+export function findRecipe(id: string): SymbolRecipe | undefined {
+  return RECIPES.find(entry => entry.id === id)
+}
+
+/**
+ * Throws when the recipe data is internally inconsistent.
+ *
+ * @param recipes - Recipes to validate.
+ * @param paletteIds - Known palette ids.
+ */
+function assertRecipes(recipes: readonly SymbolRecipe[], paletteIds: ReadonlySet<string>): void {
+  const dupeRecipes = duplicateIds(recipes.map(entry => entry.id))
+  if (dupeRecipes.length > 0) {
+    throw new Error(`duplicate recipe ids: ${dupeRecipes.join(', ')}`)
+  }
+  for (const recipe of recipes) {
+    if (recipe.aliases.length === 0 || recipe.variants.length === 0) {
+      throw new Error(`recipe ${recipe.id}: needs aliases and at least one variant`)
+    }
+    for (const paletteId of recipe.paletteIds) {
+      if (!paletteIds.has(paletteId)) {
+        throw new Error(`recipe ${recipe.id}: unknown palette "${paletteId}"`)
+      }
+    }
+    const dupeVariants = duplicateIds(recipe.variants.map(variant => variant.id))
+    if (dupeVariants.length > 0) {
+      throw new Error(`recipe ${recipe.id}: duplicate variants ${dupeVariants.join(', ')}`)
+    }
+    for (const variant of recipe.variants) {
+      if (variant.shapes.length === 0) {
+        throw new Error(`recipe ${recipe.id}/${variant.id}: no shapes`)
+      }
+      for (const shape of variant.shapes) {
+        for (const role of [shape.fill, shape.stroke]) {
+          if (role !== undefined && !RECIPE_ROLES.has(role)) {
+            throw new Error(`recipe ${recipe.id}/${variant.id}: unknown colour role "${role}"`)
+          }
+        }
+        const values = shapeCoordinates(shape)
+        if (values.some(value => !Number.isFinite(value))) {
+          throw new Error(`recipe ${recipe.id}/${variant.id}: shape has a non-finite coordinate`)
+        }
+      }
+    }
+  }
+}
+
 /** Every curated mood rule. */
 export const MOODS: readonly MoodRule[] = moodsData.moods.map(entry => ({
   id: entry.id,
@@ -471,6 +589,7 @@ export const BRAIN: Brain = {
   fonts: FONTS as FontEntry[],
   icons: ICONS as IconEntry[],
   moods: MOODS as MoodRule[],
+  recipes: RECIPES as SymbolRecipe[],
 }
 
 assertIntegrity(BRAIN)

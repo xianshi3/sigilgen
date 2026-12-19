@@ -144,6 +144,9 @@ The curated JSON brain is the design surface of this project, and it is reviewed
   (not stroked) unless the entry says otherwise, and must stay legible at 16 px.
 - **New mood** → append to `src/brain/moods.json`. Every `paletteIds`, `fontIds` and `iconKeys`
   entry must reference an existing resource; a test enforces this.
+- **New or edited recipe** — edit `src/brain/recipes.json`; keep shapes on the 0..100 grid, reference
+  existing palette ids and use stable kebab-case ids for the recipe and its variants. Every alias is
+  matched case-insensitively.
 - **New or edited font** → edit the letterform definitions in `scripts/build-brain.mjs` and run
   `pnpm run build:brain`. Never hand-edit `src/brain/fonts.json`; it is generated.
 
@@ -166,7 +169,8 @@ Reviewers will check:
 
 1. Create `src/engines/<name>.ts` exporting a function that returns `SVGElement[]`.
 2. Register it in `src/engine-router.ts` and add a row to the engine table in the design doc.
-3. Add engine weights to at least one mood in `src/brain/moods.json` so it is reachable.
+3. Add engine weights to at least one mood in `src/brain/moods.json` so it is reachable, or route to
+   it directly from a matched brain rule (as the `recipe` engine does).
 4. Add a routing test and an output-shape test in `tests/engines.test.ts`.
 
 ## Reporting Bugs

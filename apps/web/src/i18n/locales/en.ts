@@ -88,6 +88,8 @@ export const en: Record<MessageKey, string> = {
   'engine.symbol': 'Symbol',
   'engine.glyphHint': 'A wordmark built from geometric stroke letterforms',
   'engine.symbolHint': 'A constructed geometric symbol above the brand name',
+  'engine.recipe': 'Recipe',
+  'engine.recipeHint': 'A literal symbol drawn from the curated recipe for the named object',
 
   'action.reroll': 'Reroll',
   'action.rerollHint': 'Generate again from a different seed',

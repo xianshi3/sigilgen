@@ -19,39 +19,42 @@ curated JSON brain, and the same call always returns the same bytes.
 | `lint_scene`       | Report duplicate, invisible, off-canvas, low-contrast, tiny-text and empty-scene issues with element ids and field paths.                                                                                                                                      |
 | `critique_scene`   | Run the lint and add ink coverage, balance and design notes.                                                                                                                                                                                                   |
 | `export_brand_kit` | Build light/dark logos, horizontal/vertical lockups, mono marks, icon mark/tile, apple-touch source, maskable icon, safe-area guide, tokens, CSS variables and notes; rasterise favicon/ICO/apple/maskable PNG and WebP with `raster`, `sizes`, `ico`, `webp`. |
-| `list_options`     | The ids the generator accepts, one catalogue at a time: `engines`, `palettes`, `fonts` (including CJK weights), `icons`, `moods`.                                                                                                                              |
+| `list_options`     | The ids the generator accepts, one catalogue at a time: `engines`, `palettes`, `fonts` (including CJK weights), `icons`, `moods`, `recipes`.                                                                                                                   |
 
 The brand name's own words are matched as well: `Northwind Coffee` reaches the coffee mood and a
 coffee-cup pictogram without repeating `coffee` in `keywords`. Explicit keywords still outrank the name
-when the two disagree.
+when the two disagree. A request that names a curated symbol recipe (`fox`/`狐狸`, `cat`/`猫`,
+`whale`/`鲸`) routes to the literal `recipe` engine and draws that object's geometry; `preferences.mode`
+accepts `literal`, `hybrid`, `abstract` or a named variant such as `fox-sitting`.
 
 ### `generate_logo` arguments
 
-| Argument        | Type               | Notes                                                                                                                                                                            |
-| --------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`          | string             | **Required.** Latin letters `A`–`Z` and curated Chinese characters are used; other characters are ignored.                                                                       |
-| `keywords`      | string             | Comma or space separated, e.g. `"tech, minimal"`; Chinese design terms map to the mood vocabulary.                                                                               |
-| `brief`         | string             | Free text; its words are matched alongside the keywords.                                                                                                                         |
-| `engine`        | string             | Force an engine: `monogram`, `wordmark`, `lettermark`, `apparatus`, `construct`, `abstract`, `emblem`, `pictogram`, `badge`, `plate`, `halftone`, `scanline`, `glyph`, `symbol`. |
-| `palette`       | string             | A palette id, or a colour list such as `"ink, copper"`.                                                                                                                          |
-| `font` / `icon` | string             | Force a typeface id / pictogram key.                                                                                                                                             |
-| `seed`          | integer            | Mixed into the hash. Default `0`.                                                                                                                                                |
-| `size`          | integer            | Square canvas, 16–4096. Default `512`.                                                                                                                                           |
-| `variations`    | integer            | 1–6 concepts. Default `3`.                                                                                                                                                       |
-| `background`    | boolean            | Emit an opaque background rectangle. Default transparent.                                                                                                                        |
-| `preferences`   | object             | Hold decisions still, e.g. `{"container": "hexagon"}`.                                                                                                                           |
-| `format`        | `svg` \| `summary` | `svg` (default) returns the markup; `summary` returns JSON metadata only.                                                                                                        |
-| `outputDir`     | string             | When set, writes `<stem>-<n>.svg` into that directory.                                                                                                                           |
+| Argument        | Type               | Notes                                                                                                                                                                                      |
+| --------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`          | string             | **Required.** Latin letters `A`–`Z` and curated Chinese characters are used; other characters are ignored.                                                                                 |
+| `keywords`      | string             | Comma or space separated, e.g. `"tech, minimal"`; Chinese design terms map to the mood vocabulary.                                                                                         |
+| `brief`         | string             | Free text; its words are matched alongside the keywords.                                                                                                                                   |
+| `engine`        | string             | Force an engine: `monogram`, `wordmark`, `lettermark`, `apparatus`, `construct`, `abstract`, `emblem`, `pictogram`, `badge`, `plate`, `halftone`, `scanline`, `glyph`, `symbol`, `recipe`. |
+| `palette`       | string             | A palette id, or a colour list such as `"ink, copper"`.                                                                                                                                    |
+| `font` / `icon` | string             | Force a typeface id / pictogram key.                                                                                                                                                       |
+| `seed`          | integer            | Mixed into the hash. Default `0`.                                                                                                                                                          |
+| `size`          | integer            | Square canvas, 16–4096. Default `512`.                                                                                                                                                     |
+| `variations`    | integer            | 1–6 concepts. Default `3`.                                                                                                                                                                 |
+| `background`    | boolean            | Emit an opaque background rectangle. Default transparent.                                                                                                                                  |
+| `preferences`   | object             | Hold decisions still, e.g. `{"container": "hexagon"}`.                                                                                                                                     |
+| `format`        | `svg` \| `summary` | `svg` (default) returns the markup; `summary` returns JSON metadata only.                                                                                                                  |
+| `outputDir`     | string             | When set, writes `<stem>-<n>.svg` into that directory.                                                                                                                                     |
 
 ## Resources
 
-Six JSON resources mirror the tools, for clients that read resources:
+Seven JSON resources mirror the tools, for clients that read resources:
 
 - `sigilgen://options/engines`
 - `sigilgen://options/palettes`
 - `sigilgen://options/fonts`
 - `sigilgen://options/icons`
 - `sigilgen://options/moods`
+- `sigilgen://options/recipes`
 - `sigilgen://scene/schema` — the scene grammar, worked example and `SCENE_JSON_SCHEMA` (the same JSON
   Schema the server derives its Zod input validation from)
 

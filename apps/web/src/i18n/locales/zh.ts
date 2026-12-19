@@ -88,6 +88,8 @@ export const zh = {
   'engine.symbol': '符号构成',
   'engine.glyphHint': '用几何笔画构造的文字标，可加底板或下划线',
   'engine.symbolHint': '由几何基本形构成的符号，下方配品牌名',
+  'engine.recipe': '语义配方',
+  'engine.recipeHint': '按输入命中的精选配方绘制字面符号，如狐狸、猫、鲸',
 
   'action.reroll': '换一批',
   'action.rerollHint': '换一个种子重新生成',

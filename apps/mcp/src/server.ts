@@ -16,7 +16,7 @@
  * - `lint_scene` — checks geometry, tidiness, contrast and canvas fit with field paths.
  * - `critique_scene` — adds coverage, balance and design notes to a lint report.
  * - `export_brand_kit` — builds light/dark, lockup, mono, icon, maskable and token assets.
- * - `list_options` — engine ids, palettes, fonts, pictograms and moods, for clients that do not read
+ * - `list_options` — engine ids, palettes, fonts, pictograms, moods and recipes, for clients that do not read
  *   resources.
  * - `sigilgen://options/*` — the same catalogues as JSON resources.
  */
@@ -30,6 +30,7 @@ import {
   ICONS,
   MOODS,
   PALETTES,
+  RECIPES,
   RasterSupportError,
   SCENE_GUIDE,
   SCENE_JSON_SCHEMA,
@@ -85,10 +86,15 @@ const ENGINE_HINTS: Record<EngineName, string> = {
   glyph:
     'A wordmark built from constructed geometric stroke letterforms — plain, on a tile or with an accent rule.',
   symbol: 'A composed geometric symbol (orbit, prism, interlock or lens) set above the brand name.',
+  recipe:
+    'A literal symbol drawn from a curated geometry recipe when the name or keywords match a concept such as fox, cat or whale.',
 }
 
 /** The catalogues a client can browse, keyed by the name both the tool and the resources use. */
-type CatalogueKind = 'engines' | 'palettes' | 'fonts' | 'icons' | 'moods'
+type CatalogueKind = 'engines' | 'palettes' | 'fonts' | 'icons' | 'moods' | 'recipes'
+
+/** Every catalogue exposed by `list_options` and as a `sigilgen://options/*` resource. */
+const CATALOGUE_KINDS = ['engines', 'palettes', 'fonts', 'icons', 'moods', 'recipes'] as const
 
 /** Scene input schema derived from the library's single-source JSON Schema. */
 const SCENE_INPUT = sceneDocumentSchema.describe(
@@ -166,6 +172,8 @@ function catalogue(kind: CatalogueKind): unknown {
         fontIds: mood.fontIds,
         iconKeys: mood.iconKeys,
       }))
+    case 'recipes':
+      return RECIPES
   }
 }
 
@@ -1124,12 +1132,10 @@ export function createServer(): McpServer {
     {
       title: 'List generator options',
       description:
-        'List the ids generate_logo accepts for one catalogue: engines, palettes, fonts, pictograms ' +
-        'or moods. Returns JSON. The fonts catalogue includes the curated Noto Sans SC CJK weights.',
+        'List the ids generate_logo accepts for one catalogue: engines, palettes, fonts, pictograms, ' +
+        'moods or symbol recipes. Returns JSON. The fonts catalogue includes the curated Noto Sans SC CJK weights.',
       inputSchema: {
-        kind: z
-          .enum(['engines', 'palettes', 'fonts', 'icons', 'moods'])
-          .describe('Which catalogue to return.'),
+        kind: z.enum(CATALOGUE_KINDS).describe('Which catalogue to return.'),
       },
     },
     async ({ kind }) => ({
@@ -1137,7 +1143,7 @@ export function createServer(): McpServer {
     })
   )
 
-  for (const kind of ['engines', 'palettes', 'fonts', 'icons', 'moods'] as const) {
+  for (const kind of CATALOGUE_KINDS) {
     server.registerResource(
       kind,
       `sigilgen://options/${kind}`,

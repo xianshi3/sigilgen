@@ -1,8 +1,9 @@
 /**
- * Chooses which of the fourteen engines draws a concept.
+ * Chooses which of the fifteen engines draws a concept.
  *
- * Routing combines three inputs: the mood's declared engine weights, structural facts about the name
- * (how many letters, how many words, whether it is a Chinese name), and any engine the caller forced.
+ * Routing combines four inputs: a matched symbol recipe, the mood's declared engine weights, structural
+ * facts about the name (how many letters, how many words, whether it is a Chinese name), and any engine
+ * the caller forced.
  *
  * ## Engine selection rules
  *
@@ -22,6 +23,7 @@
  * | `scanline` | developer, cyber or signal briefs | the initial cut into horizontal bars |
  * | `glyph` | logotype and custom-lettering briefs | geometric stroke wordmark with tile or rule |
  * | `symbol` | symbol-composition briefs | constructed geometric symbol over the name |
+ * | `recipe` | the name or keywords match a curated symbol recipe | the recipe's flat geometry above the name |
  */
 
 import { abstract } from './engines/abstract'
@@ -35,6 +37,7 @@ import { lettermark } from './engines/lettermark'
 import { monogram } from './engines/monogram'
 import { pictogram } from './engines/pictogram'
 import { plate } from './engines/plate'
+import { recipe as recipeEngine } from './engines/recipe'
 import { scanline } from './engines/scanline'
 import { symbol } from './engines/symbol'
 import { wordmark } from './engines/wordmark'
@@ -47,6 +50,7 @@ import {
   type EngineName,
   type MoodMatch,
   type ResolvedRequest,
+  type SymbolRecipe,
 } from './types'
 
 /**
@@ -70,6 +74,7 @@ export const ENGINES: Readonly<Record<EngineName, Engine>> = Object.freeze({
   scanline,
   glyph,
   symbol,
+  recipe: recipeEngine,
 })
 
 /** Name length at or below which a monogram is the right default. */
@@ -83,11 +88,13 @@ const WORDMARK_MAX = 12
  *
  * @param request - The validated request.
  * @param mood - The resolved mood.
+ * @param recipe - The matched symbol recipe, when the request names one.
  * @returns A weight per engine, keyed by engine id.
  */
 export function engineWeights(
   request: ResolvedRequest,
-  mood: MoodMatch
+  mood: MoodMatch,
+  recipe: SymbolRecipe | null = null
 ): Record<EngineName, number> {
   /** @type {Record<EngineName, number>} */
   const weights = {
@@ -105,6 +112,7 @@ export function engineWeights(
     scanline: 0,
     glyph: 0,
     symbol: 0,
+    recipe: 0,
   }
 
   for (const engine of ENGINE_NAMES) {
@@ -182,6 +190,14 @@ export function engineWeights(
     weights.abstract = Math.max(0, weights.abstract - 0.5)
   }
 
+  // When the request names a concept a recipe can draw, the literal reading outranks every abstract
+  // interpretation. The weight is deliberately well above the mood range: a brand called Fox should
+  // look like a fox, not like a generic prism that happens to share a palette.
+  if (recipe !== null) {
+    weights.recipe = 12
+    weights.abstract = Math.max(0, weights.abstract - 1)
+  }
+
   return weights
 }
 
@@ -191,13 +207,24 @@ export function engineWeights(
  * @param request - The validated request.
  * @param mood - The resolved mood.
  * @param seed - The deterministic stream for this concept.
+ * @param recipe - The matched symbol recipe, when the request names one.
  * @returns The engine id to use.
  */
-export function route(request: ResolvedRequest, mood: MoodMatch, seed: SeedResolver): EngineName {
+export function route(
+  request: ResolvedRequest,
+  mood: MoodMatch,
+  seed: SeedResolver,
+  recipe: SymbolRecipe | null = null
+): EngineName {
   if (request.engine !== null) {
     return request.engine
   }
-  const weights = engineWeights(request, mood)
+  // A recipe match is a literal reading of the request, not a style vote, so it bypasses the weighted
+  // draw. Variants still vary across concepts and the seed still nudges the drawing.
+  if (recipe !== null) {
+    return 'recipe'
+  }
+  const weights = engineWeights(request, mood, recipe)
   return seed.weighted(ENGINE_NAMES.map(engine => ({ value: engine, weight: weights[engine] })))
 }
 
@@ -207,15 +234,23 @@ export function route(request: ResolvedRequest, mood: MoodMatch, seed: SeedResol
  * @param request - The validated request.
  * @param mood - The resolved mood.
  * @param engine - The engine that was chosen.
+ * @param recipe - The matched symbol recipe, when one applies.
  * @returns A short rationale.
  */
 export function explainRoute(
   request: ResolvedRequest,
   mood: MoodMatch,
-  engine: EngineName
+  engine: EngineName,
+  recipe: SymbolRecipe | null = null
 ): string {
   if (request.engine !== null) {
+    if (engine === 'recipe' && recipe !== null) {
+      return `Engine "recipe" was requested explicitly; semantic recipe "${recipe.id}" applies.`
+    }
     return `Engine "${engine}" was requested explicitly.`
+  }
+  if (engine === 'recipe' && recipe !== null) {
+    return `Engine "recipe": semantic recipe "${recipe.id}" matched the request and outranks the mood weights.`
   }
   const nameLength = request.letters.length
   let structure = `${nameLength}-letter name is too long for a wordmark alone`

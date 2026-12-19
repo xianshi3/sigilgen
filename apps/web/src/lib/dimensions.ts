@@ -7,6 +7,7 @@ import { GLYPH_TREATMENTS } from '@sigilgen/engines/glyph'
 import { ACCENTS } from '@sigilgen/engines/lettermark'
 import { PICTOGRAM_MODES } from '@sigilgen/engines/pictogram'
 import { PLATE_MODES, PLATE_SHAPES } from '@sigilgen/engines/plate'
+import { RECIPE_MODES } from '@sigilgen/engines/recipe'
 import { CONTAINERS, LETTER_LAYOUTS } from '@sigilgen/engines/shared'
 import { SYMBOL_MODES } from '@sigilgen/engines/symbol'
 import { LAYOUTS, TREATMENTS } from '@sigilgen/engines/wordmark'
@@ -59,6 +60,7 @@ export const DIMENSIONS: Record<EngineName, readonly DimensionSpec[]> = {
   scanline: [],
   glyph: [{ dimension: 'treatment', label: 'dimension.treatment', values: GLYPH_TREATMENTS }],
   symbol: [{ dimension: 'mode', label: 'dimension.mode', values: SYMBOL_MODES }],
+  recipe: [{ dimension: 'mode', label: 'dimension.mode', values: RECIPE_MODES }],
 }
 
 /**
