@@ -1,8 +1,8 @@
 /**
- * Chooses which of the twelve engines draws a concept.
+ * Chooses which of the fourteen engines draws a concept.
  *
  * Routing combines three inputs: the mood's declared engine weights, structural facts about the name
- * (how many letters, how many words), and any engine the caller forced.
+ * (how many letters, how many words, whether it is a Chinese name), and any engine the caller forced.
  *
  * ## Engine selection rules
  *
@@ -20,6 +20,8 @@
  * | `plate` | modern product, app or vision briefs | a flat tile with concentric depth and a centred pictogram |
  * | `halftone` | print, craft or editorial briefs | the initial set as a dot screen |
  * | `scanline` | developer, cyber or signal briefs | the initial cut into horizontal bars |
+ * | `glyph` | logotype and custom-lettering briefs | geometric stroke wordmark with tile or rule |
+ * | `symbol` | symbol-composition briefs | constructed geometric symbol over the name |
  */
 
 import { abstract } from './engines/abstract'
@@ -27,14 +29,17 @@ import { apparatus } from './engines/apparatus'
 import { badge } from './engines/badge'
 import { construct } from './engines/construct'
 import { emblem } from './engines/emblem'
+import { glyph } from './engines/glyph'
 import { halftone } from './engines/halftone'
 import { lettermark } from './engines/lettermark'
 import { monogram } from './engines/monogram'
 import { pictogram } from './engines/pictogram'
 import { plate } from './engines/plate'
 import { scanline } from './engines/scanline'
+import { symbol } from './engines/symbol'
 import { wordmark } from './engines/wordmark'
 import { findNameCue } from './name-cues'
+import { hasCjk } from './text'
 import type { SeedResolver } from './seed-resolver'
 import {
   ENGINE_NAMES,
@@ -63,6 +68,8 @@ export const ENGINES: Readonly<Record<EngineName, Engine>> = Object.freeze({
   plate,
   halftone,
   scanline,
+  glyph,
+  symbol,
 })
 
 /** Name length at or below which a monogram is the right default. */
@@ -96,6 +103,8 @@ export function engineWeights(
     plate: 0,
     halftone: 0,
     scanline: 0,
+    glyph: 0,
+    symbol: 0,
   }
 
   for (const engine of ENGINE_NAMES) {
@@ -124,6 +133,11 @@ export function engineWeights(
     weights.badge = 0
     weights.halftone = Math.max(0, weights.halftone - 0.75)
     weights.scanline = Math.max(0, weights.scanline - 0.75)
+    // A two- or three-letter name is already the glyph engine's shortest case; the custom glyph
+    // wordmark and symbol lockup are for names long enough to be read, so they yield to the container
+    // monogram and plain lettermark here.
+    weights.glyph = 0
+    weights.symbol = 0
   } else if (nameLength <= WORDMARK_MAX) {
     weights.wordmark += 1.5
   } else {
@@ -138,6 +152,21 @@ export function engineWeights(
     weights.monogram += 1
     weights.emblem += 0.5
     weights.abstract += 0.5
+  }
+
+  if (hasCjk(request.letters)) {
+    // A Chinese name is set as a full wordmark or constructed glyph rather than reduced to a single
+    // initial: one Han character inside a container carries far less of the name than two or three.
+    // The dot-screen and bar-cut engines are tuned to Latin stroke skeletons and do not suit Han
+    // squares, so they yield to the name-bearing and geometric engines.
+    weights.wordmark += 2.5
+    weights.glyph += 2.5
+    weights.symbol += 1.5
+    weights.emblem += 0.75
+    weights.monogram = Math.max(0, weights.monogram - 0.5)
+    weights.lettermark = Math.max(0, weights.lettermark - 1)
+    weights.halftone = Math.max(0, weights.halftone - 1)
+    weights.scanline = Math.max(0, weights.scanline - 1)
   }
 
   // When the name itself names an object, lift the engines that can show that object. The abstract

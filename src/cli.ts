@@ -14,11 +14,29 @@
  * ```
  */
 
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import process from 'node:process'
+import { buildBrandKit, type BrandKit } from './brand-kit'
+import { isCjkFontId, loadCjkFonts } from './brain/index'
 import { generateLogos, normaliseConfig } from './generate'
-import { hasRasterSupport, rasterise } from './rasterize'
+import {
+  FAVICON_SIZES,
+  hasRasterSupport,
+  rasterise,
+  rasteriseIco,
+  rasteriseSizes,
+  rasteriseWebp,
+} from './rasterize'
+import {
+  SceneError,
+  critiqueScene,
+  lintScene,
+  measureScene,
+  normaliseScene,
+  renderScene,
+} from './scene'
+import { hasCjk } from './text'
 import { ENGINE_NAMES, type GenerateOptions, type LogoResult } from './types'
 
 /**
@@ -48,6 +66,12 @@ const SVG_EXTENSION = '.svg'
 /** Extension used for PNG output. */
 const PNG_EXTENSION = '.png'
 
+/** Extension used for WebP output. */
+const WEBP_EXTENSION = '.webp'
+
+/** Extension used for ICO output. */
+const ICO_EXTENSION = '.ico'
+
 /** Parsed command line. */
 interface Options {
   name: string | null
@@ -65,6 +89,14 @@ interface Options {
   json: boolean
   png: boolean
   pngSize: number
+  webp: boolean
+  ico: boolean
+  sizes: number[] | null
+  brandKit: boolean
+  scenes: string[]
+  measure: boolean
+  lint: boolean
+  critique: boolean
   quiet: boolean
   help: boolean
   version: boolean
@@ -93,7 +125,9 @@ USAGE
   sigilgen --name <brand> [options]
 
 REQUIRED
-  -n, --name <brand>        Brand name. Letters A-Z are used; other characters are ignored.
+  -n, --name <brand>        Brand name. Letters A-Z and curated Han characters are used.
+      --scene <file>        Render a scene document instead of generating a brand logo.
+                            Repeat --scene to batch several documents.
 
 INPUT
   -k, --keywords <list>     Comma or space separated keywords, e.g. "tech, minimal".
@@ -105,13 +139,22 @@ INPUT
   -s, --seed <number>       Numeric seed mixed into the hash. Default 0.
       --size <number>       Square canvas size. Default 512.
 
+SCENES
+      --measure             With --scene, print the painted ink and text metrics as JSON.
+      --lint                With --scene, print geometry/tidiness issues as JSON.
+      --critique            With --scene, print coverage, balance and design notes as JSON.
+
 OUTPUT
   -o, --output <path>       Write files here instead of stdout. Directories are created.
   -N, --variations <1-6>    Number of concepts. Default 3.
       --background          Emit an opaque background rectangle.
       --json                Print a machine-readable summary instead of SVG.
       --png                 Also write a PNG next to each SVG. Requires sharp.
-      --png-size <number>   PNG edge length in pixels. Default 1024.
+      --png-size <number>   PNG/WebP edge length in pixels. Default 1024.
+      --webp                Also write a WebP next to each SVG. Requires sharp.
+      --ico                 Also write a multi-size favicon .ico. Requires sharp.
+      --sizes <list>        Also write PNG icons at comma separated sizes, e.g. 16,32,48,180,512.
+      --brand-kit           With --output, write the full brand kit instead of concept SVGs.
   -q, --quiet               Suppress the summary line on stderr.
   -h, --help                Show this help.
   -v, --version             Show the version.
@@ -122,6 +165,10 @@ EXAMPLES
   sigilgen --name "Ember" --keywords coffee --palette "#2B1B12,cream,rust"
   sigilgen --name "Relay" --keywords "mesh networking" --json
   sigilgen --name "Acme" --keywords owl --png --png-size 1024
+  sigilgen --name "Acme" --keywords tech --output ./out/ --ico --sizes 16,32,48,180
+  sigilgen --name "Northwind" --keywords industrial --output ./kit/ --brand-kit
+  sigilgen --scene mark.scene.json --lint --json
+  sigilgen --scene one.scene.json --scene two.scene.json --output ./scenes/ --png
 
 The same input always produces byte-identical output. SVG output needs no dependencies at all.
 `
@@ -161,6 +208,31 @@ function takeNumber(raw: string, flag: string): number {
 }
 
 /**
+ * Parses a comma separated list of icon edge lengths.
+ *
+ * @param raw - Raw flag value, e.g. `16,32,48`.
+ * @param flag - The flag, for error messages.
+ * @returns Positive integer sizes, deduplicated and ascending.
+ */
+function takeSizes(raw: string, flag: string): number[] {
+  const parts = raw
+    .split(',')
+    .map(part => part.trim())
+    .filter(part => part !== '')
+  if (parts.length === 0) {
+    throw new UsageError(`${flag} needs at least one size, e.g. 16,32,48`)
+  }
+  const sizes = parts.map(part => {
+    const value = takeNumber(part, flag)
+    if (!Number.isInteger(value) || value < 1 || value > 4096) {
+      throw new UsageError(`${flag} sizes must be integers from 1 to 4096, received "${part}"`)
+    }
+    return value
+  })
+  return [...new Set(sizes)].toSorted((a, b) => a - b)
+}
+
+/**
  * Parses `argv`.
  *
  * @param argv - Arguments after the node binary and script path.
@@ -184,6 +256,14 @@ export function parseArgs(argv: readonly string[]): Options {
     json: false,
     png: false,
     pngSize: 1024,
+    webp: false,
+    ico: false,
+    sizes: null,
+    brandKit: false,
+    scenes: [],
+    measure: false,
+    lint: false,
+    critique: false,
     quiet: false,
     help: false,
     version: false,
@@ -272,6 +352,12 @@ export function parseArgs(argv: readonly string[]): Options {
         index = next
         break
       }
+      case '--sizes': {
+        const [value, next] = takeValue(argv, index, arg)
+        options.sizes = takeSizes(value, arg)
+        index = next
+        break
+      }
       case '--background': {
         options.background = true
         break
@@ -282,6 +368,36 @@ export function parseArgs(argv: readonly string[]): Options {
       }
       case '--png': {
         options.png = true
+        break
+      }
+      case '--webp': {
+        options.webp = true
+        break
+      }
+      case '--ico': {
+        options.ico = true
+        break
+      }
+      case '--brand-kit': {
+        options.brandKit = true
+        break
+      }
+      case '--scene': {
+        const [value, next] = takeValue(argv, index, arg)
+        options.scenes.push(value)
+        index = next
+        break
+      }
+      case '--measure': {
+        options.measure = true
+        break
+      }
+      case '--lint': {
+        options.lint = true
+        break
+      }
+      case '--critique': {
+        options.critique = true
         break
       }
       case '-q':
@@ -357,6 +473,66 @@ function summarise(
   }
 }
 
+/** Extra raster formats asked for on the command line. */
+interface ExportOptions {
+  /** Write a PNG at `pngSize` for each concept. */
+  png: boolean
+  /** Edge length for PNG and WebP output. */
+  pngSize: number
+  /** Write a WebP at `pngSize` for each concept. */
+  webp: boolean
+  /** Write a multi-size ICO container for each concept. */
+  ico: boolean
+  /** Explicit PNG icon sizes, empty when not asked. */
+  sizes: readonly number[]
+}
+
+/**
+ * Writes the raster exports for one artwork.
+ *
+ * @param result - A logo concept or SVG string.
+ * @param target - Resolved destination directory.
+ * @param stem - File stem including any concept suffix.
+ * @param options - Which raster formats to write.
+ * @returns The paths written.
+ */
+async function writeRasterExports(
+  result: LogoResult | string,
+  target: string,
+  stem: string,
+  options: ExportOptions
+): Promise<string[]> {
+  const written: string[] = []
+  const write = (path: string, data: Uint8Array | string): void => {
+    try {
+      writeFileSync(path, data)
+    } catch (error) {
+      throw new UsageError(`cannot write "${path}": ${describe(error)}`)
+    }
+    written.push(path)
+  }
+  if (options.png) {
+    const raster = await rasterise(result, { size: options.pngSize })
+    write(join(target, `${stem}${PNG_EXTENSION}`), raster.data)
+  }
+  if (options.webp) {
+    const raster = await rasteriseWebp(result, { size: options.pngSize })
+    write(join(target, `${stem}${WEBP_EXTENSION}`), raster.data)
+  }
+  if (options.ico) {
+    const icoSizes = options.sizes.length > 0 ? options.sizes : [...FAVICON_SIZES, 64]
+    const ico = await rasteriseIco(result, { sizes: icoSizes })
+    write(join(target, `${stem}${ICO_EXTENSION}`), ico.data)
+  }
+  if (options.sizes.length > 0) {
+    const rasters = await rasteriseSizes(result, options.sizes)
+    for (const raster of rasters) {
+      write(join(target, `${stem}-${raster.edge}${PNG_EXTENSION}`), raster.data)
+    }
+  }
+  return written
+}
+
 /**
  * Writes results to disk.
  *
@@ -366,8 +542,7 @@ function summarise(
  * @param results - The generated concepts.
  * @param output - The `--output` path.
  * @param stem - The slugified brand name.
- * @param wantPng - Whether to also write PNG files.
- * @param pngSize - PNG edge length.
+ * @param options - Which raster formats to write alongside each SVG.
  * @returns The paths written, SVG first.
  * @throws {UsageError} When a path cannot be written.
  */
@@ -375,8 +550,7 @@ async function writeFiles(
   results: readonly LogoResult[],
   output: string,
   stem: string,
-  wantPng: boolean,
-  pngSize: number
+  options: ExportOptions
 ): Promise<string[]> {
   const target = resolve(output)
   try {
@@ -388,23 +562,80 @@ async function writeFiles(
   const written: string[] = []
   for (const [index, result] of results.entries()) {
     const suffix = results.length === 1 ? '' : `-${index + 1}`
-    const svgPath = join(target, `${stem}${suffix}${SVG_EXTENSION}`)
+    const fileStem = `${stem}${suffix}`
+    const svgPath = join(target, `${fileStem}${SVG_EXTENSION}`)
     try {
       writeFileSync(svgPath, result.svg, 'utf8')
     } catch (error) {
       throw new UsageError(`cannot write "${svgPath}": ${describe(error)}`)
     }
-    written.push(svgPath)
+    written.push(svgPath, ...(await writeRasterExports(result, target, fileStem, options)))
+  }
+  return written
+}
 
-    if (wantPng) {
-      const pngPath = join(target, `${stem}${suffix}${PNG_EXTENSION}`)
-      const raster = await rasterise(result, { size: pngSize })
-      try {
-        writeFileSync(pngPath, raster.data)
-      } catch (error) {
-        throw new UsageError(`cannot write "${pngPath}": ${describe(error)}`)
-      }
-      written.push(pngPath)
+/**
+ * Writes a brand kit's SVG assets, tokens and manifest into a directory.
+ *
+ * @param kit - The built brand kit.
+ * @param output - Destination directory.
+ * @param stem - File stem for the manifest and optional icon exports.
+ * @param options - Raster exports to render from the kit's icon-tile when asked.
+ * @returns The paths written.
+ * @throws {UsageError} When a file cannot be written.
+ */
+async function writeBrandKitFiles(
+  kit: BrandKit,
+  output: string,
+  stem: string,
+  options: ExportOptions
+): Promise<string[]> {
+  const target = resolve(output)
+  try {
+    mkdirSync(target, { recursive: true })
+  } catch (error) {
+    throw new UsageError(`cannot create output directory "${target}": ${describe(error)}`)
+  }
+  const written: string[] = []
+  const write = (path: string, data: string): void => {
+    try {
+      writeFileSync(path, data, 'utf8')
+    } catch (error) {
+      throw new UsageError(`cannot write "${path}": ${describe(error)}`)
+    }
+    written.push(path)
+  }
+  for (const asset of kit.assets) {
+    write(join(target, asset.filename), asset.svg)
+  }
+  write(join(target, 'tokens.css'), `${kit.cssVariables}\n`)
+  const manifest = {
+    name: kit.name,
+    seed: kit.seed,
+    palette: kit.palette,
+    font: kit.font,
+    concept: kit.concept,
+    tokens: kit.tokens,
+    cssVariables: kit.cssVariables,
+    safeArea: kit.safeArea,
+    notes: kit.notes,
+    iconSizes: kit.iconSizes,
+    assets: kit.assets.map(asset => ({
+      id: asset.id,
+      title: asset.title,
+      description: asset.description,
+      filename: asset.filename,
+      kind: asset.kind,
+      width: asset.width,
+      height: asset.height,
+      background: asset.background,
+    })),
+  }
+  write(join(target, 'brand-kit.json'), `${JSON.stringify(manifest, null, 2)}\n`)
+  if (options.png || options.webp || options.ico || options.sizes.length > 0) {
+    const tile = kit.assets.find(asset => asset.id === 'icon-tile') ?? kit.assets[0]
+    if (tile !== undefined) {
+      written.push(...(await writeRasterExports(tile.svg, target, `${stem}-icon`, options)))
     }
   }
   return written
@@ -414,10 +645,117 @@ async function writeFiles(
  * Describes an unknown thrown value in one line.
  *
  * @param error - The thrown value.
- * @returns A readable message.
+ * @returns A readable message, including a scene field path when known.
  */
 function describe(error: unknown): string {
+  if (error instanceof SceneError) {
+    return error.path === undefined ? error.message : `${error.path}: ${error.message}`
+  }
   return error instanceof Error ? error.message : String(error)
+}
+
+/**
+ * Renders, measures, lints or critiques scene files named on the command line.
+ *
+ * @param options - Parsed options, with at least one `--scene` path.
+ * @param exports - Raster export selection.
+ * @returns The process exit code.
+ */
+async function runSceneMode(options: Options, exports: ExportOptions): Promise<number> {
+  const analyses = options.measure || options.lint || options.critique
+  try {
+    const entries: {
+      file: string
+      scene: ReturnType<typeof normaliseScene>
+      svg: string
+    }[] = []
+    for (const file of options.scenes) {
+      const path = resolve(file)
+      const text = readFileSync(path, 'utf8')
+      const parsed: unknown = JSON.parse(text)
+      if (hasCjk(text) || text.includes('noto-sans-sc-')) {
+        await loadCjkFonts()
+      }
+      const scene = normaliseScene(parsed)
+      if (analyses) {
+        entries.push({ file: path, scene, svg: '' })
+      } else {
+        entries.push({ file: path, scene, svg: renderScene(scene) })
+      }
+    }
+    if (analyses) {
+      const reports = entries.map(entry => {
+        const report: Record<string, unknown> = { file: entry.file }
+        if (options.measure) {
+          report['measure'] = measureScene(entry.scene)
+        }
+        if (options.lint) {
+          report['lint'] = lintScene(entry.scene)
+        }
+        if (options.critique) {
+          report['critique'] = critiqueScene(entry.scene)
+        }
+        return report
+      })
+      const kinds = [
+        options.measure ? 'measure' : null,
+        options.lint ? 'lint' : null,
+        options.critique ? 'critique' : null,
+      ].filter((kind): kind is string => kind !== null)
+      if (reports.length === 1 && kinds.length === 1) {
+        const [only] = reports
+        const [kind] = kinds
+        process.stdout.write(`${JSON.stringify(only?.[kind as string], null, 2)}\n`)
+      } else if (reports.length === 1) {
+        const [onlyReport] = reports
+        const only = onlyReport as Record<string, unknown>
+        const payload: Record<string, unknown> = {}
+        for (const kind of kinds) {
+          payload[kind] = only[kind]
+        }
+        process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`)
+      } else {
+        process.stdout.write(`${JSON.stringify(reports, null, 2)}\n`)
+      }
+      return 0
+    }
+    if (options.output === null) {
+      for (const [index, entry] of entries.entries()) {
+        if (entries.length > 1) {
+          process.stdout.write(
+            `<!-- scene ${index + 1} of ${entries.length}: ${basename(entry.file)} -->\n`
+          )
+        }
+        process.stdout.write(entry.svg)
+      }
+      return 0
+    }
+    const target = resolve(options.output)
+    mkdirSync(target, { recursive: true })
+    const written: string[] = []
+    for (const [index, entry] of entries.entries()) {
+      const base = slugify(
+        entry.scene.title?.trim() || basename(entry.file).replace(/\.[^.]+$/, '')
+      )
+      const stem = entries.length === 1 ? base : `${base}-${index + 1}`
+      const svgPath = join(target, `${stem}${SVG_EXTENSION}`)
+      writeFileSync(svgPath, entry.svg, 'utf8')
+      written.push(svgPath)
+      const scenePath = join(target, `${stem}.scene.json`)
+      writeFileSync(scenePath, `${JSON.stringify(entry.scene, null, 2)}\n`, 'utf8')
+      written.push(scenePath)
+      if (exports.png || exports.webp || exports.ico || exports.sizes.length > 0) {
+        written.push(...(await writeRasterExports(entry.svg, target, stem, exports)))
+      }
+    }
+    if (!options.quiet) {
+      process.stderr.write(`sigilgen: wrote ${written.length} scene file(s) to ${target}\n`)
+    }
+    return 0
+  } catch (error) {
+    process.stderr.write(`sigilgen: ${describe(error)}\n`)
+    return 2
+  }
 }
 
 /**
@@ -443,20 +781,41 @@ export async function main(argv: readonly string[]): Promise<number> {
     process.stdout.write(`${VERSION}\n`)
     return 0
   }
-  if (options.name === null) {
+  if (options.name === null && options.scenes.length === 0) {
     process.stderr.write('sigilgen: --name is required (try --help)\n')
     return 2
   }
 
-  if (options.png && !(await hasRasterSupport())) {
+  const exportOptions: ExportOptions = {
+    png: options.png,
+    pngSize: options.pngSize,
+    webp: options.webp,
+    ico: options.ico,
+    sizes: options.sizes ?? [],
+  }
+  const needsRaster =
+    exportOptions.png || exportOptions.webp || exportOptions.ico || exportOptions.sizes.length > 0
+  if (needsRaster && !(await hasRasterSupport())) {
     process.stderr.write(
-      'sigilgen: --png needs the optional dependency "sharp". Install it, or drop --png to write SVG only.\n'
+      'sigilgen: raster output (--png, --webp, --ico, --sizes) needs the optional dependency "sharp". Install it, or drop the raster flags to write SVG only.\n'
     )
     return 3
   }
+  if (options.scenes.length > 0) {
+    return runSceneMode(options, exportOptions)
+  }
+  const optionsName = options.name
+  if (optionsName === null) {
+    process.stderr.write('sigilgen: --name is required (try --help)\n')
+    return 2
+  }
+  if (options.brandKit && options.output === null) {
+    process.stderr.write('sigilgen: --brand-kit needs --output <dir> to write the kit files\n')
+    return 2
+  }
 
   const config: GenerateOptions = {
-    name: options.name,
+    name: optionsName,
     keywords: options.keywords,
     brief: options.brief,
     size: options.size,
@@ -484,21 +843,58 @@ export async function main(argv: readonly string[]): Promise<number> {
     config.icon = options.icon
   }
 
+  const stem = slugify(optionsName)
+
+  if (options.brandKit) {
+    try {
+      // Validate up front so a bad flag fails before any file is created.
+      normaliseConfig({ ...config, variations: 1 })
+      if (hasCjk(optionsName) || (options.font !== null && isCjkFontId(options.font.trim()))) {
+        await loadCjkFonts()
+      }
+      const kit = buildBrandKit({
+        name: optionsName,
+        keywords: options.keywords,
+        brief: options.brief,
+        size: options.size,
+        seed: options.seed,
+        background: options.background,
+        ...(options.engine === null
+          ? {}
+          : { engine: options.engine as (typeof ENGINE_NAMES)[number] }),
+        ...(options.palette === null ? {} : { palette: options.palette }),
+        ...(options.font === null ? {} : { font: options.font }),
+        ...(options.icon === null ? {} : { icon: options.icon }),
+      })
+      const written = await writeBrandKitFiles(kit, options.output as string, stem, exportOptions)
+      if (!options.quiet) {
+        process.stderr.write(
+          `sigilgen: wrote ${written.length} brand-kit file(s) to ${resolve(options.output as string)}\n`
+        )
+      }
+    } catch (error) {
+      process.stderr.write(`sigilgen: ${describe(error)}\n`)
+      return 1
+    }
+    return 0
+  }
+
   let results: LogoResult[]
   try {
     // Validate up front so a bad flag fails before any file is created.
     normaliseConfig(config)
+    if (hasCjk(optionsName) || (options.font !== null && isCjkFontId(options.font.trim()))) {
+      await loadCjkFonts()
+    }
     results = generateLogos(config)
   } catch (error) {
     process.stderr.write(`sigilgen: ${describe(error)}\n`)
     return 2
   }
 
-  const stem = slugify(options.name)
-
   if (options.output !== null) {
     try {
-      const written = await writeFiles(results, options.output, stem, options.png, options.pngSize)
+      const written = await writeFiles(results, options.output, stem, exportOptions)
       if (!options.quiet) {
         process.stderr.write(
           `sigilgen: wrote ${written.length} file(s) to ${resolve(options.output)}\n`
@@ -513,7 +909,7 @@ export async function main(argv: readonly string[]): Promise<number> {
 
   if (options.json) {
     const summary = summarise(results, {
-      name: options.name,
+      name: optionsName,
       engine: options.engine,
       size: options.size,
       seed: options.seed,
@@ -536,7 +932,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   }
   if (!options.quiet) {
     process.stderr.write(
-      `sigilgen: ${results.length} concept(s) for "${options.name}"; use --json or --output for a summary.\n`
+      `sigilgen: ${results.length} concept(s) for "${optionsName}"; use --json or --output for a summary.\n`
     )
   }
   return 0

@@ -109,7 +109,8 @@ export function resolveFont(
     engine === 'apparatus' ||
     engine === 'construct' ||
     engine === 'halftone' ||
-    engine === 'scanline'
+    engine === 'scanline' ||
+    engine === 'glyph'
   ) {
     preferred = [...LETTERMARK_CATEGORIES]
   } else if (engine === 'wordmark' || engine === 'emblem') {
@@ -160,14 +161,20 @@ export function resolveFont(
  * @returns A short rationale.
  */
 export function explainFont(font: FontEntry, engine: EngineName, forced: string | null): string {
-  const source = forced === null ? 'mood pool' : 'requested'
+  let source = 'mood pool'
+  if (forced !== null) {
+    source = 'requested'
+  } else if (font.family === 'Noto Sans SC') {
+    source = 'curated CJK fallback'
+  }
   const role =
     engine === 'monogram' ||
     engine === 'lettermark' ||
     engine === 'apparatus' ||
     engine === 'construct' ||
     engine === 'halftone' ||
-    engine === 'scanline'
+    engine === 'scanline' ||
+    engine === 'glyph'
       ? 'letterforms must survive at icon size'
       : 'the name has to sit with other elements'
   return `Typeface "${font.family}" (${font.category}, weight ${font.weight}, ${source}): ${role}.`

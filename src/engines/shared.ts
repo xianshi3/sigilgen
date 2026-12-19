@@ -6,7 +6,7 @@
  * engine needs has already been resolved for it.
  */
 
-import { normaliseLetters } from '../text'
+import { normaliseBrandLetters } from '../text'
 import { transformPath, pathBounds } from '../path'
 import {
   capsulePath,
@@ -323,7 +323,7 @@ export function monogramLetters(input: EngineInput): string {
   if (words.length >= 2) {
     const first = (words[0] as string)[0] ?? ''
     const second = (words[1] as string)[0] ?? ''
-    return normaliseLetters(`${first}${second}`)
+    return normaliseBrandLetters(`${first}${second}`)
   }
   return letters.slice(0, 1)
 }
@@ -341,6 +341,6 @@ export function wordmarkLetters(input: EngineInput): string {
   if (words.length < 2) {
     return input.letters
   }
-  const spaced = words.map(word => normaliseLetters(word)).filter(word => word !== '')
+  const spaced = words.map(word => normaliseBrandLetters(word)).filter(word => word !== '')
   return spaced.join(' ')
 }

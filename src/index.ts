@@ -27,7 +27,9 @@ export {
   SCENE_MAX_SIZE,
   SCENE_MAX_TEXT,
   SCENE_MIN_SIZE,
+  critiqueScene,
   duplicateSceneElement,
+  lintScene,
   measureScene,
   normaliseScene,
   renderScene,
@@ -42,24 +44,52 @@ export {
 export type {
   LogoScene,
   LogoSceneSpec,
+  SceneArc,
+  SceneBoolean,
+  SceneBooleanShape,
   SceneBounds,
   SceneCircle,
   SceneColour,
   SceneColourRole,
+  SceneCritique,
+  SceneDots,
   SceneElement,
   SceneElementBase,
   SceneElementMeasure,
   SceneElementSpec,
   SceneEllipse,
+  SceneGrid,
+  SceneGroup,
   SceneIcon,
+  SceneLine,
+  SceneLintIssue,
+  SceneLintReport,
+  SceneLintSeverity,
   SceneMeasure,
   ScenePath,
   ScenePolygon,
+  ScenePolyline,
   SceneRect,
+  SceneRenderOptions,
   SceneRing,
+  SceneSector,
   SceneStar,
   SceneText,
+  SceneTextMeasure,
 } from './scene'
+
+export { SCENE_ELEMENT_TYPES, SCENE_GUIDE, SCENE_JSON_SCHEMA } from './scene-schema'
+export type { JsonSchemaNode } from './scene-schema'
+
+export { brandKitTokenMap, buildBrandKit } from './brand-kit'
+export type {
+  BrandKit,
+  BrandKitAsset,
+  BrandKitAssetKind,
+  BrandKitColour,
+  BrandKitInput,
+  BrandKitSafeArea,
+} from './brand-kit'
 
 export { SeedResolver, seeded } from './seed-resolver'
 
@@ -68,30 +98,95 @@ export { MoodResolver, extractWords, moodResolver, scoreMood } from './mood-reso
 export { ENGINES, engineWeights, explainRoute, route } from './engine-router'
 
 export { serialiseDocument, group } from './serializer'
-export type { SerialiseOptions } from './serializer'
+export type { SerialiseOptions, SerialiseViewBox } from './serializer'
 
-export { rasterise, hasRasterSupport, RasterSupportError } from './rasterize'
-export type { RasteriseOptions, RasterResult } from './rasterize'
+export {
+  APPLE_TOUCH_SIZE,
+  FAVICON_SIZES,
+  MASKABLE_SIZE,
+  RasterSupportError,
+  contactSheet,
+  encodeIco,
+  hasRasterSupport,
+  rasterise,
+  rasteriseIco,
+  rasterisePreviewSheet,
+  rasteriseSizeSheet,
+  rasteriseSizes,
+  rasteriseWebp,
+} from './rasterize'
+export type {
+  ContactSheetItem,
+  ContactSheetOptions,
+  ContactSheetResult,
+  IcoResult,
+  RasterFormat,
+  RasterResult,
+  RasterSizeResult,
+  RasteriseOptions,
+  SizeSheetOptions,
+} from './rasterize'
 
 export {
   BRAIN,
+  CJK_FONT_IDS,
+  CJK_FONT_INFO,
   FONTS,
   ICONS,
   MOODS,
   PALETTES,
   COLOR_NAMES,
+  allFonts,
+  fallbackMood,
+  findCjkFont,
   findFont,
   findIcon,
   findPalette,
-  fallbackMood,
+  isCjkFontId,
+  isIdLike,
+  isKnownFontId,
+  loadCjkFonts,
+  normaliseColour,
 } from './brain/index'
 
 export { sha256, toHex } from './sha256'
 export { fmt, round, clamp } from './format'
 export { parsePath, transformPath, isSafePathData, arcPath } from './path'
-export { measureText, textPath, textInk } from './text'
-export type { TextInk } from './text'
-export { fitText, capHeightForWidth, naturalWidth, opticalTracking } from './engines/metrics'
+export { booleanPolygons, orientPolygon, polygonArea, polygonsPath } from './boolean'
+export type { BooleanOperation, Polygon } from './boolean'
+export { cutRectPath, dotsPath, gridPath, openArcPath, polylinePath, sectorPath } from './geometry'
+export {
+  hasCjk,
+  isSupportedCjk,
+  letterAdvance,
+  measureText,
+  measureTextInk,
+  mergeFonts,
+  normaliseBrandLetters,
+  normaliseLetters,
+  normaliseText,
+  pairKerning,
+  placeTextInk,
+  runAdvance,
+  textInk,
+  textPath,
+} from './text'
+export type {
+  MeasureTextOptions,
+  PlacedText,
+  TextInk,
+  TextInkMetrics,
+  TextMetrics,
+  TextPlacement,
+} from './text'
+export {
+  fitText,
+  capHeightForWidth,
+  fitGlyphRun,
+  naturalWidth,
+  opticalTracking,
+} from './engines/metrics'
+export type { FittedText } from './engines/metrics'
 
 export { ENGINE_NAMES } from './types'
 export type {

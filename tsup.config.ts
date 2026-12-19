@@ -25,7 +25,7 @@ export default defineConfig({
   },
   dts: true,
   clean: true,
-  splitting: false,
+  splitting: true,
   sourcemap: true,
   treeshake: true,
   minify: false,

@@ -7,7 +7,7 @@
 
 import type { SeedResolver } from './seed-resolver'
 
-/** Identifier of one of the twelve rendering engines. */
+/** Identifier of one of the fourteen rendering engines. */
 export type EngineName =
   | 'monogram'
   | 'wordmark'
@@ -21,6 +21,8 @@ export type EngineName =
   | 'plate'
   | 'halftone'
   | 'scanline'
+  | 'glyph'
+  | 'symbol'
 
 /** Every engine, in the canonical order used for iteration and documentation. */
 export const ENGINE_NAMES: readonly EngineName[] = [
@@ -36,6 +38,8 @@ export const ENGINE_NAMES: readonly EngineName[] = [
   'plate',
   'halftone',
   'scanline',
+  'glyph',
+  'symbol',
 ]
 
 /** Visual tone of a typeface family. */
@@ -99,10 +103,12 @@ export interface FontEntry {
   weight: number
   /** Extra tracking, in font units, applied between glyphs. */
   letterSpacing: number
-  /** Uppercase letter to SVG path data. */
+  /** Character to SVG path data. */
   glyphs: Record<string, string>
   /** Vertical metrics and advance widths. */
   metrics: FontMetrics
+  /** Optional pair kerning adjustments in font units, keyed by the two characters. */
+  kerning?: Record<string, number>
   /** Free-form matching tags used by the font resolver. */
   tags: string[]
 }

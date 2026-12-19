@@ -296,15 +296,17 @@ describe('generateLogo', () => {
       const logo = generateLogo({ name: 'Acme', keywords: 'tech', engine })
       ;(logo.icon === null ? withoutIcon : withIcon).push(engine)
     }
-    // `abstract` draws only geometry, and `lettermark`, `apparatus`, `construct`, `halftone` and
-    // `scanline` are type-only by definition.
+    // `abstract`, `symbol` and `glyph` draw only geometry or constructed lettering, and `lettermark`,
+    // `apparatus`, `construct`, `halftone` and `scanline` are type-only by definition.
     expect(withoutIcon.toSorted()).toEqual([
       'abstract',
       'apparatus',
       'construct',
+      'glyph',
       'halftone',
       'lettermark',
       'scanline',
+      'symbol',
     ])
     expect(withIcon.toSorted()).toEqual([
       'badge',
@@ -607,15 +609,29 @@ describe('hostile input', () => {
   })
 
   it('rejects a name with no drawable letters rather than emitting an empty logo', () => {
-    // v1 does not do CJK outlines (see the design doc's non-goals), so a name made only of characters
-    // the brain cannot draw is a clear error, not a silent blank canvas.
-    expect(() => generateLogo({ name: '标志 工作室', keywords: 'design, studio' })).toThrow(
+    // Characters outside the curated Han subset cannot be drawn and are removed; a name with
+    // nothing drawable left is a clear error, not a silent blank canvas.
+    expect(() => generateLogo({ name: '𠀀𠀁', keywords: 'design, studio' })).toThrow(
       /at least one letter/
     )
   })
 
-  it('keeps the drawable part of a mixed-script name', () => {
-    const logo = generateLogo({ name: '标志 Studio', keywords: 'design' })
+  it('requires curated CJK outlines before generating a Chinese name', async () => {
+    expect(() => generateLogo({ name: '现实博客', keywords: 'design, studio' })).toThrow(
+      /loadCjkFonts/
+    )
+    const { loadCjkFonts } = await import('../src/brain/index')
+    await loadCjkFonts()
+    const logo = generateLogo({ name: '现实博客', keywords: 'design, studio' })
+    expect(logo.svg).toContain('<svg')
+    expect(logo.conceptNotes.join(' ')).toContain('Noto Sans SC')
+    expectWellFormed(logo.svg)
+  })
+
+  it('keeps the drawable part of a mixed-script name', async () => {
+    const { loadCjkFonts } = await import('../src/brain/index')
+    await loadCjkFonts()
+    const logo = generateLogo({ name: '现实 Studio', keywords: 'design' })
     expect(logo.svg).toContain('<svg')
     expectWellFormed(logo.svg)
   })

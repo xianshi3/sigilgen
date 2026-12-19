@@ -6,7 +6,7 @@
  * size.
  */
 
-import { letterAdvance, measureText, textInk, type TextInk } from '../text'
+import { letterAdvance, measureText, pairKerning, runAdvance, textInk, type TextInk } from '../text'
 import { pathBounds } from '../path'
 import type { FontEntry } from '../types'
 
@@ -91,14 +91,10 @@ export function fitText(
  * @returns The width in font units.
  */
 export function naturalWidth(font: FontEntry, letters: string, tracking = 0): number {
-  let width = 0
-  for (const letter of letters) {
-    // `measureText` resolves advances through `letterAdvance`, which gives a space its own width
-    // rather than the missing-glyph fallback. This must match it exactly, or a wordmark with a space
-    // is scaled against a width that includes a full capital the drawer never draws.
-    width += letterAdvance(font, letter) + tracking
-  }
-  return width
+  // `measureText` resolves advances through `runAdvance`, which gives a space its own width rather
+  // than the missing-glyph fallback and applies the font's pair kerning. This must match it exactly,
+  // or a wordmark with a space is scaled against a width the drawer never draws.
+  return runAdvance(font, letters, tracking)
 }
 
 /**
@@ -169,6 +165,10 @@ export function fitGlyphRun(
   let minX = Number.POSITIVE_INFINITY
   let maxX = Number.NEGATIVE_INFINITY
   for (const [index, letter] of list.entries()) {
+    const previous = index > 0 ? list[index - 1] : undefined
+    if (previous !== undefined) {
+      cursor += pairKerning(font, previous, letter)
+    }
     const glyph = font.glyphs[letter]
     if (typeof glyph === 'string' && glyph !== '') {
       const bounds = pathBounds(glyph)

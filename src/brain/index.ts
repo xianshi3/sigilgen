@@ -12,6 +12,7 @@
 import iconsData from './icons.json'
 import colorsData from './colors.json'
 import fontsData from './fonts.json'
+import cjkCharactersData from './cjk-characters.json'
 import moodsData from './moods.json'
 import palettesData from './palettes.json'
 import {
@@ -93,9 +94,14 @@ function assertIntegrity(brain: Brain): void {
         throw new Error(`font ${font.id}: glyph ${letter} has invalid path data`)
       }
     }
-    for (const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
+    for (const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,:-/+&%#()') {
       if (font.glyphs[letter] === undefined) {
-        throw new Error(`font ${font.id}: missing glyph ${letter}`)
+        throw new Error(`font ${font.id}: missing glyph ${JSON.stringify(letter)}`)
+      }
+    }
+    for (const [pair, adjust] of Object.entries(font.kerning ?? {})) {
+      if ([...pair].length !== 2 || !Number.isFinite(adjust)) {
+        throw new Error(`font ${font.id}: malformed kerning pair ${JSON.stringify(pair)}`)
       }
     }
   }
@@ -188,8 +194,195 @@ export const FONTS: readonly FontEntry[] = fontsData.fonts.map(entry => ({
     descender: entry.metrics.descender,
     advance: { ...entry.metrics.advance },
   },
+  kerning: Object.fromEntries(
+    Object.entries(entry.kerning ?? {}).filter(
+      (pair): pair is [string, number] => pair[1] !== undefined
+    )
+  ),
   tags: [...entry.tags],
 }))
+
+/**
+ * Ids of the curated CJK weights.
+ *
+ * Declared statically so validation can recognise a Chinese typeface id before the large outline
+ * data has been loaded. The outlines themselves are loaded only when a caller asks for them with
+ * {@link loadCjkFonts}.
+ */
+export const CJK_FONT_IDS = [
+  'noto-sans-sc-regular',
+  'noto-sans-sc-medium',
+  'noto-sans-sc-bold',
+] as const
+
+/** Catalogue metadata for the curated CJK weights, available before their outlines are loaded. */
+export const CJK_FONT_INFO: readonly {
+  id: string
+  family: string
+  category: FontCategory
+  weight: number
+  tags: string[]
+}[] = [
+  {
+    id: 'noto-sans-sc-regular',
+    family: 'Noto Sans SC',
+    category: 'humanist-sans',
+    weight: 400,
+    tags: ['chinese', 'cjk', 'simplified', 'han'],
+  },
+  {
+    id: 'noto-sans-sc-medium',
+    family: 'Noto Sans SC',
+    category: 'humanist-sans',
+    weight: 500,
+    tags: ['chinese', 'cjk', 'simplified', 'han'],
+  },
+  {
+    id: 'noto-sans-sc-bold',
+    family: 'Noto Sans SC',
+    category: 'humanist-sans',
+    weight: 700,
+    tags: ['chinese', 'cjk', 'simplified', 'han'],
+  },
+]
+
+/** Shape of one raw CJK font entry in `cjk.json`. */
+interface RawCjkFont {
+  id: string
+  family: string
+  category: string
+  weight: number
+  letterSpacing: number
+  glyphs: Record<string, string>
+  metrics: {
+    capHeight: number
+    xHeight: number
+    ascender: number
+    descender: number
+    advance: Record<string, number>
+  }
+  kerning?: Record<string, number>
+  tags: string[]
+}
+
+/** Loaded CJK weights, or `null` before {@link loadCjkFonts} has run. */
+let cjkFonts: readonly FontEntry[] | null = null
+
+/** In-flight load, so two concurrent callers share one import. */
+let cjkLoad: Promise<readonly FontEntry[]> | null = null
+
+/**
+ * Reports whether an id names a curated CJK weight.
+ *
+ * @param id - Font id to test.
+ * @returns `true` for one of the three Noto Sans SC weights.
+ */
+export function isCjkFontId(id: string): boolean {
+  return (CJK_FONT_IDS as readonly string[]).includes(id)
+}
+
+/**
+ * Reports whether an id names a font the brain can supply, loaded or not.
+ *
+ * @param id - Font id to test.
+ * @returns `true` when the id is a Latin family or a known CJK weight.
+ */
+export function isKnownFontId(id: string): boolean {
+  return findFont(id) !== undefined || isCjkFontId(id)
+}
+
+/**
+ * Loads the curated CJK outlines on demand.
+ *
+ * The three Noto Sans SC subsets carry 512 curated Han characters plus the Latin and punctuation set,
+ * which is several times the size of the whole Latin brain. Importing them lazily keeps the default
+ * bundle small and lets a browser fetch them only if a Chinese run is actually drawn. Callers that
+ * render synchronously and know they need Chinese text should await this once before calling
+ * `generateLogos` or `renderScene`.
+ *
+ * @returns The loaded CJK weights.
+ */
+export async function loadCjkFonts(): Promise<readonly FontEntry[]> {
+  if (cjkFonts !== null) {
+    return cjkFonts
+  }
+  if (cjkLoad === null) {
+    cjkLoad = import('./cjk.json').then(module => {
+      const data = module as { default?: { fonts?: RawCjkFont[] }; fonts?: RawCjkFont[] }
+      const raw = data.default?.fonts ?? data.fonts ?? []
+      const loaded: FontEntry[] = raw.map(entry => ({
+        id: entry.id,
+        family: entry.family,
+        category: entry.category as FontCategory,
+        weight: entry.weight,
+        letterSpacing: entry.letterSpacing,
+        glyphs: { ...entry.glyphs },
+        metrics: {
+          capHeight: entry.metrics.capHeight,
+          xHeight: entry.metrics.xHeight,
+          ascender: entry.metrics.ascender,
+          descender: entry.metrics.descender,
+          advance: { ...entry.metrics.advance },
+        },
+        kerning: { ...entry.kerning },
+        tags: [...entry.tags],
+      }))
+      for (const font of loaded) {
+        for (const [letter, d] of Object.entries(font.glyphs)) {
+          if (typeof d !== 'string' || d === '' || !isSafePathData(d)) {
+            throw new Error(
+              `font ${font.id}: glyph ${JSON.stringify(letter)} has invalid path data`
+            )
+          }
+        }
+        for (const letter of [
+          ...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,:-/+&%#()',
+          ...cjkCharactersData.characters,
+        ]) {
+          if (font.glyphs[letter] === undefined) {
+            throw new Error(`font ${font.id}: missing glyph ${JSON.stringify(letter)}`)
+          }
+        }
+      }
+      cjkFonts = loaded
+      return loaded
+    })
+    cjkLoad = cjkLoad.catch(error => {
+      cjkLoad = null
+      throw error
+    })
+  }
+  return cjkLoad
+}
+
+/**
+ * Every typeface currently available, Latin plus any CJK weights already loaded.
+ *
+ * @returns The fonts in brain order.
+ */
+export function allFonts(): readonly FontEntry[] {
+  return cjkFonts === null ? FONTS : [...FONTS, ...cjkFonts]
+}
+
+/**
+ * Picks the CJK weight closest to a nominal weight.
+ *
+ * @param weight - Desired weight on the 100–900 scale.
+ * @returns The loaded CJK font, or `undefined` when the CJK data has not been loaded.
+ */
+export function findCjkFont(weight = 400): FontEntry | undefined {
+  if (cjkFonts === null || cjkFonts.length === 0) {
+    return undefined
+  }
+  const [first] = cjkFonts
+  let best = first as FontEntry
+  for (const font of cjkFonts) {
+    if (Math.abs(font.weight - weight) < Math.abs((best as FontEntry).weight - weight)) {
+      best = font
+    }
+  }
+  return best
+}
 
 /** Every curated pictogram. */
 export const ICONS: readonly IconEntry[] = iconsData.icons.map(entry => ({
@@ -251,7 +444,11 @@ export function findPalette(id: string): PaletteEntry | undefined {
  * @returns The font, or `undefined` when no font matches.
  */
 export function findFont(id: string): FontEntry | undefined {
-  return FONTS.find(entry => entry.id === id)
+  const latin = FONTS.find(entry => entry.id === id)
+  if (latin !== undefined) {
+    return latin
+  }
+  return cjkFonts?.find(entry => entry.id === id)
 }
 
 /**

@@ -67,7 +67,8 @@ if (!process.argv.includes('--update')) {
 }
 
 // A file URL rather than a bare path: on Windows the ESM loader rejects `D:\...` outright.
-const { generateLogos } = await import(pathToFileURL(BUNDLE).href)
+const { generateLogos, loadCjkFonts } = await import(pathToFileURL(BUNDLE).href)
+await loadCjkFonts()
 
 /** Inputs chosen to exercise every engine, both palette forms, and the odd name-length boundaries. */
 const CASES = [
@@ -80,9 +81,34 @@ const CASES = [
   // change to `normaliseLetters` passed this check untouched while quietly redrawing every accented
   // name. This case is here so that it cannot happen again.
   { name: 'Café Über', keywords: 'cafe, european', seed: 11, size: 300 },
+  { name: '现实博客', keywords: '设计, 科技', seed: 12, size: 512 },
   { name: 'Vela', keywords: 'marine, travel', variations: 6, seed: 4, size: 512 },
   { name: 'Ironbark', keywords: 'construction, manufacturing', variations: 6, seed: 5, size: 512 },
+  {
+    name: 'Ironbark',
+    keywords: 'construction, manufacturing',
+    engine: 'construct',
+    variations: 6,
+    seed: 5,
+    size: 512,
+  },
   { name: 'Ember', keywords: 'coffee', palette: '#2B1B12,cream,rust', seed: 6, size: 512 },
+  {
+    name: 'Northwind',
+    keywords: 'logotype, poster',
+    engine: 'glyph',
+    variations: 4,
+    seed: 13,
+    size: 512,
+  },
+  {
+    name: 'Northwind',
+    keywords: 'symbol, product',
+    engine: 'symbol',
+    variations: 4,
+    seed: 14,
+    size: 512,
+  },
   {
     name: 'Loop',
     keywords: 'generative geometric abstract',

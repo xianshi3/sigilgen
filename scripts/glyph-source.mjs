@@ -30,7 +30,7 @@ const UPEM = 1000
  * labels need (decimals, ranges, ratios, units, revision marks). A space is added by the extractor
  * below because it carries an advance rather than an outline.
  */
-export const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:-/+&%#()'
+export const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,:-/+&%#()'
 
 /**
  * Formats a coordinate for path data: at most 2 decimals, no trailing zeros, no negative zero.
@@ -57,6 +57,8 @@ export function fmt(value) {
  * @param {number} spec.weight - Nominal weight, on the usual 100–900 scale.
  * @param {string} spec.file - Path under `assets/fonts/`.
  * @param {Record<string, number>} [spec.variation] - Axis values for a variable font.
+ * @param {string} [spec.glyphs] - Characters to extract, instead of the Latin default.
+ * @param {boolean} [spec.kerning] - Extract pair kerning; defaults to true for Latin faces.
  * @param {readonly string[]} spec.tags - Matching tags.
  * @returns {object} A `FontEntry`-shaped object.
  */
@@ -66,13 +68,14 @@ export function extractFamily(spec) {
   const font = spec.variation === undefined ? base : base.getVariation(spec.variation)
   const scale = UPEM / font.unitsPerEm
   const cap = Math.round(font.capHeight * scale)
+  const characters = spec.glyphs ?? GLYPHS
 
   /** @type {Record<string, string>} */
   const glyphs = {}
   /** @type {Record<string, number>} */
   const advance = {}
 
-  for (const letter of `${GLYPHS} `) {
+  for (const letter of `${characters} `) {
     const glyph = font.glyphForCodePoint(letter.codePointAt(0) ?? 0)
     advance[letter] = Math.round(glyph.advanceWidth * scale)
     if (letter === ' ') {
@@ -87,8 +90,14 @@ export function extractFamily(spec) {
     // Both failures are invisible in a path dump and obvious in a rendered word. Letters get 1% of the
     // em of slack because a few designs let a terminal overhang its advance on purpose; punctuation
     // gets 5% because slashes and parentheses are drawn to lean into their neighbours.
-    const slack = UPEM * (/^[A-Z]$/.test(letter) ? 0.01 : 0.05)
+    let slack = UPEM * 0.05
+    if (/^[A-Z]$/.test(letter)) {
+      slack = UPEM * 0.01
+    } else if (/^[a-z]$/.test(letter)) {
+      slack = UPEM * 0.1
+    }
     const ink = glyph.bbox
+    // CJK ink routinely extends past a tight em box vertically; horizontal overflow is still a bug.
     if (ink.minX * scale < -slack || ink.maxX * scale > advance[letter] + slack) {
       throw new Error(
         `font ${spec.id}: glyph ${JSON.stringify(letter)} ink spans ${fmt(ink.minX * scale)}..${fmt(
@@ -97,6 +106,29 @@ export function extractFamily(spec) {
       )
     }
     glyphs[letter] = d
+  }
+
+  /** @type {Record<string, number>} */
+  const kerning = {}
+  if (spec.kerning !== false) {
+    const list = [...characters].filter(character => character !== ' ')
+    // Interleaving every left glyph with every right glyph lets one shaping run per left glyph yield
+    // the whole row: each even position is the left glyph followed by the next right glyph.
+    for (const left of list) {
+      const text = list.map(right => `${left}${right}`).join('')
+      const run = font.layout(text)
+      const leftGlyph = font.glyphForCodePoint(left.codePointAt(0) ?? 0)
+      for (const [index, right] of list.entries()) {
+        const position = run.positions[index * 2]
+        if (position === undefined || run.glyphs[index * 2]?.id !== leftGlyph.id) {
+          continue
+        }
+        const diff = Math.round(position.xAdvance * scale - advance[left])
+        if (diff !== 0) {
+          kerning[`${left}${right}`] = diff
+        }
+      }
+    }
   }
 
   return {
@@ -114,6 +146,7 @@ export function extractFamily(spec) {
       descender: Math.round(Math.max(0, -font.descent) * scale),
       advance,
     },
+    kerning,
     tags: [...spec.tags],
   }
 }

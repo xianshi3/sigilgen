@@ -57,6 +57,242 @@ export function polygonPath(points: readonly Point[]): string {
 }
 
 /**
+ * Builds an open polyline from a list of points.
+ *
+ * @param points - Vertices in order.
+ * @returns Path data without a closing `Z`.
+ */
+export function polylinePath(points: readonly Point[]): string {
+  if (points.length === 0) {
+    return ''
+  }
+  return points
+    .map((point, index) => `${index === 0 ? 'M' : 'L'} ${fmt(point.x)} ${fmt(point.y)}`)
+    .join(' ')
+}
+
+/**
+ * Builds an open elliptical arc from one angle to another.
+ *
+ * @param cx - Ellipse centre x.
+ * @param cy - Ellipse centre y.
+ * @param rx - Horizontal radius.
+ * @param ry - Vertical radius.
+ * @param from - Start angle in degrees, clockwise on screen.
+ * @param to - End angle in degrees, clockwise on screen.
+ * @returns Path data starting with `M`.
+ */
+export function openArcPath(
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  from: number,
+  to: number
+): string {
+  const x = Math.max(rx, 0.01)
+  const y = Math.max(ry, 0.01)
+  const start = (from * Math.PI) / 180
+  const sx = cx + x * Math.cos(start)
+  const sy = cy + y * Math.sin(start)
+  return join([`M ${fmt(sx)} ${fmt(sy)}`, arcPath(cx, cy, x, y, from, to)])
+}
+
+/**
+ * Builds a pie or annular sector spanning `from` to `to`.
+ *
+ * The sector winds positively whichever way the caller's angles run, so overlapping sectors and shapes
+ * beneath merge under `fill-rule: nonzero` instead of erasing one another.
+ *
+ * @param cx - Centre x.
+ * @param cy - Centre y.
+ * @param rx - Outer horizontal radius.
+ * @param ry - Outer vertical radius.
+ * @param inner - Inner radius; `0` produces a solid pie wedge.
+ * @param from - Start angle in degrees.
+ * @param to - End angle in degrees.
+ * @returns Path data.
+ */
+export function sectorPath(
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  inner: number,
+  from: number,
+  to: number
+): string {
+  const outerRx = Math.max(rx, 0.01)
+  const outerRy = Math.max(ry, 0.01)
+  const safeInner = Math.max(0, Math.min(inner, Math.min(outerRx, outerRy) - 0.01))
+  if (safeInner <= 0.005) {
+    const start = (from * Math.PI) / 180
+    const sx = cx + outerRx * Math.cos(start)
+    const sy = cy + outerRy * Math.sin(start)
+    return join([
+      `M ${fmt(cx)} ${fmt(cy)}`,
+      `L ${fmt(sx)} ${fmt(sy)}`,
+      arcPath(cx, cy, outerRx, outerRy, from, to),
+      'Z',
+    ])
+  }
+  const low = Math.min(from, to)
+  const high = Math.max(from, to)
+  const endRad = (high * Math.PI) / 180
+  const startRad = (low * Math.PI) / 180
+  const outerLow = {
+    x: cx + outerRx * Math.cos(startRad),
+    y: cy + outerRy * Math.sin(startRad),
+  }
+  const outerHigh = {
+    x: cx + outerRx * Math.cos(endRad),
+    y: cy + outerRy * Math.sin(endRad),
+  }
+  const innerHigh = {
+    x: cx + safeInner * Math.cos(endRad),
+    y: cy + safeInner * Math.sin(endRad),
+  }
+  return join([
+    `M ${fmt(outerLow.x)} ${fmt(outerLow.y)}`,
+    arcPath(cx, cy, outerRx, outerRy, low, high),
+    `L ${fmt(outerHigh.x)} ${fmt(outerHigh.y)}`,
+    `L ${fmt(innerHigh.x)} ${fmt(innerHigh.y)}`,
+    arcPath(cx, cy, safeInner, safeInner, high, low),
+    'Z',
+  ])
+}
+
+/**
+ * Builds a rectangle with individually cut corners.
+ *
+ * @param x - Left edge.
+ * @param y - Top edge.
+ * @param width - Width.
+ * @param height - Height.
+ * @param cuts - Cut-back distances for `[top-left, top-right, bottom-right, bottom-left]`.
+ * @returns Path data.
+ */
+export function cutRectPath(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  cuts: readonly [number, number, number, number]
+): string {
+  const [tl, tr, br, bl] = cuts.map(value =>
+    Math.max(0, Math.min(value, width / 2, height / 2))
+  ) as [number, number, number, number]
+  const right = x + width
+  const bottom = y + height
+  const points: Point[] = []
+  if (tl > 0) {
+    points.push({ x: x + tl, y })
+  } else {
+    points.push({ x, y })
+  }
+  if (tr > 0) {
+    points.push({ x: right - tr, y }, { x: right, y: y + tr })
+  } else {
+    points.push({ x: right, y })
+  }
+  if (br > 0) {
+    points.push({ x: right, y: bottom - br }, { x: right - br, y: bottom })
+  } else {
+    points.push({ x: right, y: bottom })
+  }
+  if (bl > 0) {
+    points.push({ x: x + bl, y: bottom }, { x, y: bottom - bl })
+  } else {
+    points.push({ x, y: bottom })
+  }
+  if (tl > 0) {
+    points.push({ x, y: y + tl })
+  }
+  return polygonPath(points)
+}
+
+/**
+ * Builds a compact dot matrix inside a box.
+ *
+ * @param x - Box left.
+ * @param y - Box top.
+ * @param width - Box width.
+ * @param height - Box height.
+ * @param columns - Number of columns.
+ * @param rows - Number of rows.
+ * @param radius - Dot radius; derived from the cell when omitted.
+ * @returns Path data with one sub-path per dot.
+ */
+export function dotsPath(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  columns: number,
+  rows: number,
+  radius?: number
+): string {
+  const cols = Math.max(1, Math.round(columns))
+  const rws = Math.max(1, Math.round(rows))
+  const cellW = width / cols
+  const cellH = height / rws
+  const r = Math.max(0.01, radius ?? Math.min(cellW, cellH) * 0.28)
+  const parts: string[] = []
+  for (let row = 0; row < rws; row++) {
+    for (let col = 0; col < cols; col++) {
+      const cx = x + cellW * (col + 0.5)
+      const cy = y + cellH * (row + 0.5)
+      parts.push(discPath(cx, cy, r))
+    }
+  }
+  return join(parts)
+}
+
+/**
+ * Builds a ruled grid of horizontal and vertical lines inside a box.
+ *
+ * @param x - Box left.
+ * @param y - Box top.
+ * @param width - Box width.
+ * @param height - Box height.
+ * @param columns - Number of columns (interior lines are `columns - 1`).
+ * @param rows - Number of rows (interior lines are `rows - 1`).
+ * @param inset - Inset each line from the box edge; defaults to covering the whole box.
+ * @returns Path data.
+ */
+export function gridPath(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  columns: number,
+  rows: number,
+  inset = 0
+): string {
+  const cols = Math.max(1, Math.round(columns))
+  const rws = Math.max(1, Math.round(rows))
+  const left = x
+  const right = x + width
+  const top = y
+  const bottom = y + height
+  const parts: string[] = []
+  for (let col = 1; col < cols; col++) {
+    const lx = roundLine(x + (width / cols) * col)
+    parts.push(`M ${fmt(lx)} ${fmt(top + inset)} L ${fmt(lx)} ${fmt(bottom - inset)}`)
+  }
+  for (let row = 1; row < rws; row++) {
+    const ly = roundLine(y + (height / rws) * row)
+    parts.push(`M ${fmt(left + inset)} ${fmt(ly)} L ${fmt(right - inset)} ${fmt(ly)}`)
+  }
+  return join(parts)
+}
+
+/** Rounds a line position to the emitted precision so grid endpoints never drift. */
+function roundLine(value: number): number {
+  return Math.round(value * 100) / 100
+}
+
+/**
  * Builds a regular polygon.
  *
  * @param cx - Centre x.

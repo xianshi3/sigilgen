@@ -12,6 +12,116 @@
 import { MOODS, fallbackMood } from './brain/index'
 import type { MoodMatch, MoodRule } from './types'
 
+/**
+ * Chinese design terms mapped to the English keywords the mood rules already declare.
+ *
+ * Brand names and briefs written in Chinese are common, while the curated mood vocabulary is English.
+ * Expanding a Han token that contains one of these terms lets a Chinese brief steer the same mood
+ * without duplicating every synonym into the JSON brain or changing scores for Latin requests.
+ */
+const CHINESE_MOOD_ALIASES: readonly (readonly [string, readonly string[]])[] = [
+  ['极简', ['minimal']],
+  ['简约', ['minimal']],
+  ['简洁', ['minimal']],
+  ['编辑', ['editorial']],
+  ['出版', ['editorial']],
+  ['杂志', ['editorial']],
+  ['印刷', ['editorial']],
+  ['软件', ['software']],
+  ['平台', ['software']],
+  ['应用', ['software']],
+  ['开发', ['developer']],
+  ['代码', ['developer']],
+  ['程序', ['developer']],
+  ['网络', ['infrastructure', 'network']],
+  ['数据', ['data']],
+  ['智能', ['ai', 'automation']],
+  ['人工智能', ['ai', 'machine-learning']],
+  ['安全', ['security']],
+  ['隐私', ['privacy']],
+  ['金融', ['fintech']],
+  ['支付', ['fintech']],
+  ['银行', ['banking']],
+  ['投资', ['investment']],
+  ['企业', ['enterprise']],
+  ['咨询', ['consulting']],
+  ['咖啡', ['coffee']],
+  ['食品', ['food']],
+  ['餐饮', ['food']],
+  ['饮品', ['beverage']],
+  ['茶', ['tea']],
+  ['酒', ['wine']],
+  ['手工', ['artisan', 'craft']],
+  ['工艺', ['craft']],
+  ['自然', ['nature']],
+  ['生态', ['ecology']],
+  ['环保', ['sustainability']],
+  ['农业', ['agriculture']],
+  ['海洋', ['marine', 'ocean']],
+  ['航海', ['marine', 'nautical']],
+  ['旅行', ['travel']],
+  ['旅游', ['travel']],
+  ['医疗', ['healthcare', 'medical']],
+  ['健康', ['wellness']],
+  ['健身', ['fitness']],
+  ['运动', ['sport']],
+  ['物流', ['logistics']],
+  ['运输', ['logistics', 'transport']],
+  ['航空', ['aerospace', 'aviation']],
+  ['航天', ['aerospace', 'space']],
+  ['建筑', ['construction', 'building']],
+  ['制造', ['manufacturing']],
+  ['工业', ['industrial']],
+  ['工程', ['engineering']],
+  ['汽车', ['automotive']],
+  ['媒体', ['media']],
+  ['视频', ['video']],
+  ['音乐', ['music']],
+  ['游戏', ['gaming']],
+  ['创意', ['creative']],
+  ['设计', ['design']],
+  ['视觉', ['visual']],
+  ['奢华', ['luxury']],
+  ['高端', ['premium']],
+  ['精品', ['boutique']],
+  ['美妆', ['beauty', 'cosmetics']],
+  ['美容', ['beauty']],
+  ['教育', ['education']],
+  ['学习', ['learning']],
+  ['公益', ['nonprofit']],
+  ['慈善', ['charity']],
+  ['抽象', ['abstract']],
+  ['几何', ['geometric']],
+  ['生成', ['generative']],
+  ['童趣', ['playful']],
+  ['博客', ['media', 'content']],
+]
+
+/** Expands Chinese terms inside words into the mood vocabulary, preserving order and uniqueness. */
+function withChineseAliases(words: readonly string[]): string[] {
+  const found: string[] = []
+  const seen = new Set<string>()
+  for (const word of words) {
+    if (seen.has(word)) {
+      continue
+    }
+    seen.add(word)
+    found.push(word)
+  }
+  for (const [term, aliases] of CHINESE_MOOD_ALIASES) {
+    if (!words.some(word => word.includes(term))) {
+      continue
+    }
+    for (const alias of aliases) {
+      if (!seen.has(alias)) {
+        seen.add(alias)
+        found.push(alias)
+      }
+    }
+  }
+  return found
+}
+
 /** Longest brief considered. Longer text is truncated so pathological input cannot stall the scan. */
 const MAX_BRIEF = 400
 
@@ -36,7 +146,7 @@ export function extractWords(text: string): string[] {
   const trimmed = text.slice(0, MAX_BRIEF).toLowerCase()
   const found: string[] = []
   const seen = new Set<string>()
-  for (const token of trimmed.split(/[^a-z0-9]+/)) {
+  for (const token of trimmed.split(/[^a-z0-9\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]+/)) {
     if (token.length === 0 || token.length > 32 || seen.has(token)) {
       continue
     }
@@ -72,6 +182,14 @@ export function extractWords(text: string): string[] {
 export function matchesWord(word: string, keyword: string): boolean {
   if (word === keyword) {
     return true
+  }
+  if (
+    /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/.test(word) &&
+    /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/.test(keyword)
+  ) {
+    return (
+      word.length >= 2 && keyword.length >= 2 && (word.includes(keyword) || keyword.includes(word))
+    )
   }
   if (word.length < 3 || keyword.length < 3) {
     return false
@@ -144,8 +262,8 @@ export class MoodResolver {
    * @returns The winning mood, all scored candidates, the words considered, and human-readable notes.
    */
   resolve(keywords: string, brief = '', name = ''): MoodMatch {
-    const keywordWords = extractWords(`${keywords} ${brief}`)
-    const nameWords = extractWords(name)
+    const keywordWords = withChineseAliases(extractWords(`${keywords} ${brief}`))
+    const nameWords = withChineseAliases(extractWords(name))
     const words = [...new Set([...keywordWords, ...nameWords])]
     /** @type {Record<string, number>} */
     const scores: Record<string, number> = {}

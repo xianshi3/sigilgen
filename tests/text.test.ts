@@ -109,10 +109,13 @@ describe('textPath', () => {
     // words together and pushed the mark off centre.
     const gap = measureText(font, '1', 1).width
     expect(gap).toBeGreaterThan(0)
-    expect(measureText(font, 'A1B', 1).width - measureText(font, 'AB', 1).width).toBeCloseTo(gap)
+    // Measure and draw with kerning off so this test isolates the undrawable-letter gap itself.
+    expect(
+      measureText(font, 'A1B', 1, 0, false).width - measureText(font, 'AB', 1, 0, false).width
+    ).toBeCloseTo(gap)
 
     // The ink must actually move: `B` sits one advance further right in `A1B` than in `AB`.
-    const inkOf = (letters: string) => pathBounds(textPath(font, letters, 0, 0, 1))!
+    const inkOf = (letters: string) => pathBounds(textPath(font, letters, 0, 0, 1, 0, false))!
     expect(inkOf('A1B').maxX - inkOf('AB').maxX).toBeCloseTo(gap)
     expect(inkOf('A1B').minX).toBeCloseTo(inkOf('AB').minX)
   })

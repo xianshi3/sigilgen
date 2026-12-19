@@ -18,7 +18,9 @@
         "emblem": 1,
         "pictogram": 1,
         "halftone": 0.5,
-        "scanline": 0
+        "scanline": 0,
+        "glyph": 2.4,
+        "symbol": 1.5
       }
     },
     {
@@ -52,7 +54,9 @@
         "emblem": 0.5,
         "pictogram": 1,
         "halftone": 0.5,
-        "scanline": 0
+        "scanline": 0,
+        "glyph": 2.8,
+        "symbol": 1.68
       }
     },
     {
@@ -85,7 +89,9 @@
         "emblem": 0.5,
         "pictogram": 0.5,
         "halftone": 2,
-        "scanline": 1
+        "scanline": 1,
+        "glyph": 2.9,
+        "symbol": 1.68
       }
     },
     {
@@ -129,7 +135,9 @@
         "emblem": 0.5,
         "pictogram": 1.5,
         "halftone": 0.5,
-        "scanline": 1
+        "scanline": 1,
+        "glyph": 3.3,
+        "symbol": 1.88
       }
     },
     {
@@ -165,7 +173,9 @@
         "emblem": 0.5,
         "pictogram": 1.5,
         "halftone": 0.5,
-        "scanline": 2
+        "scanline": 2,
+        "glyph": 3,
+        "symbol": 1.93
       }
     },
     {
@@ -200,7 +210,9 @@
         "emblem": 1,
         "pictogram": 1,
         "halftone": 0.5,
-        "scanline": 1.5
+        "scanline": 1.5,
+        "glyph": 2.9,
+        "symbol": 2.1
       }
     },
     {
@@ -233,7 +245,9 @@
         "emblem": 0.5,
         "pictogram": 2,
         "halftone": 0.5,
-        "scanline": 1
+        "scanline": 1,
+        "glyph": 2.9,
+        "symbol": 2.28
       }
     },
     {
@@ -265,7 +279,9 @@
         "emblem": 2,
         "pictogram": 1,
         "halftone": 0.5,
-        "scanline": 2
+        "scanline": 2,
+        "glyph": 2.7,
+        "symbol": 2
       }
     },
     {
@@ -303,7 +319,9 @@
         "emblem": 3,
         "pictogram": 1.5,
         "halftone": 0.5,
-        "scanline": 1
+        "scanline": 1,
+        "glyph": 2.55,
+        "symbol": 1.93
       }
     },
     {
@@ -336,7 +354,9 @@
         "emblem": 1.5,
         "pictogram": 1,
         "halftone": 0.5,
-        "scanline": 0.5
+        "scanline": 0.5,
+        "glyph": 3,
+        "symbol": 1.9
       }
     },
     {
@@ -370,7 +390,9 @@
         "emblem": 4,
         "pictogram": 0.5,
         "halftone": 2,
-        "scanline": 0
+        "scanline": 0,
+        "glyph": 2.05,
+        "symbol": 1.85
       }
     },
     {
@@ -408,7 +430,9 @@
         "emblem": 4,
         "pictogram": 0.5,
         "halftone": 1.5,
-        "scanline": 0
+        "scanline": 0,
+        "glyph": 2.05,
+        "symbol": 1.85
       }
     },
     {
@@ -441,7 +465,9 @@
         "emblem": 4,
         "pictogram": 0.5,
         "halftone": 1,
-        "scanline": 0
+        "scanline": 0,
+        "glyph": 2.05,
+        "symbol": 1.85
       }
     },
     {
@@ -474,7 +500,9 @@
         "emblem": 4,
         "pictogram": 0.5,
         "halftone": 2,
-        "scanline": 0
+        "scanline": 0,
+        "glyph": 2.1,
+        "symbol": 1.85
       }
     },
     {
@@ -514,7 +542,9 @@
         "emblem": 3,
         "pictogram": 1.5,
         "halftone": 0.5,
-        "scanline": 0
+        "scanline": 0,
+        "glyph": 2.2,
+        "symbol": 1.83
       }
     },
     {
@@ -547,7 +577,9 @@
         "emblem": 3.5,
         "pictogram": 1.5,
         "halftone": 0.5,
-        "scanline": 0
+        "scanline": 0,
+        "glyph": 2.4,
+        "symbol": 2
       }
     },
     {
@@ -584,7 +616,9 @@
         "emblem": 3,
         "pictogram": 1,
         "halftone": 0.5,
-        "scanline": 0
+        "scanline": 0,
+        "glyph": 2.2,
+        "symbol": 1.95
       }
     },
     {
@@ -617,7 +651,9 @@
         "emblem": 2.5,
         "pictogram": 1,
         "halftone": 0.5,
-        "scanline": 0
+        "scanline": 0,
+        "glyph": 2.3,
+        "symbol": 1.88
       }
     },
     {
@@ -655,7 +691,9 @@
         "emblem": 3,
         "pictogram": 1.5,
         "halftone": 0.5,
-        "scanline": 0.5
+        "scanline": 0.5,
+        "glyph": 2.55,
+        "symbol": 1.8
       }
     },
     {
@@ -689,7 +727,9 @@
         "emblem": 3,
         "pictogram": 1,
         "halftone": 0.5,
-        "scanline": 0
+        "scanline": 0,
+        "glyph": 2.5,
+        "symbol": 2.08
       }
     },
     {
@@ -722,7 +762,9 @@
         "emblem": 3,
         "pictogram": 1,
         "halftone": 0.5,
-        "scanline": 1
+        "scanline": 1,
+        "glyph": 2.8,
+        "symbol": 2.25
       }
     },
     {
@@ -755,7 +797,9 @@
         "emblem": 1.5,
         "pictogram": 2,
         "halftone": 0,
-        "scanline": 1
+        "scanline": 1,
+        "glyph": 3,
+        "symbol": 2.4
       }
     },
     {
@@ -794,7 +838,9 @@
         "emblem": 4,
         "pictogram": 1,
         "halftone": 0,
-        "scanline": 1
+        "scanline": 1,
+        "glyph": 2.85,
+        "symbol": 2.4
       }
     },
     {
@@ -826,7 +872,9 @@
         "emblem": 2.5,
         "pictogram": 1.5,
         "halftone": 0,
-        "scanline": 1
+        "scanline": 1,
+        "glyph": 3.2,
+        "symbol": 2.4
       }
     },
     {
@@ -858,7 +906,9 @@
         "emblem": 1.5,
         "pictogram": 1.5,
         "halftone": 1.5,
-        "scanline": 1
+        "scanline": 1,
+        "glyph": 2.5,
+        "symbol": 1.98
       }
     },
     {
@@ -890,7 +940,9 @@
         "emblem": 1,
         "pictogram": 2,
         "halftone": 1.5,
-        "scanline": 2
+        "scanline": 2,
+        "glyph": 2.45,
+        "symbol": 1.9
       }
     },
     {
@@ -932,7 +984,9 @@
         "emblem": 1,
         "pictogram": 1.5,
         "halftone": 2,
-        "scanline": 0.5
+        "scanline": 0.5,
+        "glyph": 2.35,
+        "symbol": 2.15
       }
     },
     {
@@ -965,7 +1019,9 @@
         "emblem": 2,
         "pictogram": 2,
         "halftone": 1.5,
-        "scanline": 0.5
+        "scanline": 0.5,
+        "glyph": 2.4,
+        "symbol": 2.05
       }
     },
     {
@@ -998,7 +1054,9 @@
         "emblem": 2,
         "pictogram": 1,
         "halftone": 1,
-        "scanline": 0
+        "scanline": 0,
+        "glyph": 2.55,
+        "symbol": 1.9
       }
     },
     {
@@ -1030,7 +1088,9 @@
         "emblem": 3,
         "pictogram": 1.5,
         "halftone": 1,
-        "scanline": 0
+        "scanline": 0,
+        "glyph": 2.2,
+        "symbol": 1.95
       }
     },
     {
@@ -1062,7 +1122,9 @@
         "emblem": 2.5,
         "pictogram": 1,
         "halftone": 1,
-        "scanline": 0
+        "scanline": 0,
+        "glyph": 2.65,
+        "symbol": 1.85
       }
     },
     {
@@ -1093,7 +1155,9 @@
         "emblem": 3.5,
         "pictogram": 1,
         "halftone": 1,
-        "scanline": 0
+        "scanline": 0,
+        "glyph": 2.2,
+        "symbol": 1.9
       }
     },
     {
@@ -1123,7 +1187,9 @@
         "emblem": 1,
         "pictogram": 1,
         "halftone": 0.5,
-        "scanline": 0.5
+        "scanline": 0.5,
+        "glyph": 2.6,
+        "symbol": 2.25
       }
     },
     {
@@ -1157,7 +1223,9 @@
         "emblem": 1,
         "pictogram": 1,
         "halftone": 1,
-        "scanline": 0.5
+        "scanline": 0.5,
+        "glyph": 2.1,
+        "symbol": 2.5
       }
     },
     {
@@ -1209,7 +1277,9 @@
         "emblem": 1,
         "pictogram": 2,
         "halftone": 0.3,
-        "scanline": 0.8
+        "scanline": 0.8,
+        "glyph": 2.55,
+        "symbol": 2.05
       }
     }
   ]

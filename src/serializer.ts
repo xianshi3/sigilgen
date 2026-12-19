@@ -68,7 +68,7 @@ const GLOBAL_ATTRS: ReadonlySet<string> = new Set([
 
 /** Attribute value patterns. Anything that fails is rejected, not escaped. */
 const VALUE_RULES: Record<string, RegExp> = {
-  d: /^[MLCZmlcz0-9.,\-+eE\s]*$/,
+  d: /^[MLHVCSQTAZmlhvcsqtaz0-9.,\-+eE\s]*$/,
   points: /^[0-9.,\-+eE\s]+$/,
   fill: /^(none|currentColor|#[0-9a-fA-F]{3,8}|[a-zA-Z]+)$/,
   stroke: /^(none|currentColor|#[0-9a-fA-F]{3,8}|[a-zA-Z]+)$/,
@@ -180,12 +180,39 @@ function serialise(element: SVGElement): string {
   return `${open}${body}</${tag}>`
 }
 
+/** A viewBox rectangle in user units. */
+export interface SerialiseViewBox {
+  /** Left edge of the visible window. */
+  x: number
+  /** Top edge of the visible window. */
+  y: number
+  /** Visible width. */
+  width: number
+  /** Visible height. */
+  height: number
+}
+
 /** Options for {@link serialiseDocument}. */
 export interface SerialiseOptions {
-  /** Square canvas size in user units. */
-  size: number
+  /** Square canvas size in user units. Used when width and height are omitted. */
+  size?: number
+  /** Canvas width in user units. Defaults to size, then to the viewBox width. */
+  width?: number
+  /** Canvas height in user units. Defaults to size, then to the viewBox height. */
+  height?: number
   /** Background colour, or `null` for a transparent canvas. */
   background: string | null
+  /** Explicit viewBox window, used by trim exports; defaults to the whole canvas. */
+  viewBox?: SerialiseViewBox
+}
+
+/** Formats a document dimension without exponent noise. */
+function dimension(value: number): string {
+  if (!Number.isFinite(value)) {
+    return '0'
+  }
+  const rounded = Math.round(value * 100) / 100
+  return String(Object.is(rounded, -0) ? 0 : rounded)
 }
 
 /**
@@ -195,7 +222,7 @@ export interface SerialiseOptions {
  * so the document stays byte-identical for identical input.
  *
  * @param elements - The elements to draw, in paint order.
- * @param options - Canvas size and background colour.
+ * @param options - Canvas size, viewBox and background colour.
  * @returns A complete SVG document.
  * @throws {Error} When any element fails the safety checks.
  */
@@ -203,14 +230,17 @@ export function serialiseDocument(
   elements: readonly SVGElement[],
   options: SerialiseOptions
 ): string {
-  const { size, background } = options
+  const { background, viewBox } = options
+  const width = options.width ?? options.size ?? viewBox?.width ?? 512
+  const height = options.height ?? options.size ?? viewBox?.height ?? width
+  const window = viewBox ?? { x: 0, y: 0, width, height }
   const lines: string[] = [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" role="img">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${dimension(window.x)} ${dimension(window.y)} ${dimension(window.width)} ${dimension(window.height)}" width="${dimension(width)}" height="${dimension(height)}" role="img">`,
   ]
 
   if (background !== null) {
     lines.push(
-      `<rect x="0" y="0" width="${size}" height="${size}" fill="${escapeAttribute(background)}"/>`
+      `<rect x="${dimension(window.x)}" y="${dimension(window.y)}" width="${dimension(window.width)}" height="${dimension(window.height)}" fill="${escapeAttribute(background)}"/>`
     )
   }
 

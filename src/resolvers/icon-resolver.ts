@@ -22,6 +22,8 @@ const ICONLESS_ENGINES: ReadonlySet<EngineName> = new Set([
   'abstract',
   'halftone',
   'scanline',
+  'glyph',
+  'symbol',
 ])
 
 /**

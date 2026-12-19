@@ -120,6 +120,48 @@ describe('parseArgs', () => {
     expect(options.pngSize).toBe(1024)
     expect(options.json).toBe(false)
     expect(options.background).toBe(false)
+    expect(options.webp).toBe(false)
+    expect(options.ico).toBe(false)
+    expect(options.sizes).toBeNull()
+    expect(options.brandKit).toBe(false)
+  })
+
+  it('reads raster and brand-kit flags', () => {
+    const options = parseArgs([
+      '--name',
+      'Acme',
+      '--webp',
+      '--ico',
+      '--sizes',
+      '32,16,32,180',
+      '--brand-kit',
+    ])
+    expect(options.webp).toBe(true)
+    expect(options.ico).toBe(true)
+    expect(options.sizes).toEqual([16, 32, 180])
+    expect(options.brandKit).toBe(true)
+  })
+
+  it('rejects malformed size lists', () => {
+    expect(() => parseArgs(['--name', 'Acme', '--sizes', 'wide'])).toThrow(/needs a number/)
+    expect(() => parseArgs(['--name', 'Acme', '--sizes', '0'])).toThrow(/1 to 4096/)
+    expect(() => parseArgs(['--name', 'Acme', '--sizes', ''])).toThrow(/at least one size/)
+  })
+
+  it('reads repeated scene files and analysis flags', () => {
+    const options = parseArgs([
+      '--scene',
+      'one.scene.json',
+      '--scene',
+      'two.scene.json',
+      '--measure',
+      '--lint',
+      '--critique',
+    ])
+    expect(options.scenes).toEqual(['one.scene.json', 'two.scene.json'])
+    expect(options.measure).toBe(true)
+    expect(options.lint).toBe(true)
+    expect(options.critique).toBe(true)
   })
 
   it('accepts = syntax', () => {
@@ -315,6 +357,106 @@ describe('main', () => {
     await run('--name', 'Acme', '--keywords', 'tech', '--background')
     expect(out).toContain('<rect')
   })
+
+  it('generates a Chinese brand name with the curated CJK subset', async () => {
+    expect(
+      await run('--name', '现实博客', '--keywords', 'design', '--engine', 'glyph', '-N', '1')
+    ).toBe(0)
+    expect(out).toContain('<svg')
+    expect(out).not.toContain('<text')
+  })
+
+  it('accepts the new glyph and symbol engines', async () => {
+    expect(await run('--name', 'Northwind', '--engine', 'glyph', '-N', '1')).toBe(0)
+    expect(out).toContain('<svg')
+    expect(await run('--name', 'Northwind', '--engine', 'symbol', '-N', '1')).toBe(0)
+    expect(out).toContain('<svg')
+  })
+
+  it('writes a full brand kit with --brand-kit', async () => {
+    const target = join(scratch, 'kit')
+    expect(
+      await run(
+        '--name',
+        'Northwind',
+        '--keywords',
+        'industrial',
+        '--output',
+        target,
+        '--brand-kit',
+        '--quiet'
+      )
+    ).toBe(0)
+    const files = readdirSync(target).toSorted()
+    expect(files).toContain('logo-light.svg')
+    expect(files).toContain('logo-dark.svg')
+    expect(files).toContain('lockup-horizontal-light.svg')
+    expect(files).toContain('icon-maskable.svg')
+    expect(files).toContain('tokens.css')
+    expect(files).toContain('brand-kit.json')
+    expect(readFileSync(join(target, 'tokens.css'), 'utf8')).toContain('--brand-primary:')
+  })
+
+  it('requires --output for --brand-kit', async () => {
+    expect(await run('--name', 'Acme', '--brand-kit')).toBe(2)
+    expect(err).toContain('--brand-kit needs --output')
+  })
+})
+
+describe('raster exports', () => {
+  it('reports whether rasterisation is available', async () => {
+    expect(typeof (await hasRasterSupport())).toBe('boolean')
+  })
+
+  it('rejects raster flags with an actionable message when sharp is missing', async () => {
+    if (await hasRasterSupport()) {
+      return
+    }
+    expect(await run('--name', 'Acme', '--webp', '-N', '1')).toBe(3)
+    expect(err).toContain('sharp')
+    expect(await run('--name', 'Acme', '--ico', '-N', '1')).toBe(3)
+    expect(await run('--name', 'Acme', '--sizes', '16,32', '-N', '1')).toBe(3)
+  })
+
+  it('writes WebP, multi-size PNG icons and an ICO when sharp is installed', async () => {
+    if (!(await hasRasterSupport())) {
+      expect(await run('--name', 'Acme', '--ico', '-N', '1')).toBe(3)
+      expect(err).toContain('sharp')
+      return
+    }
+    const target = join(scratch, 'formats')
+    expect(
+      await run(
+        '--name',
+        'Acme',
+        '--keywords',
+        'tech',
+        '-N',
+        '1',
+        '--webp',
+        '--ico',
+        '--sizes',
+        '16,32',
+        '--png-size',
+        '128',
+        '--output',
+        target,
+        '--quiet'
+      )
+    ).toBe(0)
+    const files = readdirSync(target).toSorted()
+    expect(files).toContain('acme.svg')
+    expect(files).toContain('acme.webp')
+    expect(files).toContain('acme.ico')
+    expect(files).toContain('acme-16.png')
+    expect(files).toContain('acme-32.png')
+    const webp = readFileSync(join(target, 'acme.webp'))
+    expect(webp.subarray(0, 4).toString('ascii')).toBe('RIFF')
+    expect(webp.subarray(8, 12).toString('ascii')).toBe('WEBP')
+    const ico = readFileSync(join(target, 'acme.ico'))
+    expect([...ico.subarray(0, 4)]).toEqual([0, 0, 1, 0])
+    expect([...ico.subarray(4, 6)]).toEqual([2, 0])
+  })
 })
 
 describe('png output', () => {
@@ -351,6 +493,91 @@ describe('png output', () => {
     const bytes = readFileSync(join(target, 'acme.png'))
     // PNG magic number.
     expect([...bytes.subarray(0, 4)]).toEqual([137, 80, 78, 71])
+  })
+})
+
+describe('scene mode', () => {
+  const sampleScene = {
+    version: 1,
+    title: 'Sample',
+    width: 400,
+    height: 200,
+    palette: 'ink-monolith',
+    elements: [
+      { type: 'rect', x: 100, y: 50, width: 120, height: 60, fill: 'primary' },
+      { type: 'text', text: 'AV', x: 200, y: 100, size: 32, anchor: 'center' },
+    ],
+  }
+
+  it('renders a scene document to stdout', async () => {
+    const file = join(scratch, 'sample.scene.json')
+    writeFileSync(file, JSON.stringify(sampleScene), 'utf8')
+    expect(await run('--scene', file)).toBe(0)
+    expect(out).toContain('<svg')
+    expect(out).toContain('viewBox="0 0 400 200"')
+  })
+
+  it('reports measure, lint and critique JSON for scene files', async () => {
+    const file = join(scratch, 'report.scene.json')
+    writeFileSync(file, JSON.stringify(sampleScene), 'utf8')
+    expect(await run('--scene', file, '--measure')).toBe(0)
+    const measured = JSON.parse(out) as { texts: { metrics: { capHeight: number } }[] }
+    expect(measured.texts[0]?.metrics.capHeight).toBeCloseTo(32, 1)
+
+    expect(await run('--scene', file, '--lint')).toBe(0)
+    const lint = JSON.parse(out) as { ok: boolean; issues: unknown[] }
+    expect(lint.ok).toBe(true)
+
+    expect(await run('--scene', file, '--critique')).toBe(0)
+    const critique = JSON.parse(out) as { coverage: number; notes: string[] }
+    expect(critique.coverage).toBeGreaterThan(0)
+    expect(critique.notes.length).toBeGreaterThan(0)
+  })
+
+  it('batches several scenes into an output directory', async () => {
+    const first = join(scratch, 'first.scene.json')
+    const second = join(scratch, 'second.scene.json')
+    writeFileSync(first, JSON.stringify(sampleScene), 'utf8')
+    writeFileSync(second, JSON.stringify({ ...sampleScene, title: 'Second Scene' }), 'utf8')
+    const target = join(scratch, 'scenes-out')
+    expect(await run('--scene', first, '--scene', second, '--output', target, '--quiet')).toBe(0)
+    const files = readdirSync(target).toSorted()
+    expect(files).toEqual([
+      'sample-1.scene.json',
+      'sample-1.svg',
+      'second-scene-2.scene.json',
+      'second-scene-2.svg',
+    ])
+  })
+
+  it('reports an invalid scene with its field path', async () => {
+    const file = join(scratch, 'bad.scene.json')
+    writeFileSync(
+      file,
+      JSON.stringify({
+        elements: [{ type: 'rect', x: 0, y: 0, width: 10, height: 10, fill: 'url(#x)' }],
+      }),
+      'utf8'
+    )
+    expect(await run('--scene', file)).toBe(2)
+    expect(err).toContain('elements[0].fill')
+  })
+
+  it('loads CJK outlines for a Chinese scene', async () => {
+    const file = join(scratch, 'cjk.scene.json')
+    writeFileSync(
+      file,
+      JSON.stringify({
+        textCase: 'preserve',
+        width: 400,
+        height: 200,
+        elements: [{ type: 'text', text: '现实博客', x: 200, y: 80, size: 48, anchor: 'center' }],
+      }),
+      'utf8'
+    )
+    expect(await run('--scene', file)).toBe(0)
+    expect(out).toContain('<path')
+    expect(out).not.toContain('<text')
   })
 })
 

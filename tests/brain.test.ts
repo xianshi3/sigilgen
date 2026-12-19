@@ -180,9 +180,14 @@ describe('fonts', () => {
         const left = (bounds as { minX: number }).minX
         const right = advance - (bounds as { maxX: number }).maxX
         // Tiny optical overhangs are part of real designs: Archivo Expanded Black lets `X` reach six
-        // units past its advance. Letters get 1% of the em; punctuation gets 5% because slashes and
-        // parentheses lean into their neighbours, matching the extractor's own guard.
-        const tolerance = /^[A-Z]$/.test(letter) ? 10 : 50
+        // units past its advance, and lowercase italic-leaning terminals can travel much further.
+        // Capitals get 1% of the em, lowercase 10%, punctuation 5% — matching the extractor's guard.
+        let tolerance = 50
+        if (/^[A-Z]$/.test(letter)) {
+          tolerance = 10
+        } else if (/^[a-z]$/.test(letter)) {
+          tolerance = 100
+        }
         expect(left, `${font.id}/${letter} left overhang`).toBeGreaterThanOrEqual(-tolerance)
         expect(right, `${font.id}/${letter} right overhang`).toBeGreaterThanOrEqual(-tolerance)
       }

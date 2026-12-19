@@ -15,6 +15,7 @@
  * identical input always produces byte-identical output.
  */
 
+import { findCjkFont, findFont, isCjkFontId } from './brain/index'
 import { ENGINES, explainRoute, route } from './engine-router'
 import { MoodResolver } from './mood-resolver'
 import { SeedResolver } from './seed-resolver'
@@ -23,7 +24,7 @@ import { explainFont, resolveFont } from './resolvers/font-resolver'
 import { explainIcon, resolveIcon } from './resolvers/icon-resolver'
 import { explainPalette, resolvePalette } from './resolvers/palette-resolver'
 import { clamp } from './format'
-import { normaliseLetters } from './text'
+import { hasCjk, mergeFonts, normaliseBrandLetters } from './text'
 import {
   ENGINE_NAMES,
   type DesignDimension,
@@ -87,7 +88,7 @@ export function normaliseConfig(config: GenerateOptions): ResolvedRequest {
     throw new TypeError(`"name" must be at most ${MAX_NAME} characters`)
   }
 
-  const letters = normaliseLetters(name)
+  const letters = normaliseBrandLetters(name)
   if (letters === '') {
     throw new TypeError(
       `"name" must contain at least one letter; received ${JSON.stringify(config.name)}`
@@ -192,7 +193,7 @@ function buildWords(name: string, keywords: string, brief: string): string[] {
   const source = `${name} ${keywords} ${brief}`.toLowerCase()
   const words: string[] = []
   const seen = new Set<string>()
-  for (const token of source.split(/[^a-z0-9]+/)) {
+  for (const token of source.split(/[^a-z0-9\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]+/)) {
     if (token.length === 0 || token.length > 32 || seen.has(token)) {
       continue
     }
@@ -223,7 +224,27 @@ function generateConcept(request: ResolvedRequest, mood: MoodMatch, index: numbe
   )
 
   const engine = route(request, mood, root.derive('engine'))
-  const font = resolveFont(engine, mood, root.derive('font'), request.font)
+  if (request.font !== null && isCjkFontId(request.font) && findFont(request.font) === undefined) {
+    throw new TypeError(
+      `font "${request.font}" needs the curated CJK outlines; await loadCjkFonts() before generating`
+    )
+  }
+  let font = resolveFont(engine, mood, root.derive('font'), request.font)
+  if (hasCjk(request.letters)) {
+    const cjk = findCjkFont()
+    if (cjk === undefined) {
+      throw new TypeError(
+        'Chinese brand names need the curated Noto Sans SC outlines; await loadCjkFonts() before generating'
+      )
+    }
+    if (request.font === null) {
+      font = findCjkFont(font.weight) ?? cjk
+    } else if (isCjkFontId(request.font)) {
+      font = findFont(request.font) ?? cjk
+    } else {
+      font = mergeFonts(font, findCjkFont(font.weight) ?? cjk)
+    }
+  }
   const palette = resolvePalette(request, mood, root.derive('palette'), index)
   const icon = resolveIcon(engine, mood, root.derive('icon'), request.icon, request.nameWords)
 
@@ -252,6 +273,11 @@ function generateConcept(request: ResolvedRequest, mood: MoodMatch, index: numbe
     explainFont(font, engine, request.font),
     explainPalette(palette, request),
     explainIcon(icon, request.icon, request.nameWords),
+    ...(hasCjk(request.letters)
+      ? [
+          'Chinese brand name: Han characters use the curated 512-character Noto Sans SC subset; characters outside the subset are omitted.',
+        ]
+      : []),
     ...conceptMood.notes,
   ]
 
