@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import {
+  critiqueScene,
   renderScene,
   resolveSceneColour,
   SCENE_DEFAULT_SIZE,
@@ -722,6 +723,12 @@ export function SceneInspector() {
   const resolvedBackground =
     scene.background === null ? 'none' : resolveSceneColour(scene.background, scene)
   const exportBackground = resolvedBackground === 'none' ? undefined : resolvedBackground
+  let critique: ReturnType<typeof critiqueScene> | null = null
+  try {
+    critique = critiqueScene(scene)
+  } catch {
+    critique = null
+  }
   const runExport = (action: () => Promise<void>): void => {
     setExporting(true)
     setExportFailed(false)
@@ -1029,6 +1036,72 @@ export function SceneInspector() {
             setBackground(value === 'none' ? null : value)
           }}
         />
+      </Section>
+
+      <Section title={t('scene.check')}>
+        {critique === null ? (
+          <p className="type-caption text-ink-faint">{t('scene.checkFailed')}</p>
+        ) : (
+          <>
+            <div className="flex items-center justify-between gap-2">
+              <span className="type-caption text-ink-soft">{t('scene.score')}</span>
+              <span className="type-caption tabular-nums text-ink">
+                {critique.lint.score} / 100
+              </span>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-chip bg-[var(--surface-sunken)]">
+              <div
+                className="h-full rounded-chip bg-[var(--accent)] transition-[width] duration-fast"
+                style={{ width: `${Math.max(0, Math.min(100, critique.lint.score))}%` }}
+              />
+            </div>
+            <dl className="flex flex-col gap-1">
+              <div className="flex items-baseline justify-between gap-3 border-b border-[var(--hairline)] py-1">
+                <dt className="type-caps shrink-0 text-ink-faint">{t('scene.coverage')}</dt>
+                <dd className="type-caption tabular-nums text-ink">
+                  {Math.round(critique.coverage * 1000) / 10}%
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-3 border-b border-[var(--hairline)] py-1 last:border-b-0">
+                <dt className="type-caps shrink-0 text-ink-faint">{t('scene.balance')}</dt>
+                <dd className="type-caption text-ink">
+                  {critique.balanced ? t('scene.balanced') : t('scene.unbalanced')}
+                </dd>
+              </div>
+            </dl>
+            {critique.lint.issues.length === 0 ? (
+              <p className="type-caption text-ink-faint">{t('scene.clear')}</p>
+            ) : (
+              <div className="flex flex-col gap-1.5">
+                <span className="type-caption text-ink-soft">
+                  {t('scene.issueCount', { count: critique.lint.issues.length })}
+                </span>
+                <ul className="flex flex-col gap-1">
+                  {critique.lint.issues.slice(0, 6).map((issue, index) => (
+                    <li key={`${issue.code}-${index}`} className="flex items-start gap-1.5">
+                      <span
+                        aria-hidden="true"
+                        className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${
+                          issue.severity === 'error'
+                            ? 'bg-[var(--destructive)]'
+                            : issue.severity === 'warning'
+                              ? 'bg-[var(--warning)]'
+                              : 'bg-[var(--muted-foreground)]'
+                        }`}
+                      />
+                      <div className="min-w-0">
+                        <p className="type-caption text-ink-soft">{issue.message}</p>
+                        {issue.path !== undefined ? (
+                          <p className="type-caption truncate text-ink-faint">{issue.path}</p>
+                        ) : null}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </>
+        )}
       </Section>
 
       <Section title={t('scene.export')}>

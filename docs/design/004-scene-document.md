@@ -129,7 +129,8 @@ centre and place a mark.
 invisible or zero-stroke elements, degenerate geometry, shapes or ink outside the canvas, tiny text,
 low contrast against an opaque background, empty scenes, busy compositions, off-centre ink and render
 errors, plus an `ok` flag and `0..100` score. `critiqueScene(scene)` adds ink coverage as a share of the
-canvas, whether the composition is balanced, and design notes for a model or reader.
+canvas, whether the composition is balanced, and design notes for a model or reader; the Studio shows
+the same score, coverage, balance and findings live in its Check panel.
 
 ## Pipeline
 
@@ -192,6 +193,8 @@ breakpoint, sheet, zoom, backdrops and alignment guides as the generated stage.
 - **Arrange**: align left/centre/right/top/middle/bottom and distribute horizontally or vertically,
   applied to the selected subset or to all visible elements when nothing is selected, as one undoable
   edit.
+- **Live check**: the inspector shows the deterministic lint score, ink coverage, balance and the
+  first findings with field paths, mirroring `lint_scene`/`critique_scene`.
 - **Import current logo**: `sceneFromLogo` turns the generated concept into editable paths, so a reader
   can start from the curated mark rather than a blank page.
 - **Export**: SVG, scene JSON, clipboard, PNG, WebP, multi-size favicon ICO, a batch icon set

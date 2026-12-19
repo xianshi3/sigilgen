@@ -58,7 +58,7 @@ describe('SceneInspector', () => {
     const headings = screen
       .getAllByRole('heading', { level: 2 })
       .map(heading => heading.textContent)
-    expect(headings).toEqual(['Selection', 'Canvas', 'Export'])
+    expect(headings).toEqual(['Selection', 'Canvas', 'Check', 'Export'])
   })
 
   it('shows the selected element and keeps the canvas available below it', () => {
@@ -66,6 +66,9 @@ describe('SceneInspector', () => {
     expect(screen.getByLabelText('Layer name')).toHaveValue('Back plate')
     expect(screen.getByLabelText('Name')).toHaveValue('Acme')
     expect(screen.getByLabelText('X')).toHaveValue(100)
+    expect(screen.getByText('Lint score')).toBeInTheDocument()
+    expect(screen.getByText('Ink coverage')).toBeInTheDocument()
+    expect(screen.getByText('Balance')).toBeInTheDocument()
   })
 
   it('edits crisp stroke controls, fill rule and dash patterns', () => {

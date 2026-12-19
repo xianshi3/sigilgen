@@ -36,20 +36,21 @@ Other scripts:
 `tests/` runs in `jsdom`, which is the only way the browser-only surface is testable at all: persistence
 and its rehydration, the clipboard fallbacks, locale detection and switching.
 
-| File                      | What it holds                                                     |
-| ------------------------- | ----------------------------------------------------------------- |
-| `dimensions.test.ts`      | the dictionaries agree, and every offered value is real           |
-| `studio.test.ts`          | the store, persistence, generation and file naming                |
-| `sceneStore.test.ts`      | the draw document, its history and persistence                    |
-| `sceneStage.test.tsx`     | placing and dragging scene elements with guides                   |
-| `scenePanel.test.tsx`     | draw tools, history controls and layer selection                  |
-| `sceneInspector.test.tsx` | draw inspector order, stroke controls, groups and export controls |
-| `sceneExport.test.ts`     | browser-side ICO container encoding                               |
-| `snapping.test.ts`        | alignment capture distances, targets and thresholds               |
-| `i18n.test.tsx`           | the provider, rendered rather than merely imported                |
-| `desktop.test.tsx`        | the shell bridge, native save and the window strip                |
-| `layout.test.tsx`         | wide/narrow branches, panel symmetry and drawer rules             |
-| `tokens.test.ts`          | contrast contract and scrollbar-gutter placement                  |
+| File                      | What it holds                                                                  |
+| ------------------------- | ------------------------------------------------------------------------------ |
+| `dimensions.test.ts`      | the dictionaries agree, and every offered value is real                        |
+| `studio.test.ts`          | the store, persistence, generation and file naming                             |
+| `sceneStore.test.ts`      | the draw document, its history and persistence                                 |
+| `sceneStage.test.tsx`     | placing and dragging scene elements with guides                                |
+| `scenePanel.test.tsx`     | draw tools, history controls and layer selection                               |
+| `sceneInspector.test.tsx` | draw inspector order, check panel, stroke controls, groups and export controls |
+| `sceneExport.test.ts`     | browser-side ICO container encoding                                            |
+| `inspectorPanel.test.tsx` | generated export actions and brand-kit download panel                          |
+| `snapping.test.ts`        | alignment capture distances, targets and thresholds                            |
+| `i18n.test.tsx`           | the provider, rendered rather than merely imported                             |
+| `desktop.test.tsx`        | the shell bridge, native save and the window strip                             |
+| `layout.test.tsx`         | wide/narrow branches, panel symmetry and drawer rules                          |
+| `tokens.test.ts`          | contrast contract and scrollbar-gutter placement                               |
 
 Three assertions are worth keeping an eye on, because each catches a way this app can quietly break:
 
@@ -180,6 +181,11 @@ backdrops and snapping as the generated stage.
   server's `render_scene` accepts — and keeps the last five by title in local storage, so a document can
   be reopened without finding the download. Opening a file is an undoable edit, and the draft
   autosaves with the design.
+- **Live scene check.** The right panel shows the same `lintScene`/`critiqueScene` result the MCP
+  server reports: readiness score, ink coverage, balance and the first findings with field paths.
+- **Brand kit panel.** In the generated workspace, Build brand kit prepares the light/dark logos,
+  lockups, apple/maskable/icon assets, tokens and notes from the current inputs; individual assets,
+  `tokens.css` and `brand-kit.json` are downloadable from a disclosure.
 - **Export is more than SVG.** The draw inspector copies or saves SVG, renders PNG (~1024px), WebP and a
   16/32/48/64 favicon ICO, and also runs a batch icon set (favicon PNGs, apple-touch 180, 192 icon,
   maskable 512, WebP and ICO values) and a light/dark preview sheet in the browser through

@@ -1,9 +1,12 @@
 import { useState } from 'react'
+import { buildBrandKit, type BrandKit } from '@sigilgen/brand-kit'
+import { loadCjkFonts } from '@sigilgen/brain/index'
+import { hasCjk } from '@sigilgen/text'
 import type { LogoResult } from '@sigilgen/types'
 import { useI18n } from '../../i18n/I18nProvider'
 import { isDesktop } from '../../lib/desktop'
 import { ENGINE_LABEL } from '../../lib/engines'
-import { copyText, downloadSvg, fileStem } from '../../lib/export'
+import { copyText, download, downloadJson, downloadSvg, fileStem } from '../../lib/export'
 import {
   exportSceneIconSet,
   exportSceneIco,
@@ -13,6 +16,7 @@ import {
 import { applyEdits, emptyEdit, parseSvgParts } from '../../lib/svgParts'
 import { useStudio } from '../../store/useStudio'
 import { Button } from '../primitives/Button'
+import { Disclosure } from '../primitives/Disclosure'
 import { RangeField } from '../primitives/RangeField'
 import { Section } from '../primitives/Section'
 import { Toggle } from '../primitives/Toggle'
@@ -56,6 +60,9 @@ export function InspectorPanel({ concept }: InspectorPanelProps) {
   const [saving, setSaving] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [exportFailed, setExportFailed] = useState(false)
+  const [kit, setKit] = useState<BrandKit | null>(null)
+  const [kitBuilding, setKitBuilding] = useState(false)
+  const [kitFailed, setKitFailed] = useState(false)
   const desktop = isDesktop()
   const backgroundRequested = useStudio(state => state.background)
 
@@ -111,6 +118,72 @@ export function InspectorPanel({ concept }: InspectorPanelProps) {
       .finally(() => {
         setExporting(false)
       })
+  }
+  const buildKit = (): void => {
+    const state = useStudio.getState()
+    setKitBuilding(true)
+    setKitFailed(false)
+    void (async () => {
+      if (hasCjk(state.name)) {
+        await loadCjkFonts()
+      }
+      const palette = state.palette.trim()
+      const font = state.font.trim()
+      const icon = state.icon.trim()
+      const preferences = state.preferences
+      const next = buildBrandKit({
+        name: state.name.trim() || name,
+        keywords: state.keywords,
+        brief: state.brief,
+        seed: state.seed,
+        size: state.size,
+        background: state.background,
+        ...(state.engine === 'auto' ? {} : { engine: state.engine }),
+        ...(palette === '' ? {} : { palette }),
+        ...(font === '' ? {} : { font }),
+        ...(icon === '' ? {} : { icon }),
+        ...(Object.keys(preferences).length === 0 ? {} : { preferences }),
+      })
+      setKit(next)
+    })()
+      .catch(() => {
+        setKit(null)
+        setKitFailed(true)
+      })
+      .finally(() => {
+        setKitBuilding(false)
+      })
+  }
+  const downloadKit = (): void => {
+    if (kit === null) {
+      return
+    }
+    for (const asset of kit.assets) {
+      download(asset.filename, new Blob([asset.svg], { type: 'image/svg+xml' }))
+    }
+    download('tokens.css', new Blob([`${kit.cssVariables}\n`], { type: 'text/css' }))
+    downloadJson('brand-kit.json', {
+      name: kit.name,
+      seed: kit.seed,
+      palette: kit.palette,
+      font: kit.font,
+      concept: kit.concept,
+      tokens: kit.tokens,
+      cssVariables: kit.cssVariables,
+      safeArea: kit.safeArea,
+      notes: kit.notes,
+      iconSizes: kit.iconSizes,
+      assets: kit.assets.map(asset => ({
+        id: asset.id,
+        title: asset.title,
+        description: asset.description,
+        filename: asset.filename,
+        kind: asset.kind,
+        width: asset.width,
+        height: asset.height,
+        background: asset.background,
+      })),
+    })
   }
 
   return (
@@ -450,6 +523,61 @@ export function InspectorPanel({ concept }: InspectorPanelProps) {
             {t('scene.exportFailed')}
           </p>
         ) : null}
+      </Section>
+
+      <Section title={t('brandKit.title')}>
+        <p className="type-caption text-ink-faint">{t('brandKit.hint')}</p>
+        <Button
+          size="sm"
+          variant="secondary"
+          className="w-full"
+          disabled={kitBuilding}
+          onClick={buildKit}
+        >
+          {kitBuilding ? t('brandKit.building') : t('brandKit.build')}
+        </Button>
+        {kitFailed ? (
+          <p role="alert" className="type-caption text-ink">
+            {t('brandKit.failed')}
+          </p>
+        ) : null}
+        {kit === null ? null : (
+          <>
+            <p className="type-caption text-ink-soft">
+              {t('brandKit.summary', { assets: kit.assets.length, tokens: kit.tokens.length })}
+            </p>
+            <Button size="sm" variant="primary" className="w-full" onClick={downloadKit}>
+              {t('brandKit.downloadAll')}
+            </Button>
+            <Disclosure title={t('brandKit.assets')} summary={kit.assets.length}>
+              <div className="grid grid-cols-2 gap-1">
+                {kit.assets.map(asset => (
+                  <Button
+                    key={asset.id}
+                    size="sm"
+                    variant="secondary"
+                    title={asset.title}
+                    onClick={() => {
+                      download(asset.filename, new Blob([asset.svg], { type: 'image/svg+xml' }))
+                    }}
+                  >
+                    {asset.id}
+                  </Button>
+                ))}
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                className="mt-1 w-full"
+                onClick={() => {
+                  download('tokens.css', new Blob([`${kit.cssVariables}\n`], { type: 'text/css' }))
+                }}
+              >
+                tokens.css
+              </Button>
+            </Disclosure>
+          </>
+        )}
       </Section>
     </>
   )
