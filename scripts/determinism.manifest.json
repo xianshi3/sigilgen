@@ -1,20 +1,23 @@
 {
   "cases": {
     "lettermark|graphite-signal|inter-light|-|fd5182a780c9": "bb114dfcf377fcbf78dd39814851dcb5e635fd319f2efe0ce6c0d490d49034a9",
-    "monogram|neon-synth|inter-semibold|terminal-window|45c95219ae0d": "d9393adf68a08b26e6e6bf3f54f6539839f60adab06b4aac456aac73e89bb547",
-    "wordmark|signal-amber|space-grotesk-bold|coffee-cup|17567241434e": "dc3cd180e6493c5576132cb5d6b801db664ca5482357a84b13ebd4b16556d1df",
+    "recipe|carbon-transit|inter-semibold|terminal-window|45c95219ae0d": "66d01c1290138f5e6e3b315a553797375a1d6faba6af873a30480c5df010f888",
+    "recipe|terracotta-kiln|plex-serif-regular|coffee-cup|17567241434e": "26cac8d8c3b9f0d8d1a275e5b6b66eaa44fa8b4bf2201255984381c48f6bdece",
     "symbol|gold-atelier|plex-serif-regular|-|ce0c746da272": "4d0e0792cde802c7ba22b753d06b0e0539ebfb03e04b61dc560e414307fd0245",
-    "wordmark|paper-ledger|space-grotesk-bold|coffee-cup|2f05a12f3174": "e2112f4d4c4a159e00cc3720ab64cb4b4824c14f077318844e89d9a063ac14a0",
-    "wordmark|cobalt-arcade|noto-sans-sc-bold|headphones|52a6d74210d1": "f52c73eb85c4c8472fe3115c5087b458e4e270d3c117378469cde34ea864c31c",
+    "recipe|signal-amber|plex-serif-regular|coffee-cup|2f05a12f3174": "9ed9eea5467f0c7dfa93e55feb534fd2d69c4653a245ce18b2896f1870226226",
+    "recipe|cobalt-forge|noto-sans-sc-bold|blueprint-draft|52a6d74210d1": "04962e624f7dbc0a5ef0366b11e97ef842cce203b1555c28b5dade8ec10e40dc",
     "plate|azure-current|space-grotesk-medium|ship-wheel|eb5e61c8085d, pictogram|signal-amber|space-grotesk-bold|hot-air-balloon|037d32adf0d4, symbol|signal-amber|space-grotesk-medium|-|b912c417a1d8, plate|citrus-pop|archivo-regular|compass-draft|f38c0962789f, wordmark|turquoise-tide|inter-regular|compass-draft|35817d964746, symbol|citrus-pop|space-grotesk-bold|-|2a83bf4edf6e": "efa6b4ac6bb7398a0246f47ed52ce2c4450a0eb9796cf764c4d9596f70d7740f",
-    "wordmark|steel-forge|inter-bold|hard-hat|966b431d42b7, glyph|cobalt-forge|inter-bold|-|d83d90363bf9, emblem|cobalt-forge|inter-bold|blueprint-draft|98fdce69fbe8, plate|cobalt-forge|inter-bold|wrench|bfb7e6fbb7fc, glyph|cobalt-forge|inter-semibold|-|b0ec8c7f443f, lettermark|cobalt-forge|inter-bold|-|d5519ec8984f": "584f1909004b8d01314f08c568066b3a8b57c080f38d117d5283accc9f1ea32d",
-    "construct|steel-forge|inter-semibold|-|e41075845eaf, construct|carbon-transit|inter-bold|-|60130c1aaa89, construct|steel-forge|inter-bold|-|1f0930574fca, construct|steel-forge|inter-bold|-|e0bd2cd5edec, construct|steel-forge|inter-bold|-|57dbb732e8c8, construct|steel-forge|inter-semibold|-|dee99c40fc7a": "80efab2e7ee67ff58acc7706cc6eb8c272220528c53a7aa7c2dce6781958a403",
-    "emblem|custom-coffee|archivo-regular|flame-kitchen|280972664eb4": "2f40c553fe911a2eca4e3ff882be0a4e591e20028bc10ad25b282ade7bc167c1",
+    "recipe|carbon-transit|inter-semibold|hard-hat|966b431d42b7, recipe|carbon-transit|inter-semibold|hard-hat|d83d90363bf9, recipe|carbon-transit|inter-bold|hard-hat|98fdce69fbe8, recipe|signal-amber|inter-bold|hard-hat|bfb7e6fbb7fc, recipe|steel-forge|plex-serif-semibold|hard-hat|b0ec8c7f443f, recipe|signal-amber|inter-bold|hard-hat|d5519ec8984f": "31f73dcc2e607b536e0917b124026b88c13046b54e42b7b3672ccb44b8ef3b03",
+    "construct|signal-amber|inter-semibold|-|e41075845eaf, construct|carbon-transit|inter-bold|-|60130c1aaa89, construct|carbon-transit|inter-bold|-|1f0930574fca, construct|signal-amber|inter-bold|-|e0bd2cd5edec, construct|signal-amber|inter-bold|-|57dbb732e8c8, construct|signal-amber|inter-semibold|-|dee99c40fc7a": "0559fe378328ad3ef5eb34033d50de22e30953a1bd2d8eef5def1a423983d4aa",
+    "recipe|custom-coffee|archivo-regular|flame-kitchen|280972664eb4": "4ab35935f55ead0ccc63b3963665219256e608e73e275ac7d31c6c6e0802b113",
     "glyph|plum-editorial|inter-bold|-|8257d4277461, glyph|plum-editorial|inter-bold|-|e3c27a7c5f80, glyph|paper-ledger|inter-regular|-|1f2894f4b3ad, glyph|crimson-pulse|inter-regular|-|5c0ba3a5652d": "89feb8e188f5911c9850524cc3a49011722d3ff0a2308248a3ebb4a202908136",
     "symbol|ink-monolith|plex-mono-regular|-|455e8e1914a4, symbol|electric-signal|plex-mono-regular|-|693b802ea087, symbol|ink-monolith|inter-semibold|-|1dd259b99810, symbol|graphite-signal|plex-mono-regular|-|0832460f66a7": "5c8182d16cfbe32b8020f5314f92aa66ff0fa349b65d46dcc89e737c5a179d7d",
-    "abstract|cobalt-forge|inter-bold|-|e4e4505adedb": "0648cf14d874efe7bdf44faac237b831bd3f7ed3831350b8f97592440e37cd82",
-    "emblem|deep-ocean|work-sans-medium|shield-lock|014f24674f0b": "270e304c4b553ebe3abb39eed64a8e443be25c4061a9b01d62d7ce8e4298a984",
-    "lettermark|violet-studio|inter-bold|-|0e395306aed0, lettermark|ink-monolith|inter-bold|-|5734cc883028, lettermark|ink-monolith|inter-bold|-|7ea7e023681e, lettermark|cobalt-forge|inter-bold|-|572d5b1232e7, lettermark|violet-studio|inter-bold|-|8076f511c5e6, lettermark|violet-studio|inter-bold|-|f48064f6c0d7": "20ed31742bd7a9d5d0bb8c5165c8e69e5d468fee6c6125abd0cd396ffbf4f471"
+    "abstract|neon-synth|inter-bold|-|e4e4505adedb": "ac91e1ccf2d19f6f2f5b3b83156497328364720589807d56b53346732a86ec71",
+    "emblem|cobalt-forge|work-sans-medium|shield-lock|014f24674f0b": "24cb1120a813c4735cc9faac3ad0ac179e9d3f1bfe95f85558e74c151af159f8",
+    "lettermark|violet-studio|inter-bold|-|0e395306aed0, lettermark|ink-monolith|inter-bold|-|5734cc883028, lettermark|ink-monolith|inter-bold|-|7ea7e023681e, lettermark|cobalt-forge|inter-bold|-|572d5b1232e7, lettermark|violet-studio|inter-bold|-|8076f511c5e6, lettermark|violet-studio|inter-bold|-|f48064f6c0d7": "20ed31742bd7a9d5d0bb8c5165c8e69e5d468fee6c6125abd0cd396ffbf4f471",
+    "recipe|signal-amber|inter-semibold|-|840cc978ad8c": "94f020740b397e5728633ffb1d6ab963d82670513b8e66112bc233d778cb643e",
+    "recipe|terracotta-kiln|plex-serif-regular|coffee-cup|3157afadb777": "7f2785a8c5eb35f42b743b040b5241516539aedcbcef74096032d9e23052c79d",
+    "recipe|cocoa-roast|archivo-bold|coffee-cup|5e563fd552c3": "f93e82e1ce888bf74e7f3ef8cc7a0edb551b77ac19df8e7eee86911a0a4017c5"
   },
-  "combined": "ec6268a4efcdef89a742b14ce9edf54c1357111da618f76b0da2c36645ce462a"
+  "combined": "607be9a2671a959fb774c93514b7cfd2e76a4cb43c78d1e584efaf049d70ed82"
 }

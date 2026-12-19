@@ -50,7 +50,7 @@ import {
   type EngineName,
   type MoodMatch,
   type ResolvedRequest,
-  type SymbolRecipe,
+  type SymbolConcept,
 } from './types'
 
 /**
@@ -88,13 +88,13 @@ const WORDMARK_MAX = 12
  *
  * @param request - The validated request.
  * @param mood - The resolved mood.
- * @param recipe - The matched symbol recipe, when the request names one.
+ * @param concept - The matched semantic concept, when the request names one.
  * @returns A weight per engine, keyed by engine id.
  */
 export function engineWeights(
   request: ResolvedRequest,
   mood: MoodMatch,
-  recipe: SymbolRecipe | null = null
+  concept: SymbolConcept | null = null
 ): Record<EngineName, number> {
   /** @type {Record<EngineName, number>} */
   const weights = {
@@ -190,10 +190,10 @@ export function engineWeights(
     weights.abstract = Math.max(0, weights.abstract - 0.5)
   }
 
-  // When the request names a concept a recipe can draw, the literal reading outranks every abstract
-  // interpretation. The weight is deliberately well above the mood range: a brand called Fox should
-  // look like a fox, not like a generic prism that happens to share a palette.
-  if (recipe !== null) {
+  // When the request matches a semantic concept, the literal reading outranks every abstract
+  // interpretation. The weight is deliberately well above the mood range: a brand called Fox or a
+  // keyword saying 咖啡 should draw that object, not a generic prism that happens to share a palette.
+  if (concept !== null) {
     weights.recipe = 12
     weights.abstract = Math.max(0, weights.abstract - 1)
   }
@@ -207,24 +207,24 @@ export function engineWeights(
  * @param request - The validated request.
  * @param mood - The resolved mood.
  * @param seed - The deterministic stream for this concept.
- * @param recipe - The matched symbol recipe, when the request names one.
+ * @param concept - The matched semantic concept, when the request names one.
  * @returns The engine id to use.
  */
 export function route(
   request: ResolvedRequest,
   mood: MoodMatch,
   seed: SeedResolver,
-  recipe: SymbolRecipe | null = null
+  concept: SymbolConcept | null = null
 ): EngineName {
   if (request.engine !== null) {
     return request.engine
   }
-  // A recipe match is a literal reading of the request, not a style vote, so it bypasses the weighted
-  // draw. Variants still vary across concepts and the seed still nudges the drawing.
-  if (recipe !== null) {
+  // A concept match is a literal reading of the request, not a style vote, so it bypasses the
+  // weighted draw. Recipe variants rotate by concept index; icon concepts cycle presentation modes.
+  if (concept !== null) {
     return 'recipe'
   }
-  const weights = engineWeights(request, mood, recipe)
+  const weights = engineWeights(request, mood, concept)
   return seed.weighted(ENGINE_NAMES.map(engine => ({ value: engine, weight: weights[engine] })))
 }
 
@@ -234,23 +234,27 @@ export function route(
  * @param request - The validated request.
  * @param mood - The resolved mood.
  * @param engine - The engine that was chosen.
- * @param recipe - The matched symbol recipe, when one applies.
+ * @param concept - The matched semantic concept, when one applies.
  * @returns A short rationale.
  */
 export function explainRoute(
   request: ResolvedRequest,
   mood: MoodMatch,
   engine: EngineName,
-  recipe: SymbolRecipe | null = null
+  concept: SymbolConcept | null = null
 ): string {
+  const isIconConcept = concept !== null && typeof concept.iconKey === 'string'
   if (request.engine !== null) {
-    if (engine === 'recipe' && recipe !== null) {
-      return `Engine "recipe" was requested explicitly; semantic recipe "${recipe.id}" applies.`
+    if (engine === 'recipe' && concept !== null) {
+      return `Engine "recipe" was requested explicitly; semantic ${isIconConcept ? 'concept' : 'recipe'} "${concept.id}" applies.`
     }
     return `Engine "${engine}" was requested explicitly.`
   }
-  if (engine === 'recipe' && recipe !== null) {
-    return `Engine "recipe": semantic recipe "${recipe.id}" matched the request and outranks the mood weights.`
+  if (engine === 'recipe' && concept !== null) {
+    if (isIconConcept) {
+      return `Engine "recipe": semantic concept "${concept.id}" matched the request and supplies the literal mark.`
+    }
+    return `Engine "recipe": semantic recipe "${concept.id}" matched the request and outranks the mood weights.`
   }
   const nameLength = request.letters.length
   let structure = `${nameLength}-letter name is too long for a wordmark alone`

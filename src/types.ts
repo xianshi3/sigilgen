@@ -216,6 +216,24 @@ export interface SymbolRecipe {
   variants: RecipeVariant[]
 }
 
+/** A semantic concept matched from words and drawn from a recipe or a brain pictogram. */
+export interface SymbolConcept {
+  /** Stable kebab-case concept id. */
+  id: string
+  /** Human-readable title. */
+  title: string
+  /** Bilingual names and aliases used to match a request. */
+  aliases: string[]
+  /** Additional concept tags for cataloguing and search. */
+  tags: string[]
+  /** Palette ids preferred when this concept matches. */
+  paletteIds: string[]
+  /** Brain pictogram key when the concept is drawn from the icon library. */
+  iconKey?: string | null
+  /** Recipe id when the concept has bespoke recipe geometry. */
+  recipeId?: string | null
+}
+
 /** A rule that maps keywords to a coherent set of resources and engine weights. */
 export interface MoodRule {
   /** Stable kebab-case identifier. */
@@ -239,6 +257,7 @@ export interface Brain {
   icons: IconEntry[]
   moods: MoodRule[]
   recipes: SymbolRecipe[]
+  concepts: SymbolConcept[]
 }
 
 /**
@@ -378,6 +397,8 @@ export interface EngineInput {
   icon: IconEntry | null
   /** Semantic symbol recipe matched from the brand name, when one applies. */
   recipe?: SymbolRecipe | null
+  /** Semantic concept matched from the brand name or keywords, when one applies. */
+  concept?: SymbolConcept | null
   /** Which engine is drawing. */
   engine: EngineName
   /** Deterministic numeric stream for this concept. */
@@ -403,6 +424,8 @@ export interface LogoResult {
   font: FontEntry
   /** The icon that was used, or `null`. */
   icon: IconEntry | null
+  /** The semantic concept matched from the request, or `null` when none applied. */
+  concept: SymbolConcept | null
   /** Which engine drew it. */
   engine: EngineName
   /** Short rationale lines explaining the design decisions. */

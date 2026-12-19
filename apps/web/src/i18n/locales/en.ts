@@ -116,6 +116,7 @@ export const en: Record<MessageKey, string> = {
   'concept.title': 'Concepts',
   'concept.position': '{index} of {total}',
   'concept.engine': 'Engine',
+  'concept.recognized': 'Recognised',
   'concept.palette': 'Palette',
   'concept.font': 'Typeface',
   'concept.icon': 'Pictogram',

@@ -23,6 +23,7 @@ generator draws follows from those statements, and the concept notes quote them 
 | `cjk-characters.json`                                  | **Generated.** The 512 supported Han characters, so normalisation filters unsupported ones without loading outlines                                             |
 | `icons.json`                                           | 73 pictograms on a `0 0 24 24` grid                                                                                                                             |
 | `recipes.json`                                         | Curated symbol recipes: bilingual aliases, palette ids and flat geometry variants for fox, cat and whale                                                        |
+| `concepts.json`                                        | 73 icon-backed semantic concepts: bilingual aliases, synonyms, palette hints and one pictogram key each                                                         |
 | `moods.json`                                           | 35 mood rules binding keywords to resources and engine weights                                                                                                  |
 | `colors.json`                                          | Colour names for `--palette "cream,rust"`, plus `none` and `transparent`                                                                                        |
 
@@ -198,6 +199,27 @@ equals the id or an alias, shares a Latin prefix of at least three characters, o
 of at least two characters (so `狐狸科技` finds `狐狸`). Ties break on recipe id. A matched recipe is
 drawn by the `recipe` engine and takes its palette from `paletteIds` unless the caller forced one.
 
+### SymbolConcept
+
+```ts
+interface SymbolConcept {
+  id: string // kebab-case, e.g. "coffee" or "fox"
+  title: string
+  aliases: string[] // bilingual names and synonyms: "coffee", "espresso", "咖啡", "拿铁", …
+  tags: string[] // catalogue tags
+  paletteIds: string[] // preferred palettes when the concept matches
+  iconKey?: string | null // brain pictogram key for icon-backed concepts
+  recipeId?: string | null // recipe id for geometry-backed concepts
+}
+```
+
+`concepts.json` holds the icon-backed entries; the loader composes `CONCEPTS` from those plus one
+concept per recipe, so every recipe is also searchable through the same bilingual index. Each concept
+must name exactly one usable `iconKey` or `recipeId` and reference existing palettes. Matching uses
+the same rules as recipes; the brand name's words are checked before keywords and the brief, and
+exact matches outrank containment and prefixes. An icon-backed match draws its pictogram through the
+`recipe` engine in the chosen presentation mode; a recipe-backed match draws the recipe geometry.
+
 ### Mood
 
 ```ts
@@ -225,16 +247,17 @@ matches, so it needs to work for any brand.
 3. **Normalise and rank.** Scores are divided by the square root of how many keywords a rule declares,
    so a rule does not win merely for listing more synonyms. Ties break on rule id, which keeps the
    outcome stable.
-4. **Match a recipe and route.** Before the weighted mood draw, words are checked against symbol
-   recipe ids and aliases; a match routes directly to the literal `recipe` engine and prefers that
-   recipe's palette pool. Otherwise engine weights come from the winning rule, adjusted for the shape
-   of the name: a name of three letters or fewer strongly favours a monogram, more than twelve favours
-   a lettermark, a multi-word name gains a little monogram and emblem weight, and a Chinese name lifts
-   the name-bearing `wordmark`, `glyph`, `symbol` and `emblem` engines. Chinese terms in keywords,
-   briefs or names are expanded through a small alias table to the English mood vocabulary. A name
-   with no drawable letters is rejected unless a symbol recipe matches it, in which case the recipe
-   mark speaks for the brand.
-5. **Resolve.** Palettes, typefaces and pictograms are drawn from the mood's pools (or the recipe's
+4. **Match a semantic concept and route.** Before the weighted mood draw, words are checked against
+   the concept index: 73 icon-backed concepts plus the symbol recipes (fox, cat, whale) with their
+   bilingual aliases and synonyms. A match routes directly to the literal `recipe` engine and prefers
+   that concept's palette pool. Otherwise engine weights come from the winning rule, adjusted for the
+   shape of the name: a name of three letters or fewer strongly favours a monogram, more than twelve
+   favours a lettermark, a multi-word name gains a little monogram and emblem weight, and a Chinese
+   name lifts the name-bearing `wordmark`, `glyph`, `symbol` and `emblem` engines. Chinese terms in
+   keywords, briefs or names are expanded through a small alias table to the English mood vocabulary.
+   A name with no drawable letters is rejected unless a semantic concept matches it, in which case
+   the concept mark speaks for the brand.
+5. **Resolve.** Palettes, typefaces and pictograms are drawn from the mood's pools (or the concept's
    palette pool), with engines applying further rules — letter marks drop serif and display faces,
    because a slab serif has no personality at 24px. A Chinese name uses the loaded Noto Sans SC
    fallback (or merges an explicit Latin face with it).
@@ -262,7 +285,8 @@ To add a typeface, vendor its OFL files under `assets/fonts/`, add an entry to t
 `scripts/build-brain.mjs`, and run `pnpm run build:brain`. The build refuses a glyph whose ink leaves its
 advance box; review the rendered specimen before committing.
 
-To add an icon, append to `icons.json` and reference it from a mood.
+To add an icon, append to `icons.json`, reference it from a mood, and add a matching entry in
+`concepts.json` with bilingual aliases and palette hints when the icon should be directly nameable.
 
 To add a mood, append to `moods.json`. Pick keywords that are _specific_. `coffee` is useful; `design`
 is not, because it is already claimed and would make every studio brief resolve to the same direction.

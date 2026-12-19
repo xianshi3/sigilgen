@@ -46,9 +46,9 @@ Each ADR records a decision that was not obvious, including the alternatives tha
 comes from a hash of the inputs, read through `SeedResolver`. If you are adding code, the question is
 not "is this correct?" but "does this produce the same bytes every time?".
 
-**The brain is the design surface.** Palettes, typefaces, pictograms, symbol recipes and mood rules
-are curated data, reviewed like code. Adding a mood rule is how you add a design language, not
-changing a probability.
+**The brain is the design surface.** Palettes, typefaces, pictograms, symbol recipes, semantic
+concepts and mood rules are curated data, reviewed like code. Adding a mood rule is how you add a
+design language, not changing a probability.
 
 **Flatness is a constraint on the output, enforced at the boundary.** No gradient, filter, mask, clip,
 pattern, image, text or script reaches a user's SVG. `src/serializer.ts` is the only place markup is
@@ -79,6 +79,7 @@ pushed off to one side.
 | `src/resolvers/`                        | Palette, typeface and pictogram selection                  |
 | `src/engines/`                          | The fifteen renderers, plus shared drawing helpers         |
 | `src/recipes.ts`                        | Symbol recipe matching and flat geometry placement         |
+| `src/concepts.ts`                       | Bilingual semantic concept matching and search             |
 | `src/scene-schema.ts`                   | Single-source scene JSON Schema and guide                  |
 | `src/serializer.ts`                     | The trust boundary                                         |
 | `src/brain/`                            | Curated JSON data and its loader                           |

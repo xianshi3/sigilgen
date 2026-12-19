@@ -16,6 +16,7 @@
  */
 
 import { findCjkFont, findFont, isCjkFontId } from './brain/index'
+import { findConceptCue } from './concepts'
 import { ENGINES, explainRoute, route } from './engine-router'
 import { MoodResolver } from './mood-resolver'
 import { SeedResolver } from './seed-resolver'
@@ -24,7 +25,6 @@ import { explainFont, resolveFont } from './resolvers/font-resolver'
 import { explainIcon, resolveIcon } from './resolvers/icon-resolver'
 import { explainPalette, resolvePalette } from './resolvers/palette-resolver'
 import { clamp } from './format'
-import { findRecipeCue } from './recipes'
 import { hasCjk, mergeFonts, normaliseBrandLetters } from './text'
 import {
   ENGINE_NAMES,
@@ -105,14 +105,14 @@ export function normaliseConfig(config: GenerateOptions): ResolvedRequest {
     engine = requestedEngine
   }
 
+  const nameWords = buildWords(name, '', '')
   const words = buildWords(name, keywords, brief)
   // A Han-only name whose characters sit outside the curated font subset is normally rejected,
-  // because no wordmark can draw it. When a symbol recipe matches, the mark itself carries the
-  // identity and the name can honestly be drawn without type, so the request is accepted.
-  if (
-    letters === '' &&
-    !(findRecipeCue(words) !== null && (engine === null || engine === 'recipe'))
-  ) {
+  // because no wordmark can draw it. When a semantic concept matches (a geometry recipe or an
+  // icon-backed concept), the mark itself carries the identity and the name can honestly be drawn
+  // without type, so the request is accepted.
+  const cue = findConceptCue(nameWords) ?? findConceptCue(words)
+  if (letters === '' && !(cue !== null && (engine === null || engine === 'recipe'))) {
     throw new TypeError(
       `"name" must contain at least one letter; received ${JSON.stringify(config.name)}`
     )
@@ -134,7 +134,7 @@ export function normaliseConfig(config: GenerateOptions): ResolvedRequest {
   return {
     name,
     letters,
-    nameWords: buildWords(name, '', ''),
+    nameWords,
     words,
     keywords,
     brief,
@@ -231,11 +231,13 @@ function generateConcept(request: ResolvedRequest, mood: MoodMatch, index: numbe
     index
   )
 
-  // The brand name is the strongest signal: if it names a recipe, a keyword naming another one should
-  // not override it. Keywords and brief still match when the name itself names nothing.
-  const cue = findRecipeCue(request.nameWords) ?? findRecipeCue(request.words)
-  const recipe = cue === null ? null : cue.recipe
-  const engine = route(request, mood, root.derive('engine'), recipe)
+  // The brand name is the strongest signal: if it names a concept, a keyword naming another one
+  // should not override it. Keywords and brief still match when the name itself names nothing.
+  const conceptCue = findConceptCue(request.nameWords) ?? findConceptCue(request.words)
+  const concept = conceptCue?.concept ?? null
+  const recipe = conceptCue?.recipe ?? null
+  const conceptIcon = conceptCue?.icon ?? null
+  const engine = route(request, mood, root.derive('engine'), concept)
   if (request.font !== null && isCjkFontId(request.font) && findFont(request.font) === undefined) {
     throw new TypeError(
       `font "${request.font}" needs the curated CJK outlines; await loadCjkFonts() before generating`
@@ -257,8 +259,15 @@ function generateConcept(request: ResolvedRequest, mood: MoodMatch, index: numbe
       font = mergeFonts(font, findCjkFont(font.weight) ?? cjk)
     }
   }
-  const palette = resolvePalette(request, mood, root.derive('palette'), index, recipe)
-  const icon = resolveIcon(engine, mood, root.derive('icon'), request.icon, request.nameWords)
+  const palette = resolvePalette(request, mood, root.derive('palette'), index, concept)
+  const icon = resolveIcon(
+    engine,
+    mood,
+    root.derive('icon'),
+    request.icon,
+    request.nameWords,
+    conceptIcon
+  )
 
   // Engines append to the notes, so each concept gets its own copy rather than mutating the shared mood.
   const conceptMood: MoodMatch = { ...mood, notes: [] }
@@ -271,6 +280,7 @@ function generateConcept(request: ResolvedRequest, mood: MoodMatch, index: numbe
     font,
     icon,
     recipe,
+    concept,
     engine,
     seed: root.derive('draw'),
     index,
@@ -280,18 +290,27 @@ function generateConcept(request: ResolvedRequest, mood: MoodMatch, index: numbe
 
   const elements = draw(input)
 
+  const recipeBacked = concept !== null && typeof concept.iconKey !== 'string'
+  const conceptKind = recipeBacked ? 'recipe' : 'concept'
+  let pictogramNote = explainIcon(icon, request.icon, request.nameWords, concept)
+  if (engine === 'recipe') {
+    pictogramNote =
+      icon === null
+        ? 'Pictogram: none, because the recipe engine draws its semantic recipe or seeded fallback instead.'
+        : `Pictogram "${icon.key}" from the semantic concept "${concept?.id ?? icon.key}".`
+  }
   const conceptNotes = [
     ...mood.notes,
-    ...(cue === null ? [] : [`Semantic recipe: "${cue.recipe.id}" matched on "${cue.word}".`]),
-    explainRoute(request, mood, engine, recipe),
-    ...(cue !== null && request.engine !== null && request.engine !== 'recipe'
-      ? [`Engine "${engine}" overrides the matched recipe "${cue.recipe.id}".`]
+    ...(conceptCue === null || concept === null
+      ? []
+      : [`Semantic ${conceptKind}: "${concept.id}" matched on "${conceptCue.word}".`]),
+    explainRoute(request, mood, engine, concept),
+    ...(concept !== null && request.engine !== null && request.engine !== 'recipe'
+      ? [`Engine "${engine}" overrides the matched ${conceptKind} "${concept.id}".`]
       : []),
     explainFont(font, engine, request.font),
-    explainPalette(palette, request, recipe),
-    engine === 'recipe'
-      ? 'Pictogram: none, because the recipe engine draws its semantic recipe or seeded fallback instead.'
-      : explainIcon(icon, request.icon, request.nameWords),
+    explainPalette(palette, request, concept),
+    pictogramNote,
     ...(hasCjk(request.letters)
       ? [
           'Chinese brand name: Han characters use the curated 512-character Noto Sans SC subset; characters outside the subset are omitted.',
@@ -305,6 +324,7 @@ function generateConcept(request: ResolvedRequest, mood: MoodMatch, index: numbe
     palette,
     font,
     icon,
+    concept,
     engine,
     conceptNotes,
     seed: root.hex().slice(0, 12),

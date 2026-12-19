@@ -359,6 +359,9 @@ export function InspectorPanel({ concept }: InspectorPanelProps) {
 
       <Section title={t('concept.title')}>
         <dl className="flex flex-col gap-1.5">
+          {concept.concept === null ? null : (
+            <Row label={t('concept.recognized')} value={concept.concept.title} />
+          )}
           <Row label={t('concept.engine')} value={t(ENGINE_LABEL[concept.engine])} />
           <Row
             label={t('concept.font')}

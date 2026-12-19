@@ -15,7 +15,7 @@
 
 import { COLOR_NAMES, PALETTES, findPalette, normaliseColour } from '../brain/index'
 import { clamp } from '../format'
-import type { MoodMatch, PaletteEntry, ResolvedRequest, SymbolRecipe } from '../types'
+import type { MoodMatch, PaletteEntry, ResolvedRequest, SymbolConcept } from '../types'
 import type { SeedResolver } from '../seed-resolver'
 
 /** Palette used when nothing else resolves. */
@@ -181,7 +181,7 @@ export function readableOn(candidate: string, background: string, fallback: stri
  * @param mood - The resolved mood.
  * @param seed - The deterministic stream for this concept.
  * @param index - Zero-based concept index, used to spread variations across the mood's pool.
- * @param recipe - The matched symbol recipe, whose palette preferences take priority when no palette was forced.
+ * @param concept - The matched semantic concept, whose palette preferences take priority when no palette was forced.
  * @returns The palette to apply.
  */
 export function resolvePalette(
@@ -189,7 +189,7 @@ export function resolvePalette(
   mood: MoodMatch,
   seed: SeedResolver,
   index: number,
-  recipe: SymbolRecipe | null = null
+  concept: SymbolConcept | null = null
 ): PaletteEntry {
   if (request.palette !== null) {
     const trimmed = request.palette.trim()
@@ -205,15 +205,15 @@ export function resolvePalette(
     // Unrecognised palette string: fall through to the mood pool rather than failing the whole run.
   }
 
-  const recipePool =
-    recipe === null
+  const conceptPool =
+    concept === null
       ? []
-      : recipe.paletteIds
+      : concept.paletteIds
           .map(id => PALETTES.find(entry => entry.id === id))
           .filter((entry): entry is PaletteEntry => entry !== undefined)
   const pool =
-    recipePool.length > 0
-      ? recipePool
+    conceptPool.length > 0
+      ? conceptPool
       : mood.mood.paletteIds
           .map(id => PALETTES.find(entry => entry.id === id))
           .filter((entry): entry is PaletteEntry => entry !== undefined)
@@ -254,13 +254,13 @@ function applyBackground(palette: PaletteEntry, request: ResolvedRequest): Palet
  *
  * @param palette - The chosen palette.
  * @param request - The validated request.
- * @param recipe - The matched symbol recipe, when one applies.
+ * @param concept - The matched semantic concept, when one applies.
  * @returns A short rationale.
  */
 export function explainPalette(
   palette: PaletteEntry,
   request: ResolvedRequest,
-  recipe: SymbolRecipe | null = null
+  concept: SymbolConcept | null = null
 ): string {
   if (palette.tags.includes('custom')) {
     return `Palette built from the colours supplied by the caller (${palette.primary}, ${palette.secondary}, ${palette.accent}).`
@@ -268,8 +268,8 @@ export function explainPalette(
   let source = 'mood'
   if (request.palette !== null) {
     source = 'requested'
-  } else if (recipe !== null && recipe.paletteIds.includes(palette.id)) {
-    source = 'recipe'
+  } else if (concept !== null && concept.paletteIds.includes(palette.id)) {
+    source = typeof concept.iconKey === 'string' ? 'concept' : 'recipe'
   }
   return `Palette "${palette.id}" (${source}) with background ${palette.background ?? 'transparent'}.`
 }

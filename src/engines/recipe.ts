@@ -18,7 +18,7 @@ import { drawRecipeVariant, pickRecipeVariant } from '../recipes'
 import { contrastFill, readableOn } from '../resolvers/palette-resolver'
 import { textPath } from '../text'
 import { fitText, opticalTracking } from './metrics'
-import { centreOnInk, path, wordmarkLetters } from './shared'
+import { centreOnInk, path, placeIcon, wordmarkLetters } from './shared'
 import type { Engine, EngineInput, SVGElement } from '../types'
 
 /** Presentation modes accepted through `preferences.mode`. */
@@ -76,6 +76,20 @@ function primaryColour(palette: EngineInput['palette']): string {
 }
 
 /**
+ * Resolves a secondary colour that would not vanish into an opaque background.
+ *
+ * @param palette - The palette to draw from.
+ * @returns A secondary-like colour visible on the canvas.
+ */
+function secondaryColour(palette: EngineInput['palette']): string {
+  const { background } = palette
+  if (background !== null && palette.secondary.toLowerCase() === background.toLowerCase()) {
+    return primaryColour(palette)
+  }
+  return palette.secondary
+}
+
+/**
  * Turns a preference value into one of {@link RECIPE_MODES}.
  *
  * @param preferred - Lowercase preference value, or `null`.
@@ -86,6 +100,26 @@ function presentationMode(preferred: string | null): string {
     return preferred
   }
   return 'literal'
+}
+
+/**
+ * Chooses the presentation for an icon-backed concept.
+ *
+ * Without a pin, the concept index cycles through the three presentations so `variations: 3` shows
+ * the literal lockup, the ringed hybrid and the abstract mark rather than three copies of one.
+ *
+ * @param preferred - Lowercase preference value, or `null`.
+ * @param index - Zero-based concept index.
+ * @returns The presentation mode.
+ */
+function iconPresentation(preferred: string | null, index: number): string {
+  if (preferred !== null) {
+    return RECIPE_MODES.includes(preferred) ? preferred : 'literal'
+  }
+  const count = RECIPE_MODES.length
+  const safe = Number.isFinite(index) ? Math.trunc(index) : 0
+  const at = ((safe % count) + count) % count
+  return RECIPE_MODES[at] as string
 }
 
 /**
@@ -110,33 +144,33 @@ function drawRecipe(input: EngineInput): SVGElement[] {
   const elements: SVGElement[] = []
   const wobble = seed.range(0.95, 1)
 
-  if (presentation === 'abstract' || !showName) {
+  if (presentation === 'abstract') {
     const box = size * SOLO_BOX * wobble
     const left = centre - box / 2
     const top = centre - box / 2
     elements.push(...drawRecipeVariant(variant, palette, { left, top, box }))
   } else if (presentation === 'hybrid') {
-    const box = size * HYBRID_BOX * wobble
-    const markCentre = size * HYBRID_CENTRE
+    const box = size * (showName ? HYBRID_BOX : 0.54) * wobble
+    const markCentre = showName ? size * HYBRID_CENTRE : centre
     const left = centre - box / 2
     const top = markCentre - box / 2
     const ringRadius = box * RING_RADIUS
-    const { background } = palette
-    const ringColour =
-      background !== null && palette.secondary.toLowerCase() === background.toLowerCase()
-        ? primaryColour(palette)
-        : palette.secondary
     elements.push(
       path(
         ringPath(centre, markCentre, ringRadius, ringRadius, ringRadius * RING_WEIGHT),
-        ringColour
+        secondaryColour(palette)
       ),
       ...drawRecipeVariant(variant, palette, { left, top, box })
     )
-  } else {
+  } else if (showName) {
     const box = size * MARK_BOX * wobble
     const left = centre - box / 2
     const top = size * LOCKUP_TOP
+    elements.push(...drawRecipeVariant(variant, palette, { left, top, box }))
+  } else {
+    const box = size * SOLO_BOX * wobble
+    const left = centre - box / 2
+    const top = centre - box / 2
     elements.push(...drawRecipeVariant(variant, palette, { left, top, box }))
   }
 
@@ -167,7 +201,76 @@ function drawRecipe(input: EngineInput): SVGElement[] {
 }
 
 /**
- * Draws a seeded geometric fallback when no recipe matched.
+ * Draws an icon-backed semantic concept as a literal mark.
+ *
+ * @param input - Engine input carrying a resolved concept pictogram.
+ * @returns The SVG elements for the lockup.
+ */
+function drawIconConcept(input: EngineInput): SVGElement[] {
+  const { icon, palette, font, seed, size, concept } = input
+  if (icon === null) {
+    return []
+  }
+  const preferred = input.request.preferences.mode?.toLowerCase() ?? null
+  const presentation = iconPresentation(preferred, input.index)
+  const letters = wordmarkLetters(input)
+  const showName = presentation !== 'abstract' && letters !== ''
+  const centre = size / 2
+  const canvas = palette.background ?? '#ffffff'
+  const fill = contrastFill(palette, canvas)
+  const elements: SVGElement[] = []
+  const wobble = seed.range(0.94, 1)
+  let box = size * SOLO_BOX * wobble
+  let left = centre - box / 2
+  let top = centre - box / 2
+
+  if (presentation === 'hybrid') {
+    box = size * (showName ? HYBRID_BOX : 0.54) * wobble
+    const markCentre = showName ? size * HYBRID_CENTRE : centre
+    left = centre - box / 2
+    top = markCentre - box / 2
+    const ringRadius = box * RING_RADIUS
+    elements.push(
+      path(
+        ringPath(centre, markCentre, ringRadius, ringRadius, ringRadius * RING_WEIGHT),
+        secondaryColour(palette)
+      )
+    )
+  } else if (showName) {
+    box = size * MARK_BOX * wobble
+    left = centre - box / 2
+    top = size * LOCKUP_TOP
+  }
+
+  elements.push(placeIcon(icon, left, top, box, fill))
+
+  if (showName) {
+    const tracking = opticalTracking(font, NAME_TRACKING)
+    const fitted = fitText(
+      font,
+      letters,
+      centre,
+      size * NAME_TOP,
+      size * NAME_WIDTH,
+      size * NAME_HEIGHT,
+      tracking
+    )
+    elements.push(
+      path(textPath(font, letters, fitted.left, fitted.top, fitted.scale, tracking), fill)
+    )
+  }
+
+  const label = concept?.title ?? icon.key
+  const id = concept?.id ?? icon.key
+  input.mood.notes.push(
+    `Semantic concept "${id}" (${label}) via pictogram "${icon.key}" in ${presentation} mode${showName ? ` over "${letters}" set in ${font.family}` : ''}.`
+  )
+
+  return centreOnInk(elements, size)
+}
+
+/**
+ * Draws a seeded geometric fallback when no recipe or concept matched.
  *
  * The routing weight for this engine is zero unless a recipe matches, so this path is only reached
  * when the caller forces `recipe` on an unrelated brand. It still has to produce a valid, varied mark
@@ -258,15 +361,18 @@ function drawFallback(input: EngineInput): SVGElement[] {
 }
 
 /**
- * Draws a symbol recipe, or a seeded fallback when the request names no recipe.
+ * Draws a semantic concept — recipe geometry or an icon-backed mark — or a seeded fallback.
  *
  * @param input - The engine input.
  * @returns The SVG elements that make up the mark.
  */
 export const recipe: Engine = (input: EngineInput): SVGElement[] => {
-  const { recipe: matched } = input
-  if (matched === null || matched === undefined) {
-    return drawFallback(input)
+  const { recipe: matched, icon } = input
+  if (matched !== null && matched !== undefined) {
+    return drawRecipe(input)
   }
-  return drawRecipe(input)
+  if (icon !== null) {
+    return drawIconConcept(input)
+  }
+  return drawFallback(input)
 }

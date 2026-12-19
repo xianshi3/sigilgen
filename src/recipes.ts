@@ -8,6 +8,7 @@
  */
 
 import { RECIPES } from './brain/index'
+import { scoreConceptTerm } from './concepts'
 import { fmt } from './format'
 import { discPath, ellipsePath, polygonPath, roundedRectPath } from './geometry'
 import type {
@@ -39,47 +40,6 @@ export interface RecipeDrawOptions {
   box: number
 }
 
-/** Score for an exact id or alias match. */
-const EXACT_SCORE = 2
-
-/** Score for a CJK alias contained in a longer CJK word. */
-const CJK_CONTAINED_SCORE = 1.5
-
-/** Score for a Latin prefix match, such as `foxes` against `fox`. */
-const PREFIX_SCORE = 1
-
-/** Matches Han characters, which tokenise as whole runs rather than space-separated words. */
-const CJK_PATTERN = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/
-
-/**
- * Scores one request word against one recipe term.
- *
- * Latin matching is deliberately conservative: exact, or a prefix of at least three characters. CJK
- * matching uses containment for aliases of two or more characters, so `狐狸科技` still finds `狐狸`.
- *
- * @param word - Lowercase request word.
- * @param term - Lowercase recipe id or alias.
- * @returns The match score, or `0` when they do not match.
- */
-function scoreTerm(word: string, term: string): number {
-  if (word === term) {
-    return EXACT_SCORE
-  }
-  if (CJK_PATTERN.test(word) && CJK_PATTERN.test(term)) {
-    if (term.length >= 2 && word.includes(term)) {
-      return CJK_CONTAINED_SCORE
-    }
-    if (word.length >= 2 && term.includes(word)) {
-      return CJK_CONTAINED_SCORE
-    }
-    return 0
-  }
-  if (word.length >= 3 && term.length >= 3 && (word.startsWith(term) || term.startsWith(word))) {
-    return PREFIX_SCORE
-  }
-  return 0
-}
-
 /**
  * Finds the symbol recipe most directly named by a set of request words.
  *
@@ -100,7 +60,7 @@ export function findRecipeCue(words: readonly string[]): RecipeCue | null {
     for (const word of normalised) {
       let bestForWord = 0
       for (const term of terms) {
-        bestForWord = Math.max(bestForWord, scoreTerm(word, term))
+        bestForWord = Math.max(bestForWord, scoreConceptTerm(word, term))
       }
       score += bestForWord
       if (bestForWord > 0 && matchedWord === '') {

@@ -203,6 +203,22 @@ describe('generate_logo', () => {
     expect(summary[0]?.seed).toBeTruthy()
   })
 
+  it('reports the matched semantic concept for a Chinese icon concept', async () => {
+    const { client } = await connect()
+    const result = await client.callTool({
+      name: 'generate_logo',
+      arguments: { name: '咖啡', variations: 1, format: 'summary' },
+    })
+    const summary = JSON.parse(texts(result).join('')) as {
+      engine: string
+      concept: { id: string; title: string } | null
+      pictogram: string | null
+    }[]
+    expect(summary[0]?.engine).toBe('recipe')
+    expect(summary[0]?.concept?.id).toBe('coffee')
+    expect(summary[0]?.pictogram).toBe('coffee-cup')
+  })
+
   it('writes files when an output directory is given', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'sigilgen-mcp-'))
     try {
@@ -421,6 +437,22 @@ describe('list_options', () => {
     expect(fox?.aliases).toContain('狐狸')
     expect(fox?.variants.map(variant => variant.id)).toContain('fox-sitting')
   })
+
+  it('lists the semantic concept index including Chinese aliases', async () => {
+    const { client } = await connect()
+    const result = await client.callTool({ name: 'list_options', arguments: { kind: 'concepts' } })
+    const concepts = JSON.parse(texts(result).join('')) as {
+      id: string
+      iconKey: string | null
+      recipeId: string | null
+      aliases: string[]
+    }[]
+    const coffee = concepts.find(concept => concept.id === 'coffee')
+    const fox = concepts.find(concept => concept.id === 'fox')
+    expect(coffee?.iconKey).toBe('coffee-cup')
+    expect(coffee?.aliases).toContain('咖啡')
+    expect(fox?.recipeId).toBe('fox')
+  })
 })
 
 describe('resources', () => {
@@ -429,6 +461,7 @@ describe('resources', () => {
     const { resources } = await client.listResources()
     const uris = resources.map(resource => resource.uri).toSorted()
     expect(uris).toEqual([
+      'sigilgen://options/concepts',
       'sigilgen://options/engines',
       'sigilgen://options/fonts',
       'sigilgen://options/icons',

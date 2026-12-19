@@ -147,6 +147,9 @@ The curated JSON brain is the design surface of this project, and it is reviewed
 - **New or edited recipe** — edit `src/brain/recipes.json`; keep shapes on the 0..100 grid, reference
   existing palette ids and use stable kebab-case ids for the recipe and its variants. Every alias is
   matched case-insensitively.
+- **New or edited icon concept** — add or edit an entry in `src/brain/concepts.json`; give it a stable
+  kebab-case id, one existing `iconKey`, bilingual aliases including at least one Chinese alias, and
+  existing palette ids. The concept index covers every pictogram in `icons.json`.
 - **New or edited font** → edit the letterform definitions in `scripts/build-brain.mjs` and run
   `pnpm run build:brain`. Never hand-edit `src/brain/fonts.json`; it is generated.
 

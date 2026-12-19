@@ -125,6 +125,9 @@ const CASES = [
     size: 512,
   },
   { name: 'A', keywords: 'generative', engine: 'lettermark', variations: 6, seed: 9, size: 128 },
+  { name: '狐狸 Fox', keywords: 'fox 狐狸', seed: 15, size: 256 },
+  { name: '咖啡', keywords: 'coffee 咖啡', seed: 16, size: 256 },
+  { name: 'Acme Labs', keywords: '拿铁', seed: 17, size: 256 },
 ]
 
 /**

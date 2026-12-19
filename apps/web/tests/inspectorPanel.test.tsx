@@ -59,4 +59,19 @@ describe('InspectorPanel brand kit', () => {
     fireEvent.click(screen.getByRole('button', { name: 'icon-apple' }))
     expect(vi.mocked(download)).toHaveBeenCalledWith('icon-apple.svg', expect.any(Blob))
   })
+
+  it('shows the recognised semantic concept for a matched request', () => {
+    useStudio.setState({ name: '咖啡', keywords: '', variations: 1 })
+    const concept = generate(useStudio.getState()).concepts[0]
+    if (concept === undefined) {
+      throw new Error('fixture produced no concept')
+    }
+    render(
+      <I18nProvider initialLocale="en">
+        <InspectorPanel concept={concept} />
+      </I18nProvider>
+    )
+    expect(screen.getByText('Recognised')).toBeInTheDocument()
+    expect(screen.getByText('Coffee')).toBeInTheDocument()
+  })
 })

@@ -101,7 +101,7 @@ JSON Brain driven deterministic generation pipeline.
 LogoConfig
   → SeedResolver        hash(name, keywords, seed) → deterministic numeric stream
   → MoodResolver        keywords/brief + name words → MoodMatch (mood rules + notes)
-  → EngineRouter        recipe match, mood weights + name length + name cue → engine id
+  → EngineRouter        semantic concept match, mood weights + name length + name cue → engine id
   → Resolvers           FontResolver / PaletteResolver / IconResolver → Brain resources
   → Engine              SVGElement[] (pure geometry, no I/O)
   → SVGSerializer       SVGElement[] → flat SVG string
@@ -215,6 +215,7 @@ These are enforced by `apps/web` tests, and they are about what a reader sees ra
 | Scene document/renderer | `src/scene.ts`        |
 | New decision resolver   | `src/resolvers/`      |
 | New brain data          | `src/brain/`          |
+| Semantic concept index  | `src/concepts.ts`     |
 | Core pipeline stage     | `src/`                |
 | New test                | `tests/`              |
 | Studio component        | `apps/web/src/`       |

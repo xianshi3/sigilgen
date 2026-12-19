@@ -16,6 +16,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `preferences.mode`), prefers the recipe's palette pool, and draws the object the brand names instead
   of a generic mood pictogram. A Han-only name with a matching recipe works even when its characters
   sit outside the curated font subset, drawn as a symbol without type.
+- **A bilingual semantic concept index over the local vector library.** `src/brain/concepts.json`
+  adds 73 icon-backed concepts (every brain pictogram) with English synonyms, Chinese aliases and
+  palette hints, merged with the geometry recipes into 76 searchable concepts. `findConceptCue` and
+  `searchConcepts` resolve `咖啡`, `咖啡店`, `拿铁`/`latte`, `火箭`/`spaceship`, `齿轮` and similar
+  requests deterministically before mood matching; a concept match routes to the `recipe` engine,
+  draws the pictogram or recipe geometry directly, cycles literal/hybrid/abstract icon lockups across
+  `variations`, and appears as `LogoResult.concept` in the API, CLI/MCP summaries and the Studio's
+  Recognised row. `list_options` and `sigilgen://options/concepts` expose the catalogue to MCP clients.
 - **A badge engine, a machine-vision mood and a vision-blue palette.** `generate_logo` can draw flat
   app-tile marks through the `plate` engine (squircle, circle or hexagon field with solid, ring or
   lens concentric depth and a centred pictogram) and circular instrument seals through the `badge`

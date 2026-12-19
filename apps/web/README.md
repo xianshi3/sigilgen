@@ -1,9 +1,10 @@
 # Sigilgen Studio
 
 A browser interface for the [Sigilgen](../../README.md) generator. Type a brand name, get one to six
-deterministic flat-SVG marks, and see the reasoning behind each one. Inputs that name a curated symbol
-recipe (`fox`/`狐狸`, `cat`/`猫`, `whale`/`鲸`) route to the literal `recipe` engine automatically, and
-the engine picker exposes its `literal`, `hybrid` and `abstract` presentation modes.
+deterministic flat-SVG marks, and see the reasoning behind each one. Inputs that name a curated
+semantic concept (`咖啡`/`coffee`, `火箭`/`rocket`, `狐狸`/`fox`, `猫`/`cat`, `鲸`/`whale`) route to the
+literal `recipe` engine automatically, the concept inspector shows what was recognised, and the engine
+picker exposes the `literal`, `hybrid` and `abstract` presentation modes.
 
 This app is a **first-party client**, not a third-party integration: it imports the generator's source
 directly, so there is no published package to install and no API to keep in sync.

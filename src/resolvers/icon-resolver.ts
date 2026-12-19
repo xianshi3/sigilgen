@@ -11,7 +11,7 @@
 
 import { ICONS, findIcon } from '../brain/index'
 import { findNameCue } from '../name-cues'
-import { type EngineName, type IconEntry, type MoodMatch } from '../types'
+import { type EngineName, type IconEntry, type MoodMatch, type SymbolConcept } from '../types'
 import type { SeedResolver } from '../seed-resolver'
 
 /** Engines that never draw a pictogram. */
@@ -24,7 +24,6 @@ const ICONLESS_ENGINES: ReadonlySet<EngineName> = new Set([
   'scanline',
   'glyph',
   'symbol',
-  'recipe',
 ])
 
 /**
@@ -35,6 +34,7 @@ const ICONLESS_ENGINES: ReadonlySet<EngineName> = new Set([
  * @param seed - The deterministic stream for this concept.
  * @param forced - A caller-supplied icon key, or `null`.
  * @param nameWords - Lowercase words from the brand name.
+ * @param conceptIcon - The pictogram of a matched semantic concept, or `null`.
  * @returns The icon to use, or `null` when the engine draws none.
  */
 export function resolveIcon(
@@ -42,8 +42,16 @@ export function resolveIcon(
   mood: MoodMatch,
   seed: SeedResolver,
   forced: string | null,
-  nameWords: readonly string[] = []
+  nameWords: readonly string[] = [],
+  conceptIcon: IconEntry | null = null
 ): IconEntry | null {
+  // The recipe engine draws geometry recipes without an icon, and icon-backed concepts through
+  // their resolved pictogram. It never falls back to the mood pool here; its own fallback handles
+  // a forced recipe mark with no match.
+  if (engine === 'recipe') {
+    return conceptIcon
+  }
+
   if (ICONLESS_ENGINES.has(engine)) {
     return null
   }
@@ -53,6 +61,12 @@ export function resolveIcon(
     if (explicit) {
       return explicit
     }
+  }
+
+  // A matched semantic concept (including Chinese aliases and synonyms) outranks the legacy name cue
+  // and the mood pool, unless the caller forced an icon.
+  if (conceptIcon !== null) {
+    return conceptIcon
   }
 
   // A name that literally says `rocket` or `coffee` should draw that object, not a generic mark from
@@ -82,12 +96,14 @@ export function resolveIcon(
  * @param icon - The chosen icon, or `null`.
  * @param forced - A caller-supplied icon key, or `null`.
  * @param nameWords - Lowercase words from the brand name.
+ * @param concept - The matched semantic concept, when one applies.
  * @returns A short rationale.
  */
 export function explainIcon(
   icon: IconEntry | null,
   forced: string | null,
-  nameWords: readonly string[] = []
+  nameWords: readonly string[] = [],
+  concept: SymbolConcept | null = null
 ): string {
   if (icon === null) {
     return 'Pictogram: none, because this engine is typographic by definition.'
@@ -96,6 +112,8 @@ export function explainIcon(
   let source = 'mood pool'
   if (forced !== null) {
     source = 'requested'
+  } else if (concept !== null && concept.iconKey === icon.key) {
+    source = `semantic concept "${concept.id}"`
   } else if (cue !== null && cue.icon.key === icon.key) {
     source = `name cue "${cue.word}"`
   }

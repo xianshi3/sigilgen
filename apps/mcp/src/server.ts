@@ -16,8 +16,8 @@
  * - `lint_scene` — checks geometry, tidiness, contrast and canvas fit with field paths.
  * - `critique_scene` — adds coverage, balance and design notes to a lint report.
  * - `export_brand_kit` — builds light/dark, lockup, mono, icon, maskable and token assets.
- * - `list_options` — engine ids, palettes, fonts, pictograms, moods and recipes, for clients that do not read
- *   resources.
+ * - `list_options` — engine ids, palettes, fonts, pictograms, moods, recipes and concepts, for clients that do
+ *   not read resources.
  * - `sigilgen://options/*` — the same catalogues as JSON resources.
  */
 
@@ -25,6 +25,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
 import {
   CJK_FONT_INFO,
+  CONCEPTS,
   ENGINE_NAMES,
   FONTS,
   ICONS,
@@ -91,10 +92,18 @@ const ENGINE_HINTS: Record<EngineName, string> = {
 }
 
 /** The catalogues a client can browse, keyed by the name both the tool and the resources use. */
-type CatalogueKind = 'engines' | 'palettes' | 'fonts' | 'icons' | 'moods' | 'recipes'
+type CatalogueKind = 'engines' | 'palettes' | 'fonts' | 'icons' | 'moods' | 'recipes' | 'concepts'
 
 /** Every catalogue exposed by `list_options` and as a `sigilgen://options/*` resource. */
-const CATALOGUE_KINDS = ['engines', 'palettes', 'fonts', 'icons', 'moods', 'recipes'] as const
+const CATALOGUE_KINDS = [
+  'engines',
+  'palettes',
+  'fonts',
+  'icons',
+  'moods',
+  'recipes',
+  'concepts',
+] as const
 
 /** Scene input schema derived from the library's single-source JSON Schema. */
 const SCENE_INPUT = sceneDocumentSchema.describe(
@@ -174,6 +183,8 @@ function catalogue(kind: CatalogueKind): unknown {
       }))
     case 'recipes':
       return RECIPES
+    case 'concepts':
+      return CONCEPTS
   }
 }
 
@@ -215,6 +226,7 @@ function formatConcept(
   const header = [
     `Concept ${index + 1} of ${total}`,
     `engine: ${logo.engine}`,
+    `concept: ${logo.concept?.id ?? 'none'}`,
     `palette: ${logo.palette.id}`,
     `typeface: ${logo.font.family} ${logo.font.weight}`,
     `pictogram: ${icon}`,
@@ -648,6 +660,8 @@ export function createServer(): McpServer {
         const summary = logos.map((logo, index) => ({
           index: index + 1,
           engine: logo.engine,
+          concept:
+            logo.concept === null ? null : { id: logo.concept.id, title: logo.concept.title },
           palette: logo.palette.id,
           typeface: `${logo.font.family} ${logo.font.weight}`,
           pictogram: logo.icon === null ? null : logo.icon.key,
@@ -1133,7 +1147,7 @@ export function createServer(): McpServer {
       title: 'List generator options',
       description:
         'List the ids generate_logo accepts for one catalogue: engines, palettes, fonts, pictograms, ' +
-        'moods or symbol recipes. Returns JSON. The fonts catalogue includes the curated Noto Sans SC CJK weights.',
+        'moods, symbol recipes or semantic concepts. Returns JSON. The fonts catalogue includes the curated Noto Sans SC CJK weights.',
       inputSchema: {
         kind: z.enum(CATALOGUE_KINDS).describe('Which catalogue to return.'),
       },

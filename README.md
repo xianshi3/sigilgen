@@ -54,8 +54,9 @@ every one of them is reported back to you in words.
   styles. `construct` is the industrial-software plate: initials reversed out of a rigid 45°-chamfered
   plate, with a base bar, inset keyline or side tabs. `glyph` constructs a wordmark from geometric
   stroke letterforms (plain, tile or underline); `symbol` composes an orbit, prism, interlock or lens
-  above the name; `recipe` draws the object a brand actually names — a `fox`, `狐狸`, `cat` or `whale`
-  from the curated geometry recipes — in literal, hybrid (ringed) or abstract presentation.
+  above the name; `recipe` draws the object a brand actually names — a `fox`, `狐狸`, `cat`, `whale`,
+  `coffee` or `咖啡` — from the geometry recipes and local vector library, in literal, hybrid (ringed)
+  or abstract presentation.
   `pictogram` is the mark on its own, ringed or reversed out of a disc; `badge` is the
   circular instrument badge: a closed rim, a graduated bezel and a solid core carrying the pictogram,
   in scale, segmented or reticle mode; `plate` is the flat app tile: a rounded field carrying a
@@ -70,10 +71,11 @@ every one of them is reported back to you in words.
   `portal`, `burst`), continuous (`waves`, `helix`), faceted (`aperture`, `prism`, `stacked`) and
   instrument (`gridframe`, `meridian`, `chevrons`). Every one is centred on measured ink and kept on
   the canvas at any output size.
-- **Name-aware.** The brand name is evidence too. Its words carry 0.65 of a keyword's weight in mood
-  matching, and a name that says `coffee`, `rocket`, `forge` or `leaf` selects that pictogram directly
-  and lifts the engines that can show it. A coined name gets no invented meaning; it falls back to the
-  wordmark, lettermark or monogram that spells it.
+- **Name- and concept-aware.** The brand name is evidence too. Its words carry 0.65 of a keyword's
+  weight in mood matching, and a semantic index over 73 icon-backed concepts plus 3 geometry recipes
+  matches English synonyms and Chinese aliases (`咖啡`, `拿铁`, `火箭`, `狐狸`) before the mood draw.
+  A match routes to the literal `recipe` engine and prefers the concept's palette pool; a coined name
+  gets no invented meaning and falls back to the wordmark, lettermark or monogram that spells it.
 - **Flat SVG only.** No gradients, filters, masks, clips, patterns, images, text or scripts. A `viewBox`
   is always present, so output scales cleanly.
 - **One to six concepts per call.** Variations differ in engine, palette, typeface and composition.
@@ -96,6 +98,7 @@ logo.svg // '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" ...>'
 logo.engine // 'glyph' | 'symbol' | 'recipe' | 'monogram' | 'wordmark' | 'lettermark' | 'apparatus' | 'construct' | 'abstract' | 'emblem' | 'pictogram' | 'badge' | 'plate' | 'halftone' | 'scanline'
 logo.palette.id // 'graphite-signal'
 logo.font.family // 'Orbit Grotesk'
+logo.concept // matched semantic concept, e.g. { id: 'coffee', title: 'Coffee', iconKey: 'coffee-cup' }
 logo.conceptNotes // why this palette, this typeface, this engine
 ```
 
@@ -258,6 +261,7 @@ sigilgen --name "Ledgerly" --keywords fintech -N 2 --json
   "logos": [
     {
       "engine": "lettermark",
+      "concept": null,
       "seed": "a3f19c02d4e1",
       "palette": {
         "id": "blue-chip",
@@ -290,8 +294,9 @@ multi-size sheets), `render_scenes` (batch up to 16 scenes), `measure_scene` (re
 bounds, detailed text metrics and the offset of the centre), `lint_scene` and `critique_scene`
 (geometry, contrast, balance and design notes with field paths), `export_brand_kit` (light/dark,
 lockup, mono, maskable icon, safe-area and token assets) and `list_options` (engine ids, palettes,
-fonts including CJK weights, pictograms, moods, symbol recipes). Six `sigilgen://options/*` resources
-mirror the catalogues, and `sigilgen://scene/schema` serves both the human guide and the JSON Schema.
+fonts including CJK weights, pictograms, moods, symbol recipes, semantic concepts). Seven
+`sigilgen://options/*` resources mirror the catalogues, and `sigilgen://scene/schema` serves both the
+human guide and the JSON Schema.
 
 The drawing tools close the loop for a model: it can start from a curated concept, read the scene
 JSON, measure the ink, lint and critique it, render it over light and dark surfaces, combine shapes
@@ -475,7 +480,7 @@ interface LogoConfig {
 
 **Out-of-range numbers clamp.** `--size 99999` still produces a logo, at 4096. Values that cannot be
 repaired are rejected with a message that says what to do: an empty name, a name with no drawable
-letters, or an unknown engine.
+letters and no matching semantic concept, or an unknown engine.
 
 **`preferences` holds a decision still.** Each engine draws its container, layout, accent and so on from
 the seed, which is what makes a reroll produce genuinely different compositions — but it also means a
@@ -504,24 +509,24 @@ Throws `RasterSupportError` with an actionable message when `sharp` is absent.
 
 Also exported, for building your own pipeline:
 
-| Export                                                                                               | Purpose                                                    |
-| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `SeedResolver`                                                                                       | The reproducible numeric stream                            |
-| `MoodResolver`                                                                                       | Keywords, brief and brand-name words to a design direction |
-| `route`, `engineWeights`, `ENGINES`                                                                  | Engine selection                                           |
-| `RECIPES`, `findRecipe`, `findRecipeCue`, `pickRecipeVariant`, `drawRecipeVariant`, `RECIPE_MODES`   | Symbol recipes and their flat geometry                     |
-| `resolvePalette`, `resolveFont`, `resolveIcon`                                                       | Resource selection                                         |
-| `serialiseDocument`                                                                                  | The serializer, including its safety checks                |
-| `BRAIN`, `PALETTES`, `FONTS`, `ICONS`, `MOODS`, `RECIPES`                                            | The curated data                                           |
-| `CJK_FONT_IDS`, `CJK_FONT_INFO`, `loadCjkFont`, `loadCjkFonts`, `allFonts`                           | Curated Chinese outlines, loaded per weight                |
-| `sha256`, `fmt`, `parsePath`, `transformPath`                                                        | Primitives                                                 |
-| `measureText`, `measureTextInk`, `textPath`, `placeTextInk`, `mergeFonts`                            | Setting, measuring and drawing runs                        |
-| `textInk`, `normaliseBrandLetters`, `normaliseText`, `pairKerning`, `hasCjk`                         | Ink and text normalisation                                 |
-| `buildBrandKit`, `brandKitTokenMap`, `rasteriseBrandKit`                                             | Deterministic light/dark/lockup/icon kit and raster icons  |
-| `measureScene`, `lintScene`, `critiqueScene`, `renderScene`, `sceneElementInkBounds`                 | Scene render and QA                                        |
-| `booleanPolygons`, `polygonsPath`, `dotsPath`, `gridPath`, `sectorPath`, `cutRectPath`               | Construction geometry                                      |
-| `rasteriseSizes`, `rasteriseIco`, `rasteriseWebp`, `encodeIco`, `contactSheet`, `rasteriseSizeSheet` | Optional raster exports                                    |
-| `sceneElementWorldBounds`, `SCENE_JSON_SCHEMA`, `SCENE_GUIDE`                                        | Nested selection bounds and the single-source scene schema |
+| Export                                                                                                                                                                             | Purpose                                                    |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `SeedResolver`                                                                                                                                                                     | The reproducible numeric stream                            |
+| `MoodResolver`                                                                                                                                                                     | Keywords, brief and brand-name words to a design direction |
+| `route`, `engineWeights`, `ENGINES`                                                                                                                                                | Engine selection                                           |
+| `RECIPES`, `CONCEPTS`, `ICON_CONCEPTS`, `findRecipe`, `findConcept`, `findRecipeCue`, `findConceptCue`, `searchConcepts`, `pickRecipeVariant`, `drawRecipeVariant`, `RECIPE_MODES` | Semantic concepts, search and recipe geometry              |
+| `resolvePalette`, `resolveFont`, `resolveIcon`                                                                                                                                     | Resource selection                                         |
+| `serialiseDocument`                                                                                                                                                                | The serializer, including its safety checks                |
+| `BRAIN`, `PALETTES`, `FONTS`, `ICONS`, `MOODS`, `RECIPES`, `CONCEPTS`                                                                                                              | The curated data                                           |
+| `CJK_FONT_IDS`, `CJK_FONT_INFO`, `loadCjkFont`, `loadCjkFonts`, `allFonts`                                                                                                         | Curated Chinese outlines, loaded per weight                |
+| `sha256`, `fmt`, `parsePath`, `transformPath`                                                                                                                                      | Primitives                                                 |
+| `measureText`, `measureTextInk`, `textPath`, `placeTextInk`, `mergeFonts`                                                                                                          | Setting, measuring and drawing runs                        |
+| `textInk`, `normaliseBrandLetters`, `normaliseText`, `pairKerning`, `hasCjk`                                                                                                       | Ink and text normalisation                                 |
+| `buildBrandKit`, `brandKitTokenMap`, `rasteriseBrandKit`                                                                                                                           | Deterministic light/dark/lockup/icon kit and raster icons  |
+| `measureScene`, `lintScene`, `critiqueScene`, `renderScene`, `sceneElementInkBounds`                                                                                               | Scene render and QA                                        |
+| `booleanPolygons`, `polygonsPath`, `dotsPath`, `gridPath`, `sectorPath`, `cutRectPath`                                                                                             | Construction geometry                                      |
+| `rasteriseSizes`, `rasteriseIco`, `rasteriseWebp`, `encodeIco`, `contactSheet`, `rasteriseSizeSheet`                                                                               | Optional raster exports                                    |
+| `sceneElementWorldBounds`, `SCENE_JSON_SCHEMA`, `SCENE_GUIDE`                                                                                                                      | Nested selection bounds and the single-source scene schema |
 
 #### `textInk(font, letters, scale, tracking?): TextInk`
 
@@ -543,12 +548,15 @@ The pipeline is a pure function, and every stage says what it did.
 outdoor` selects the `nature` mood, and `Northwind Coffee` reaches `coffee` without a keyword. The
    mood's pools narrow the choice to a handful of palettes, typefaces and pictograms; a name that
    literally says `rocket` or `coffee` also selects that pictogram.
-3. **Match a symbol recipe.** The name, keywords and brief are scanned for curated recipe aliases
-   (English and Chinese, such as `fox`, `狐狸`, `cat` and `whale`). A match routes straight to the
-   `recipe` engine, selects that recipe's palette pool and draws the concept's flat geometry; the seed
-   still nudges scale and `variations` rotate through the recipe's variants. A Han-only name with a
-   matching recipe is accepted even when its characters sit outside the curated font subset, and is
-   drawn as a symbol without type.
+3. **Match a semantic concept.** The name, keywords and brief are scanned for curated concept ids
+   and aliases: 73 icon-backed concepts from the local vector library plus the geometry recipes
+   (`fox`, `cat`, `whale`). English synonyms and Chinese aliases (such as `咖啡`/`coffee`,
+   `火箭`/`rocket`, `狐狸`/`fox`) all resolve deterministically, with the brand name outranking a
+   keyword and exact matches outranking prefixes. A match routes straight to the `recipe` engine,
+   selects that concept's palette pool, and draws either the recipe geometry or the concept's
+   pictogram; `variations` rotate recipe variants and cycle literal/hybrid/abstract icon lockups. A
+   Han-only name matching any concept is accepted even when its characters sit outside the curated
+   font subset, and is drawn as a symbol without type.
 4. **Route to an engine.** Without a recipe match, mood weights are adjusted for the shape of the
    name. Three letters or fewer strongly favours a monogram; more than twelve favours a lettermark.
 5. **Resolve resources.** Letter marks drop serif and display faces, because a slab serif has no
@@ -600,15 +608,17 @@ All design decisions live in data, under `src/brain/`.
 | Typefaces  | 15 Latin families, 1,095 glyphs + 3 CJK | Generated by `pnpm run build:brain`; CJK subset loads lazily             |
 | Pictograms | 73                                      | Flat icons on a `0 0 24 24` grid                                         |
 | Recipes    | 3                                       | Curated flat geometry for named concepts (fox, cat, whale)               |
+| Concepts   | 76                                      | 73 pictogram-backed concepts + 3 recipes, with bilingual aliases         |
 | Mood rules | 35                                      | Keywords and name words to palettes, typefaces, icons and engine weights |
 
 Browse it:
 
 ```ts
-import { MOODS, PALETTES, FONTS, ICONS, RECIPES } from 'sigilgen'
+import { CONCEPTS, MOODS, PALETTES, FONTS, ICONS, RECIPES } from 'sigilgen'
 
 MOODS.find(mood => mood.id === 'fintech')
 RECIPES.find(recipe => recipe.id === 'fox')
+CONCEPTS.find(concept => concept.id === 'coffee')
 ```
 
 Adding data is the supported way to change the design behaviour — see

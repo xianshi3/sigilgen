@@ -116,6 +116,7 @@ export const zh = {
   'concept.title': '概念',
   'concept.position': '第 {index} 个，共 {total} 个',
   'concept.engine': '引擎',
+  'concept.recognized': '识别为',
   'concept.palette': '配色',
   'concept.font': '字体',
   'concept.icon': '图标',

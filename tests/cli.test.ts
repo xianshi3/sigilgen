@@ -291,6 +291,21 @@ describe('main', () => {
     }
   })
 
+  it('reports the matched semantic concept in --json summaries', async () => {
+    expect(await run('--name', 'Coffee', '--keywords', 'coffee', '-N', '1', '--json')).toBe(0)
+    const parsed = JSON.parse(out) as {
+      logos: {
+        engine: string
+        concept: { id: string; iconKey: string | null; recipeId: string | null } | null
+        icon: { key: string } | null
+      }[]
+    }
+    expect(parsed.logos[0]?.engine).toBe('recipe')
+    expect(parsed.logos[0]?.concept?.id).toBe('coffee')
+    expect(parsed.logos[0]?.concept?.iconKey).toBe('coffee-cup')
+    expect(parsed.logos[0]?.icon?.key).toBe('coffee-cup')
+  })
+
   it('rejects an unknown engine before doing any work', async () => {
     expect(await run('--name', 'Acme', '--engine', 'nope')).toBe(2)
     expect(err).toContain('unknown engine')

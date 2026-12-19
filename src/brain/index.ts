@@ -13,6 +13,7 @@ import iconsData from './icons.json'
 import colorsData from './colors.json'
 import fontsData from './fonts.json'
 import cjkCharactersData from './cjk-characters.json'
+import conceptsData from './concepts.json'
 import moodsData from './moods.json'
 import palettesData from './palettes.json'
 import recipesData from './recipes.json'
@@ -25,6 +26,7 @@ import {
   type MoodRule,
   type PaletteEntry,
   type RecipeShape,
+  type SymbolConcept,
   type SymbolRecipe,
 } from '../types'
 import { isSafePathData } from '../path'
@@ -116,6 +118,12 @@ function assertIntegrity(brain: Brain): void {
   }
 
   assertRecipes(brain.recipes, paletteIds)
+  assertConcepts(
+    brain.concepts,
+    paletteIds,
+    iconKeys,
+    new Set(brain.recipes.map(recipe => recipe.id))
+  )
   for (const mood of brain.moods) {
     for (const id of mood.paletteIds) {
       if (!paletteIds.has(id)) {
@@ -573,6 +581,85 @@ function assertRecipes(recipes: readonly SymbolRecipe[], paletteIds: ReadonlySet
   }
 }
 
+/**
+ * Concepts backed by a brain pictogram, authored in `concepts.json`.
+ *
+ * These are the semantic surface over the local vector library: each entry gives bilingual aliases
+ * and palette hints for one pictogram key.
+ */
+export const ICON_CONCEPTS: readonly SymbolConcept[] = conceptsData.concepts.map(entry => ({
+  id: entry.id,
+  title: entry.title,
+  aliases: [...entry.aliases],
+  tags: [...entry.tags],
+  paletteIds: [...entry.paletteIds],
+  iconKey: entry.iconKey,
+  recipeId: null,
+}))
+
+/**
+ * Every semantic concept: recipe-backed geometry first, then icon-backed concepts.
+ *
+ * Both kinds share one shape so matching, palette preference and notes do not care which renderer
+ * ultimately draws the mark.
+ */
+export const CONCEPTS: readonly SymbolConcept[] = [
+  ...RECIPES.map(recipe => ({
+    id: recipe.id,
+    title: recipe.title,
+    aliases: [...recipe.aliases],
+    tags: [...recipe.tags],
+    paletteIds: [...recipe.paletteIds],
+    iconKey: null,
+    recipeId: recipe.id,
+  })),
+  ...ICON_CONCEPTS,
+]
+
+/**
+ * Throws when the semantic concept catalogue is internally inconsistent.
+ *
+ * @param concepts - Concepts to validate.
+ * @param paletteIds - Known palette ids.
+ * @param iconKeys - Known pictogram keys.
+ * @param recipeIds - Known recipe ids.
+ */
+function assertConcepts(
+  concepts: readonly SymbolConcept[],
+  paletteIds: ReadonlySet<string>,
+  iconKeys: ReadonlySet<string>,
+  recipeIds: ReadonlySet<string>
+): void {
+  const duplicates = duplicateIds(concepts.map(entry => entry.id))
+  if (duplicates.length > 0) {
+    throw new Error(`duplicate concept ids: ${duplicates.join(', ')}`)
+  }
+  for (const concept of concepts) {
+    if (concept.aliases.length === 0) {
+      throw new Error(`concept ${concept.id}: needs at least one alias`)
+    }
+    if (concept.paletteIds.length === 0) {
+      throw new Error(`concept ${concept.id}: needs at least one palette`)
+    }
+    for (const paletteId of concept.paletteIds) {
+      if (!paletteIds.has(paletteId)) {
+        throw new Error(`concept ${concept.id}: unknown palette "${paletteId}"`)
+      }
+    }
+    const iconKey = typeof concept.iconKey === 'string' && concept.iconKey !== ''
+    const recipeId = typeof concept.recipeId === 'string' && concept.recipeId !== ''
+    if (iconKey === recipeId) {
+      throw new Error(`concept ${concept.id}: needs exactly one iconKey or recipeId`)
+    }
+    if (iconKey && !iconKeys.has(concept.iconKey as string)) {
+      throw new Error(`concept ${concept.id}: unknown icon "${concept.iconKey}"`)
+    }
+    if (recipeId && !recipeIds.has(concept.recipeId as string)) {
+      throw new Error(`concept ${concept.id}: unknown recipe "${concept.recipeId}"`)
+    }
+  }
+}
+
 /** Every curated mood rule. */
 export const MOODS: readonly MoodRule[] = moodsData.moods.map(entry => ({
   id: entry.id,
@@ -590,6 +677,7 @@ export const BRAIN: Brain = {
   icons: ICONS as IconEntry[],
   moods: MOODS as MoodRule[],
   recipes: RECIPES as SymbolRecipe[],
+  concepts: CONCEPTS as SymbolConcept[],
 }
 
 assertIntegrity(BRAIN)
@@ -640,6 +728,16 @@ export function findFont(id: string): FontEntry | undefined {
  */
 export function findIcon(key: string): IconEntry | undefined {
   return ICONS.find(entry => entry.key === key)
+}
+
+/**
+ * Looks up a semantic concept by id.
+ *
+ * @param id - Concept id.
+ * @returns The concept, or `undefined` when unknown.
+ */
+export function findConcept(id: string): SymbolConcept | undefined {
+  return CONCEPTS.find(entry => entry.id === id)
 }
 
 /**

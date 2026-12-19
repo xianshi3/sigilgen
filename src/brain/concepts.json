@@ -1,0 +1,1382 @@
+{
+  "concepts": [
+    {
+      "id": "mountain",
+      "title": "Mountain",
+      "iconKey": "mountain-peak",
+      "aliases": [
+        "mountain",
+        "mountains",
+        "peak",
+        "peaks",
+        "summit",
+        "alpine",
+        "hiking",
+        "hike",
+        "山",
+        "山峰",
+        "山顶",
+        "高山",
+        "登山",
+        "山脉"
+      ],
+      "tags": ["nature", "outdoor", "landscape"],
+      "paletteIds": ["glacier-ice", "forest-canopy", "sage-herbarium", "graphite-signal"]
+    },
+    {
+      "id": "pine",
+      "title": "Pine tree",
+      "iconKey": "pine-tree",
+      "aliases": [
+        "pine",
+        "pines",
+        "tree",
+        "trees",
+        "forest",
+        "forests",
+        "evergreen",
+        "woodland",
+        "松",
+        "松树",
+        "树",
+        "树木",
+        "森林",
+        "树林",
+        "木材"
+      ],
+      "tags": ["nature", "tree", "forest"],
+      "paletteIds": ["forest-canopy", "sage-herbarium", "ledger-green"]
+    },
+    {
+      "id": "leaf",
+      "title": "Leaf",
+      "iconKey": "leaf",
+      "aliases": [
+        "leaf",
+        "leaves",
+        "foliage",
+        "botanical",
+        "plant",
+        "plants",
+        "greenery",
+        "叶",
+        "叶子",
+        "树叶",
+        "叶片",
+        "植物",
+        "绿叶"
+      ],
+      "tags": ["nature", "plant"],
+      "paletteIds": ["sage-herbarium", "forest-canopy", "ledger-green"]
+    },
+    {
+      "id": "wave",
+      "title": "Wave",
+      "iconKey": "wave",
+      "aliases": [
+        "wave",
+        "waves",
+        "ocean",
+        "sea",
+        "tide",
+        "surf",
+        "波浪",
+        "海浪",
+        "海洋",
+        "大海",
+        "浪花",
+        "潮汐",
+        "海"
+      ],
+      "tags": ["nature", "water", "ocean"],
+      "paletteIds": ["deep-ocean", "turquoise-tide", "azure-current"]
+    },
+    {
+      "id": "sun",
+      "title": "Sun",
+      "iconKey": "sun",
+      "aliases": [
+        "sun",
+        "sunshine",
+        "solar",
+        "sunrise",
+        "daylight",
+        "sunlight",
+        "lumen",
+        "ray",
+        "rays",
+        "light",
+        "太阳",
+        "阳光",
+        "日出",
+        "日光"
+      ],
+      "tags": ["nature", "light", "sky"],
+      "paletteIds": ["gold-atelier", "citrus-pop", "signal-amber", "paper-ledger"]
+    },
+    {
+      "id": "moon",
+      "title": "Moon",
+      "iconKey": "moon",
+      "aliases": [
+        "moon",
+        "lunar",
+        "moonlight",
+        "night",
+        "crescent",
+        "月亮",
+        "月球",
+        "月光",
+        "夜晚",
+        "新月"
+      ],
+      "tags": ["nature", "night", "sky"],
+      "paletteIds": ["plum-editorial", "cobalt-forge", "neon-synth", "charcoal-luxe"]
+    },
+    {
+      "id": "droplet",
+      "title": "Droplet",
+      "iconKey": "droplet",
+      "aliases": [
+        "droplet",
+        "droplets",
+        "drop",
+        "drops",
+        "water",
+        "rain",
+        "liquid",
+        "水滴",
+        "水",
+        "雨",
+        "雨水",
+        "液滴"
+      ],
+      "tags": ["nature", "water"],
+      "paletteIds": ["azure-current", "turquoise-tide", "glacier-ice"]
+    },
+    {
+      "id": "cloud",
+      "title": "Cloud",
+      "iconKey": "cloud",
+      "aliases": [
+        "cloud",
+        "clouds",
+        "weather",
+        "sky",
+        "cloudy",
+        "forecast",
+        "云",
+        "云朵",
+        "天空",
+        "天气",
+        "白云"
+      ],
+      "tags": ["nature", "sky", "weather"],
+      "paletteIds": ["azure-current", "glacier-ice", "paper-ledger"]
+    },
+    {
+      "id": "sprout",
+      "title": "Sprout",
+      "iconKey": "sprout",
+      "aliases": [
+        "sprout",
+        "sprouts",
+        "seedling",
+        "seed",
+        "seeds",
+        "germinate",
+        "嫩芽",
+        "新芽",
+        "幼芽",
+        "萌芽",
+        "发芽",
+        "种子",
+        "禾苗"
+      ],
+      "tags": ["nature", "plant", "growth"],
+      "paletteIds": ["sage-herbarium", "ledger-green", "forest-canopy"]
+    },
+    {
+      "id": "feather",
+      "title": "Feather",
+      "iconKey": "feather",
+      "aliases": ["feather", "feathers", "quill", "plume", "羽毛", "羽", "翎毛"],
+      "tags": ["nature", "bird", "writing"],
+      "paletteIds": ["paper-ledger", "gold-atelier", "pastel-soft", "graphite-signal"]
+    },
+    {
+      "id": "snowflake",
+      "title": "Snowflake",
+      "iconKey": "snowflake",
+      "aliases": [
+        "snowflake",
+        "snowflakes",
+        "snow",
+        "winter",
+        "cold",
+        "frost",
+        "雪花",
+        "雪",
+        "冬天",
+        "冬季",
+        "寒冷",
+        "冰霜"
+      ],
+      "tags": ["nature", "winter", "weather"],
+      "paletteIds": ["glacier-ice", "azure-current", "paper-ledger"]
+    },
+    {
+      "id": "circuit",
+      "title": "Circuit",
+      "iconKey": "circuit-node",
+      "aliases": [
+        "circuit",
+        "circuits",
+        "electronics",
+        "board",
+        "trace",
+        "motherboard",
+        "pcb",
+        "电路",
+        "电路板",
+        "电子",
+        "线路"
+      ],
+      "tags": ["tech", "hardware"],
+      "paletteIds": ["terminal-green", "cobalt-forge", "azure-current"]
+    },
+    {
+      "id": "terminal",
+      "title": "Terminal",
+      "iconKey": "terminal-window",
+      "aliases": ["terminal", "console", "shell", "command", "cli", "命令行", "终端", "控制台"],
+      "tags": ["tech", "software", "developer"],
+      "paletteIds": ["terminal-green", "carbon-transit", "ink-monolith"]
+    },
+    {
+      "id": "database",
+      "title": "Database",
+      "iconKey": "database",
+      "aliases": [
+        "database",
+        "databases",
+        "storage",
+        "records",
+        "sql",
+        "data",
+        "数据库",
+        "存储",
+        "数据"
+      ],
+      "tags": ["tech", "data"],
+      "paletteIds": ["cobalt-forge", "azure-current", "graphite-signal"]
+    },
+    {
+      "id": "hosting",
+      "title": "Cloud server",
+      "iconKey": "cloud-server",
+      "aliases": [
+        "hosting",
+        "host",
+        "server",
+        "servers",
+        "backend",
+        "托管",
+        "服务器",
+        "主机",
+        "后端",
+        "云主机",
+        "云计算"
+      ],
+      "tags": ["tech", "infrastructure"],
+      "paletteIds": ["azure-current", "cobalt-forge", "graphite-signal"]
+    },
+    {
+      "id": "network",
+      "title": "Network",
+      "iconKey": "network-nodes",
+      "aliases": [
+        "network",
+        "networks",
+        "mesh",
+        "topology",
+        "nodes",
+        "distributed",
+        "网络",
+        "节点",
+        "网状",
+        "互联网",
+        "互联"
+      ],
+      "tags": ["tech", "network"],
+      "paletteIds": ["cobalt-forge", "azure-current", "electric-signal"]
+    },
+    {
+      "id": "security",
+      "title": "Security shield",
+      "iconKey": "shield-lock",
+      "aliases": [
+        "shield",
+        "shields",
+        "lock",
+        "locks",
+        "security",
+        "protection",
+        "secure",
+        "firewall",
+        "盾",
+        "盾牌",
+        "安全",
+        "防护",
+        "锁",
+        "安全盾",
+        "防火墙"
+      ],
+      "tags": ["tech", "security", "protection"],
+      "paletteIds": ["cobalt-forge", "blue-chip", "charcoal-luxe", "electric-signal"]
+    },
+    {
+      "id": "cpu",
+      "title": "Processor",
+      "iconKey": "cpu-chip",
+      "aliases": [
+        "cpu",
+        "chip",
+        "chips",
+        "processor",
+        "silicon",
+        "semiconductor",
+        "芯片",
+        "处理器",
+        "中央处理器",
+        "半导体"
+      ],
+      "tags": ["tech", "hardware", "compute"],
+      "paletteIds": ["cobalt-forge", "vision-blue", "terminal-green"]
+    },
+    {
+      "id": "satellite",
+      "title": "Satellite",
+      "iconKey": "satellite",
+      "aliases": ["satellite", "satellites", "satcom", "卫星", "卫星通信", "航天器"],
+      "tags": ["tech", "space", "signal"],
+      "paletteIds": ["cobalt-forge", "deep-ocean", "vision-blue"]
+    },
+    {
+      "id": "gear",
+      "title": "Gear",
+      "iconKey": "gear-cog",
+      "aliases": [
+        "gear",
+        "gears",
+        "cog",
+        "cogs",
+        "settings",
+        "config",
+        "configuration",
+        "mechanism",
+        "齿轮",
+        "机械",
+        "装置",
+        "设置"
+      ],
+      "tags": ["tech", "engineering", "settings"],
+      "paletteIds": ["steel-forge", "graphite-signal", "carbon-transit"]
+    },
+    {
+      "id": "focus",
+      "title": "Focus reticle",
+      "iconKey": "focus-frame",
+      "aliases": [
+        "focus",
+        "reticle",
+        "crosshair",
+        "focus-frame",
+        "对焦",
+        "准星",
+        "取景框",
+        "对焦框"
+      ],
+      "tags": ["tech", "vision", "camera"],
+      "paletteIds": ["vision-blue", "azure-current", "ink-monolith"]
+    },
+    {
+      "id": "scan3d",
+      "title": "3D scan",
+      "iconKey": "cube-scan",
+      "aliases": [
+        "3d",
+        "scan",
+        "scanning",
+        "pointcloud",
+        "photogrammetry",
+        "lidar",
+        "三维",
+        "三维扫描",
+        "扫描",
+        "点云",
+        "建模"
+      ],
+      "tags": ["tech", "vision", "3d"],
+      "paletteIds": ["vision-blue", "cobalt-forge", "azure-current"]
+    },
+    {
+      "id": "trajectory",
+      "title": "Trajectory",
+      "iconKey": "vector-polyline",
+      "aliases": [
+        "path",
+        "tracking",
+        "polyline",
+        "trajectory",
+        "vector",
+        "路径",
+        "轨迹",
+        "折线",
+        "矢量",
+        "追踪"
+      ],
+      "tags": ["tech", "vision", "path"],
+      "paletteIds": ["vision-blue", "electric-signal", "terminal-green"]
+    },
+    {
+      "id": "coffee",
+      "title": "Coffee",
+      "iconKey": "coffee-cup",
+      "aliases": [
+        "coffee",
+        "coffees",
+        "cafe",
+        "cafes",
+        "espresso",
+        "latte",
+        "cappuccino",
+        "mocha",
+        "咖啡",
+        "咖啡馆",
+        "咖啡店",
+        "拿铁",
+        "浓缩咖啡"
+      ],
+      "tags": ["food", "drink", "cafe"],
+      "paletteIds": ["ember-roast", "cocoa-roast", "terracotta-kiln", "signal-amber"]
+    },
+    {
+      "id": "tea",
+      "title": "Tea",
+      "iconKey": "leaf-tea",
+      "aliases": [
+        "tea",
+        "teas",
+        "matcha",
+        "chai",
+        "infusion",
+        "茶",
+        "茶叶",
+        "茶馆",
+        "茶饮",
+        "奶茶",
+        "抹茶"
+      ],
+      "tags": ["food", "drink", "tea"],
+      "paletteIds": ["sage-herbarium", "ledger-green", "forest-canopy"]
+    },
+    {
+      "id": "wheat",
+      "title": "Wheat",
+      "iconKey": "wheat",
+      "aliases": [
+        "wheat",
+        "grain",
+        "grains",
+        "cereal",
+        "bakery",
+        "farm",
+        "小麦",
+        "麦子",
+        "谷物",
+        "麦穗",
+        "烘焙",
+        "农场"
+      ],
+      "tags": ["food", "grain", "farm"],
+      "paletteIds": ["gold-atelier", "signal-amber", "sage-herbarium"]
+    },
+    {
+      "id": "bread",
+      "title": "Bread",
+      "iconKey": "bread-loaf",
+      "aliases": [
+        "bread",
+        "loaf",
+        "loaves",
+        "toast",
+        "sourdough",
+        "baguette",
+        "面包",
+        "吐司",
+        "面包店"
+      ],
+      "tags": ["food", "bakery"],
+      "paletteIds": ["gold-atelier", "ember-roast", "terracotta-kiln"]
+    },
+    {
+      "id": "apple",
+      "title": "Apple",
+      "iconKey": "apple-fruit",
+      "aliases": ["apple", "apples", "fruit", "fruits", "orchard", "苹果", "水果", "果园", "果实"],
+      "tags": ["food", "fruit", "orchard"],
+      "paletteIds": ["crimson-pulse", "kiwi-sport", "sage-herbarium", "citrus-pop"]
+    },
+    {
+      "id": "flame",
+      "title": "Flame",
+      "iconKey": "flame-kitchen",
+      "aliases": [
+        "flame",
+        "flames",
+        "fire",
+        "grill",
+        "kitchen",
+        "cooking",
+        "barbecue",
+        "bbq",
+        "ember",
+        "火焰",
+        "火",
+        "厨房",
+        "烧烤",
+        "烹饪",
+        "烘烤"
+      ],
+      "tags": ["food", "fire", "kitchen"],
+      "paletteIds": ["crimson-pulse", "ember-roast", "terracotta-kiln", "signal-amber"]
+    },
+    {
+      "id": "beer",
+      "title": "Beer",
+      "iconKey": "hexagon-beer",
+      "aliases": [
+        "beer",
+        "beers",
+        "brewery",
+        "pub",
+        "ale",
+        "lager",
+        "啤酒",
+        "精酿",
+        "酒馆",
+        "麦芽酒"
+      ],
+      "tags": ["food", "drink", "brewery"],
+      "paletteIds": ["gold-atelier", "signal-amber", "terracotta-kiln"]
+    },
+    {
+      "id": "coins",
+      "title": "Coins",
+      "iconKey": "coin-stack",
+      "aliases": [
+        "coin",
+        "coins",
+        "money",
+        "currency",
+        "savings",
+        "cash",
+        "硬币",
+        "金币",
+        "钱",
+        "货币",
+        "现金",
+        "储蓄"
+      ],
+      "tags": ["finance", "money"],
+      "paletteIds": ["gold-atelier", "signal-amber", "ledger-green"]
+    },
+    {
+      "id": "bank",
+      "title": "Bank",
+      "iconKey": "bank-columns",
+      "aliases": ["bank", "banks", "banking", "institution", "银行", "信贷", "储蓄银行"],
+      "tags": ["finance", "institution"],
+      "paletteIds": ["blue-chip", "ledger-green", "cobalt-forge"]
+    },
+    {
+      "id": "chart",
+      "title": "Growth chart",
+      "iconKey": "chart-up",
+      "aliases": [
+        "chart",
+        "charts",
+        "growth",
+        "analytics",
+        "trend",
+        "stocks",
+        "graph",
+        "图表",
+        "增长",
+        "趋势",
+        "股票",
+        "分析",
+        "曲线"
+      ],
+      "tags": ["finance", "analytics"],
+      "paletteIds": ["ledger-green", "terminal-green", "blue-chip"]
+    },
+    {
+      "id": "wallet",
+      "title": "Wallet",
+      "iconKey": "wallet",
+      "aliases": [
+        "wallet",
+        "wallets",
+        "payment",
+        "payments",
+        "purse",
+        "spend",
+        "钱包",
+        "支付",
+        "付款",
+        "消费"
+      ],
+      "tags": ["finance", "payment"],
+      "paletteIds": ["blue-chip", "charcoal-luxe", "signal-amber"]
+    },
+    {
+      "id": "diamond",
+      "title": "Diamond",
+      "iconKey": "diamond-gem",
+      "aliases": [
+        "diamond",
+        "diamonds",
+        "gem",
+        "gems",
+        "jewel",
+        "jewelry",
+        "jewellery",
+        "precious",
+        "钻石",
+        "宝石",
+        "珠宝",
+        "钻戒"
+      ],
+      "tags": ["finance", "jewel", "premium"],
+      "paletteIds": ["gold-atelier", "glacier-ice", "plum-editorial"]
+    },
+    {
+      "id": "receipt",
+      "title": "Receipt",
+      "iconKey": "receipt",
+      "aliases": [
+        "receipt",
+        "receipts",
+        "invoice",
+        "invoices",
+        "billing",
+        "bill",
+        "purchase",
+        "收据",
+        "发票",
+        "账单",
+        "小票",
+        "付款单"
+      ],
+      "tags": ["finance", "billing"],
+      "paletteIds": ["paper-ledger", "graphite-signal", "blue-chip"]
+    },
+    {
+      "id": "rocket",
+      "title": "Rocket",
+      "iconKey": "rocket",
+      "aliases": [
+        "rocket",
+        "rockets",
+        "launch",
+        "spaceship",
+        "spacecraft",
+        "火箭",
+        "航天",
+        "发射",
+        "太空船",
+        "飞船"
+      ],
+      "tags": ["transport", "space", "launch"],
+      "paletteIds": ["crimson-pulse", "cobalt-forge", "carbon-transit", "signal-amber"]
+    },
+    {
+      "id": "ship",
+      "title": "Ship helm",
+      "iconKey": "ship-wheel",
+      "aliases": [
+        "ship",
+        "ships",
+        "helm",
+        "steering",
+        "vessel",
+        "船",
+        "轮船",
+        "舵",
+        "船舵",
+        "航海",
+        "航运"
+      ],
+      "tags": ["transport", "nautical", "ship"],
+      "paletteIds": ["deep-ocean", "azure-current", "gold-atelier"]
+    },
+    {
+      "id": "balloon",
+      "title": "Hot-air balloon",
+      "iconKey": "hot-air-balloon",
+      "aliases": ["balloon", "balloons", "hotair", "气球", "热气球", "飞行", "节日"],
+      "tags": ["transport", "travel", "festival"],
+      "paletteIds": ["bloom-floral", "citrus-pop", "azure-current"]
+    },
+    {
+      "id": "anchor",
+      "title": "Anchor",
+      "iconKey": "anchor",
+      "aliases": [
+        "anchor",
+        "anchors",
+        "harbor",
+        "harbour",
+        "dock",
+        "mooring",
+        "锚",
+        "船锚",
+        "港口",
+        "码头",
+        "停泊"
+      ],
+      "tags": ["transport", "nautical", "marine"],
+      "paletteIds": ["deep-ocean", "turquoise-tide", "graphite-signal"]
+    },
+    {
+      "id": "road",
+      "title": "Road",
+      "iconKey": "road-arrow",
+      "aliases": [
+        "road",
+        "roads",
+        "route",
+        "routes",
+        "highway",
+        "direction",
+        "journey",
+        "道路",
+        "公路",
+        "路线",
+        "方向",
+        "旅程",
+        "路"
+      ],
+      "tags": ["transport", "travel", "direction"],
+      "paletteIds": ["carbon-transit", "signal-amber", "graphite-signal"]
+    },
+    {
+      "id": "truck",
+      "title": "Delivery truck",
+      "iconKey": "truck-box",
+      "aliases": [
+        "truck",
+        "trucks",
+        "delivery",
+        "shipping",
+        "freight",
+        "cargo",
+        "logistics",
+        "卡车",
+        "货车",
+        "物流",
+        "运输",
+        "配送",
+        "货运"
+      ],
+      "tags": ["transport", "logistics", "delivery"],
+      "paletteIds": ["carbon-transit", "signal-amber", "steel-forge"]
+    },
+    {
+      "id": "heart",
+      "title": "Heartbeat",
+      "iconKey": "heart-pulse",
+      "aliases": [
+        "heart",
+        "hearts",
+        "pulse",
+        "heartbeat",
+        "cardio",
+        "care",
+        "心脏",
+        "心跳",
+        "心率",
+        "健康",
+        "关怀"
+      ],
+      "tags": ["health", "heart", "care"],
+      "paletteIds": ["crimson-pulse", "clinic-mint", "bloom-floral"]
+    },
+    {
+      "id": "pill",
+      "title": "Medicine",
+      "iconKey": "pill-cross",
+      "aliases": [
+        "pill",
+        "pills",
+        "medicine",
+        "pharmacy",
+        "capsule",
+        "tablet",
+        "drug",
+        "药",
+        "药片",
+        "药品",
+        "药房",
+        "胶囊",
+        "医药"
+      ],
+      "tags": ["health", "medicine", "pharmacy"],
+      "paletteIds": ["clinic-mint", "azure-current", "blue-chip"]
+    },
+    {
+      "id": "tooth",
+      "title": "Tooth",
+      "iconKey": "tooth",
+      "aliases": [
+        "tooth",
+        "teeth",
+        "dental",
+        "dentist",
+        "oral",
+        "牙",
+        "牙齿",
+        "牙科",
+        "牙医",
+        "口腔"
+      ],
+      "tags": ["health", "dental"],
+      "paletteIds": ["azure-current", "glacier-ice", "clinic-mint"]
+    },
+    {
+      "id": "herb",
+      "title": "Herb",
+      "iconKey": "leaf-herb",
+      "aliases": ["herb", "herbs", "herbal", "remedy", "草药", "草本", "中草药", "药草", "植物药"],
+      "tags": ["health", "herbal", "nature"],
+      "paletteIds": ["sage-herbarium", "forest-canopy", "ledger-green"]
+    },
+    {
+      "id": "bandage",
+      "title": "Bandage",
+      "iconKey": "bandage-cross",
+      "aliases": [
+        "bandage",
+        "bandages",
+        "plaster",
+        "firstaid",
+        "injury",
+        "wound",
+        "创可贴",
+        "绷带",
+        "急救",
+        "伤口",
+        "包扎"
+      ],
+      "tags": ["health", "firstaid", "recovery"],
+      "paletteIds": ["crimson-pulse", "clinic-mint", "pastel-soft"]
+    },
+    {
+      "id": "play",
+      "title": "Play",
+      "iconKey": "play-triangle",
+      "aliases": [
+        "play",
+        "player",
+        "video",
+        "stream",
+        "streaming",
+        "播放",
+        "播放器",
+        "视频",
+        "流媒体"
+      ],
+      "tags": ["media", "video", "streaming"],
+      "paletteIds": ["neon-synth", "crimson-pulse", "violet-studio", "charcoal-luxe"]
+    },
+    {
+      "id": "music",
+      "title": "Music",
+      "iconKey": "music-note",
+      "aliases": [
+        "music",
+        "song",
+        "songs",
+        "sound",
+        "melody",
+        "note",
+        "notes",
+        "音乐",
+        "歌曲",
+        "音符",
+        "声音",
+        "旋律"
+      ],
+      "tags": ["media", "audio", "music"],
+      "paletteIds": ["violet-studio", "bloom-floral", "neon-synth"]
+    },
+    {
+      "id": "camera",
+      "title": "Camera",
+      "iconKey": "camera-lens",
+      "aliases": [
+        "camera",
+        "cameras",
+        "photo",
+        "photos",
+        "photograph",
+        "lens",
+        "capture",
+        "相机",
+        "摄影",
+        "拍照",
+        "镜头"
+      ],
+      "tags": ["media", "photo", "camera"],
+      "paletteIds": ["graphite-signal", "paper-ledger", "vision-blue"]
+    },
+    {
+      "id": "film",
+      "title": "Film",
+      "iconKey": "film-strip",
+      "aliases": [
+        "film",
+        "films",
+        "movie",
+        "movies",
+        "cinema",
+        "reel",
+        "screening",
+        "电影",
+        "胶片",
+        "影片",
+        "影院",
+        "放映"
+      ],
+      "tags": ["media", "film", "cinema"],
+      "paletteIds": ["charcoal-luxe", "crimson-pulse", "gold-atelier"]
+    },
+    {
+      "id": "headphones",
+      "title": "Headphones",
+      "iconKey": "headphones",
+      "aliases": [
+        "headphones",
+        "headphone",
+        "earphones",
+        "listen",
+        "podcast",
+        "audio",
+        "耳机",
+        "头戴耳机",
+        "播客",
+        "音频",
+        "收听"
+      ],
+      "tags": ["media", "audio", "podcast"],
+      "paletteIds": ["violet-studio", "charcoal-luxe", "neon-synth"]
+    },
+    {
+      "id": "hammer",
+      "title": "Hammer",
+      "iconKey": "hammer",
+      "aliases": [
+        "hammer",
+        "hammers",
+        "forge",
+        "anvil",
+        "smith",
+        "锤子",
+        "铁锤",
+        "锻造",
+        "铁匠",
+        "工匠"
+      ],
+      "tags": ["build", "craft", "forge"],
+      "paletteIds": ["steel-forge", "carbon-transit", "ember-roast"]
+    },
+    {
+      "id": "wrench",
+      "title": "Wrench",
+      "iconKey": "wrench",
+      "aliases": [
+        "wrench",
+        "wrenches",
+        "spanner",
+        "repair",
+        "maintenance",
+        "mechanic",
+        "tool",
+        "tools",
+        "扳手",
+        "维修",
+        "修理",
+        "工具",
+        "机械师"
+      ],
+      "tags": ["build", "repair", "tool"],
+      "paletteIds": ["steel-forge", "graphite-signal", "signal-amber"]
+    },
+    {
+      "id": "hardhat",
+      "title": "Hard hat",
+      "iconKey": "hard-hat",
+      "aliases": [
+        "hardhat",
+        "hardhats",
+        "helmet",
+        "safety",
+        "worker",
+        "construction",
+        "安全帽",
+        "工地",
+        "头盔",
+        "施工"
+      ],
+      "tags": ["build", "construction", "safety"],
+      "paletteIds": ["signal-amber", "steel-forge", "carbon-transit"]
+    },
+    {
+      "id": "blueprint",
+      "title": "Blueprint",
+      "iconKey": "blueprint-draft",
+      "aliases": [
+        "blueprint",
+        "blueprints",
+        "draft",
+        "plan",
+        "plans",
+        "architect",
+        "architecture",
+        "蓝图",
+        "图纸",
+        "设计图",
+        "建筑",
+        "规划"
+      ],
+      "tags": ["build", "plan", "architecture"],
+      "paletteIds": ["blue-chip", "cobalt-forge", "azure-current"]
+    },
+    {
+      "id": "compass",
+      "title": "Compass",
+      "iconKey": "compass-draft",
+      "aliases": [
+        "compass",
+        "compasses",
+        "survey",
+        "surveying",
+        "drafting",
+        "圆规",
+        "测绘",
+        "制图",
+        "测量"
+      ],
+      "tags": ["build", "drafting", "survey"],
+      "paletteIds": ["graphite-signal", "steel-forge", "blue-chip"]
+    },
+    {
+      "id": "trophy",
+      "title": "Trophy",
+      "iconKey": "trophy",
+      "aliases": [
+        "trophy",
+        "trophies",
+        "award",
+        "winner",
+        "champion",
+        "prize",
+        "victory",
+        "奖杯",
+        "奖品",
+        "冠军",
+        "胜利",
+        "荣誉"
+      ],
+      "tags": ["sport", "award", "victory"],
+      "paletteIds": ["gold-atelier", "crimson-pulse", "signal-amber"]
+    },
+    {
+      "id": "target",
+      "title": "Target",
+      "iconKey": "target-bullseye",
+      "aliases": [
+        "target",
+        "bullseye",
+        "goal",
+        "aim",
+        "precision",
+        "目标",
+        "靶心",
+        "靶子",
+        "瞄准",
+        "精准"
+      ],
+      "tags": ["sport", "focus", "goal"],
+      "paletteIds": ["crimson-pulse", "signal-amber", "vision-blue"]
+    },
+    {
+      "id": "dumbbell",
+      "title": "Dumbbell",
+      "iconKey": "dumbbell",
+      "aliases": [
+        "dumbbell",
+        "dumbbells",
+        "gym",
+        "fitness",
+        "strength",
+        "training",
+        "workout",
+        "哑铃",
+        "健身",
+        "力量",
+        "训练",
+        "运动"
+      ],
+      "tags": ["sport", "fitness", "gym"],
+      "paletteIds": ["kiwi-sport", "crimson-pulse", "carbon-transit"]
+    },
+    {
+      "id": "mountainflag",
+      "title": "Mountain flag",
+      "iconKey": "mountain-flag",
+      "aliases": [
+        "flag",
+        "flags",
+        "climb",
+        "climbing",
+        "achievement",
+        "旗帜",
+        "旗",
+        "攀登",
+        "顶峰",
+        "成就"
+      ],
+      "tags": ["sport", "summit", "achievement"],
+      "paletteIds": ["crimson-pulse", "glacier-ice", "forest-canopy"]
+    },
+    {
+      "id": "spark",
+      "title": "Asterisk spark",
+      "iconKey": "asterisk-spark",
+      "aliases": [
+        "asterisk",
+        "spark",
+        "sparks",
+        "emphasis",
+        "footnote",
+        "星号",
+        "火花",
+        "点缀",
+        "强调"
+      ],
+      "tags": ["abstract", "spark", "mark"],
+      "paletteIds": ["violet-studio", "electric-signal", "charcoal-luxe"]
+    },
+    {
+      "id": "vortex",
+      "title": "Spiral vortex",
+      "iconKey": "spiral-vortex",
+      "aliases": [
+        "spiral",
+        "vortex",
+        "swirl",
+        "cycle",
+        "motion",
+        "螺旋",
+        "漩涡",
+        "旋转",
+        "循环",
+        "动感"
+      ],
+      "tags": ["abstract", "motion", "cycle"],
+      "paletteIds": ["neon-synth", "violet-studio", "electric-signal"]
+    },
+    {
+      "id": "cube",
+      "title": "Cube",
+      "iconKey": "cube-iso",
+      "aliases": [
+        "cube",
+        "cubes",
+        "isometric",
+        "box",
+        "boxes",
+        "package",
+        "volume",
+        "立方体",
+        "方块",
+        "盒子",
+        "包装",
+        "立体"
+      ],
+      "tags": ["abstract", "3d", "package"],
+      "paletteIds": ["cobalt-forge", "graphite-signal", "signal-amber"]
+    },
+    {
+      "id": "hexagon",
+      "title": "Hexagon",
+      "iconKey": "hexagon-node",
+      "aliases": [
+        "hexagon",
+        "hexagons",
+        "molecule",
+        "cluster",
+        "honeycomb",
+        "六边形",
+        "分子",
+        "蜂巢",
+        "蜂窝",
+        "节点"
+      ],
+      "tags": ["abstract", "shape", "molecule"],
+      "paletteIds": ["cobalt-forge", "terminal-green", "electric-signal"]
+    },
+    {
+      "id": "infinity",
+      "title": "Infinity",
+      "iconKey": "infinity-loop",
+      "aliases": [
+        "infinity",
+        "infinite",
+        "loop",
+        "loops",
+        "eternal",
+        "limitless",
+        "无限",
+        "无穷",
+        "循环",
+        "无限循环"
+      ],
+      "tags": ["abstract", "loop", "eternal"],
+      "paletteIds": ["electric-signal", "neon-synth", "violet-studio"]
+    },
+    {
+      "id": "plus",
+      "title": "Plus",
+      "iconKey": "plus-cross",
+      "aliases": ["plus", "add", "positive", "cross", "加号", "十字", "添加", "正向"],
+      "tags": ["abstract", "symbol", "add"],
+      "paletteIds": ["clinic-mint", "electric-signal", "paper-ledger"]
+    },
+    {
+      "id": "rhombus",
+      "title": "Rhombus",
+      "iconKey": "diamond-shape",
+      "aliases": ["rhombus", "diamond-shape", "facet", "菱形", "钻石形", "切面"],
+      "tags": ["abstract", "shape", "facet"],
+      "paletteIds": ["gold-atelier", "plum-editorial", "graphite-signal"]
+    },
+    {
+      "id": "chevron",
+      "title": "Chevron",
+      "iconKey": "chevron-double",
+      "aliases": [
+        "chevron",
+        "chevrons",
+        "arrow",
+        "arrows",
+        "forward",
+        "navigation",
+        "箭头",
+        "双箭头",
+        "前进",
+        "导航",
+        "方向"
+      ],
+      "tags": ["abstract", "arrow", "navigation"],
+      "paletteIds": ["electric-signal", "carbon-transit", "signal-amber"]
+    },
+    {
+      "id": "star",
+      "title": "Star",
+      "iconKey": "star-burst",
+      "aliases": [
+        "star",
+        "stars",
+        "sparkle",
+        "sparkles",
+        "shine",
+        "magic",
+        "glint",
+        "twinkle",
+        "星星",
+        "星",
+        "星光",
+        "闪耀",
+        "魔法",
+        "闪光"
+      ],
+      "tags": ["abstract", "star", "sparkle"],
+      "paletteIds": ["violet-studio", "gold-atelier", "neon-synth", "citrus-pop"]
+    },
+    {
+      "id": "orbit",
+      "title": "Orbit ring",
+      "iconKey": "ring-orbit",
+      "aliases": [
+        "ring",
+        "rings",
+        "orbit",
+        "saturn",
+        "cosmos",
+        "planet",
+        "环",
+        "环形",
+        "轨道",
+        "星球",
+        "土星",
+        "宇宙"
+      ],
+      "tags": ["abstract", "space", "orbit"],
+      "paletteIds": ["deep-ocean", "violet-studio", "electric-signal"]
+    },
+    {
+      "id": "code",
+      "title": "Code brackets",
+      "iconKey": "brackets-code",
+      "aliases": [
+        "code",
+        "coding",
+        "programming",
+        "syntax",
+        "brackets",
+        "代码",
+        "编程",
+        "开发",
+        "括号",
+        "程序"
+      ],
+      "tags": ["abstract", "code", "developer"],
+      "paletteIds": ["terminal-green", "carbon-transit", "cobalt-forge"]
+    },
+    {
+      "id": "link",
+      "title": "Link chain",
+      "iconKey": "link-chain",
+      "aliases": [
+        "link",
+        "links",
+        "chain",
+        "url",
+        "connect",
+        "connection",
+        "bond",
+        "链接",
+        "链条",
+        "连接",
+        "联系",
+        "网址"
+      ],
+      "tags": ["abstract", "link", "connection"],
+      "paletteIds": ["azure-current", "cobalt-forge", "graphite-signal"]
+    }
+  ]
+}

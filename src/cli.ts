@@ -522,6 +522,15 @@ function summarise(
     count: results.length,
     logos: results.map(result => ({
       engine: result.engine,
+      concept:
+        result.concept === null
+          ? null
+          : {
+              id: result.concept.id,
+              title: result.concept.title,
+              iconKey: result.concept.iconKey ?? null,
+              recipeId: result.concept.recipeId ?? null,
+            },
       seed: result.seed,
       palette: {
         id: result.palette.id,

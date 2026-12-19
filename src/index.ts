@@ -135,7 +135,9 @@ export {
   BRAIN,
   CJK_FONT_IDS,
   CJK_FONT_INFO,
+  CONCEPTS,
   FONTS,
+  ICON_CONCEPTS,
   ICONS,
   MOODS,
   PALETTES,
@@ -144,6 +146,7 @@ export {
   allFonts,
   fallbackMood,
   findCjkFont,
+  findConcept,
   findFont,
   findIcon,
   findPalette,
@@ -156,6 +159,8 @@ export {
   normaliseColour,
 } from './brain/index'
 
+export { findConceptCue, searchConcepts } from './concepts'
+export type { ConceptCue } from './concepts'
 export { drawRecipeVariant, findRecipeCue, pickRecipeVariant } from './recipes'
 export type { RecipeCue, RecipeDrawOptions } from './recipes'
 export { RECIPE_MODES } from './engines/recipe'
@@ -225,5 +230,6 @@ export type {
   RecipeVariant,
   ResolvedRequest,
   SVGElement,
+  SymbolConcept,
   SymbolRecipe,
 } from './types'

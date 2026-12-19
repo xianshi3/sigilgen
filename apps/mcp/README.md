@@ -19,13 +19,14 @@ curated JSON brain, and the same call always returns the same bytes.
 | `lint_scene`       | Report duplicate, invisible, off-canvas, low-contrast, tiny-text and empty-scene issues with element ids and field paths.                                                                                                                                      |
 | `critique_scene`   | Run the lint and add ink coverage, balance and design notes.                                                                                                                                                                                                   |
 | `export_brand_kit` | Build light/dark logos, horizontal/vertical lockups, mono marks, icon mark/tile, apple-touch source, maskable icon, safe-area guide, tokens, CSS variables and notes; rasterise favicon/ICO/apple/maskable PNG and WebP with `raster`, `sizes`, `ico`, `webp`. |
-| `list_options`     | The ids the generator accepts, one catalogue at a time: `engines`, `palettes`, `fonts` (including CJK weights), `icons`, `moods`, `recipes`.                                                                                                                   |
+| `list_options`     | The ids the generator accepts, one catalogue at a time: `engines`, `palettes`, `fonts` (including CJK weights), `icons`, `moods`, `recipes`, `concepts`.                                                                                                       |
 
 The brand name's own words are matched as well: `Northwind Coffee` reaches the coffee mood and a
 coffee-cup pictogram without repeating `coffee` in `keywords`. Explicit keywords still outrank the name
-when the two disagree. A request that names a curated symbol recipe (`fox`/`狐狸`, `cat`/`猫`,
-`whale`/`鲸`) routes to the literal `recipe` engine and draws that object's geometry; `preferences.mode`
-accepts `literal`, `hybrid`, `abstract` or a named variant such as `fox-sitting`.
+when the two disagree. A request that names a semantic concept (`咖啡`/`coffee`, `火箭`/`rocket`,
+`狐狸`/`fox`, `猫`/`cat`, `鲸`/`whale` and their synonyms) routes to the literal `recipe` engine and
+draws that concept's pictogram or geometry; `preferences.mode` accepts `literal`, `hybrid`, `abstract`
+or a recipe variant such as `fox-sitting`.
 
 ### `generate_logo` arguments
 
@@ -47,7 +48,7 @@ accepts `literal`, `hybrid`, `abstract` or a named variant such as `fox-sitting`
 
 ## Resources
 
-Seven JSON resources mirror the tools, for clients that read resources:
+Eight JSON resources mirror the tools, for clients that read resources:
 
 - `sigilgen://options/engines`
 - `sigilgen://options/palettes`
@@ -55,6 +56,7 @@ Seven JSON resources mirror the tools, for clients that read resources:
 - `sigilgen://options/icons`
 - `sigilgen://options/moods`
 - `sigilgen://options/recipes`
+- `sigilgen://options/concepts`
 - `sigilgen://scene/schema` — the scene grammar, worked example and `SCENE_JSON_SCHEMA` (the same JSON
   Schema the server derives its Zod input validation from)
 
