@@ -26,13 +26,13 @@ concepts, and be able to say _why_ it chose that palette, that typeface and that
 
 ### 1.3 Non-goals
 
-| ID  | Not doing                            | Why                                                                                                                                                                               |
-| --- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| NG1 | Image generation or diffusion models | This is an algorithm, and determinism is the product                                                                                                                              |
-| NG2 | A general vector editor              | Generation only: no dragging, no layer management                                                                                                                                 |
-| NG3 | A design teaching tool               | No design theory; just output and a short rationale                                                                                                                               |
-| NG4 | Full CJK coverage in the core        | A full CJK set is impractical; instead the brain carries a curated 512-character Noto Sans SC subset in three weights as a lazy chunk, and unsupported Han characters are removed |
-| NG5 | A hosted service or public API       | Local library and CLI only                                                                                                                                                        |
+| ID  | Not doing                            | Why                                                                                                                                                                              |
+| --- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| NG1 | Image generation or diffusion models | This is an algorithm, and determinism is the product                                                                                                                             |
+| NG2 | A general vector editor              | Generation only: no dragging, no layer management                                                                                                                                |
+| NG3 | A design teaching tool               | No design theory; just output and a short rationale                                                                                                                              |
+| NG4 | Full CJK coverage in the core        | A full CJK set is impractical; instead the brain carries a curated 512-character Noto Sans SC subset in three per-weight lazy chunks, and unsupported Han characters are removed |
+| NG5 | A hosted service or public API       | Local library and CLI only                                                                                                                                                       |
 
 ### 1.4 Alternatives considered
 
@@ -187,9 +187,9 @@ letters) set `glyph` and `symbol` to zero so monogram/lettermark keep their shar
 - **Palette** — a palette id, or a colour list such as `"#2B1B12,cream,rust"` where names come from
   `src/brain/colors.json`. An unrecognised value falls back to the mood pool rather than failing the run.
 - **Font** — letter marks drop serif and display faces. A slab serif has no personality at 24px, which is
-  exactly where a letter mark has to work. A Chinese name requires `await loadCjkFonts()` and uses a
-  Noto Sans SC weight chosen closest to the resolved Latin weight; an explicit Latin font is merged with
-  the CJK fallback through `mergeFonts`.
+  exactly where a letter mark has to work. A Chinese name requires loaded CJK outlines
+  (`loadCjkFont(id)` or `loadCjkFonts()`) and uses a Noto Sans SC weight chosen closest to the resolved
+  Latin weight; an explicit Latin font is merged with the CJK fallback through `mergeFonts`.
 - **Icon** — a pictogram named by a brand-name word first (key segment or tag), then the mood pool, or
   `null` for the engines that draw none.
 
@@ -531,16 +531,18 @@ sigilgen --name "Acme" --keywords "owl" --png --png-size 1024
 # WebP, multi-size icons and a favicon ICO
 sigilgen --name "Acme" --keywords "tech" --output ./out/ --webp --ico --sizes 16,32,48,180
 
-# full brand kit
-sigilgen --name "Northwind" --keywords "industrial" --output ./kit/ --brand-kit
+# full brand kit including SVG assets, tokens, manifest and raster icon set
+sigilgen --name "Northwind" --keywords "industrial" --output ./kit/ --brand-kit --raster
 
-# scene render, batch and analysis
-sigilgen --scene mark.scene.json --lint
-sigilgen --scene one.scene.json --scene two.scene.json --output ./scenes/ --png
+# scene render with trim/padding/bleed, batch and analysis
+sigilgen --scene mark.scene.json --trim --padding 8 --bleed 4 --lint
+sigilgen --scene one.scene.json --scene two.scene.json --output ./scenes/ --png --preview-background both --sheet
 ```
 
 The `glyph` and `symbol` engines and Chinese names work through the same generator; a Chinese name or
-scene loads the curated CJK chunk before rendering.
+scene loads the required curated CJK weight chunk before rendering (`loadCjkFont(id)` for one weight,
+`loadCjkFonts()` for all). `renderScene(scene, { trim, padding, bleed })` crops to ink, adds margin or
+expands the canvas with background fill for full-bleed export.
 
 ## 8. Development conventions
 

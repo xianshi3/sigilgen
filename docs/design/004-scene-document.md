@@ -107,11 +107,12 @@ letters, digits `0`–`9`, and technical punctuation `. , : - / + & % # ( )`; th
 source of glyph outlines and no font file is parsed at runtime.
 
 The curated Noto Sans SC subset carries 512 common Han characters in three weights
-(`noto-sans-sc-regular`, `noto-sans-sc-medium`, `noto-sans-sc-bold`). It is a separate lazy bundle chunk
-loaded by `await loadCjkFonts()`; callers that render synchronously must await it before rendering a
-scene that draws Han characters or names a CJK font id. A Latin typeface plus Han text is merged through
-`mergeFonts`, so Latin runs keep their chosen face and Han falls back to Noto Sans SC. Characters outside
-the curated subset are removed during normalisation rather than silently leaving a blank gap.
+(`noto-sans-sc-regular`, `noto-sans-sc-medium`, `noto-sans-sc-bold`), each in its own lazy chunk. Call
+`await loadCjkFont(id)` for one weight or `await loadCjkFonts(ids?)` for all/selected weights; callers
+that render synchronously must await before rendering a scene that draws Han characters or names a CJK
+font id. A Latin typeface plus Han text is merged through `mergeFonts`, so Latin runs keep their chosen
+face and Han falls back to Noto Sans SC. Characters outside the curated subset are removed during
+normalisation rather than silently leaving a blank gap.
 
 ## Measuring ink
 
@@ -143,8 +144,10 @@ LogoScene (unknown input)
 `sceneElementToSvg` compiles one element; the studio renders that same tree through React for live
 selection, so the screen and the exported file cannot drift. `sceneElementBounds` applies the element's
 translate/rotate/scale to its base geometry, which is what the studio uses to draw a selection outline
-without asking the DOM. `renderScene(scene, { trim, padding })` can crop the exported viewBox to the
-visible ink plus padding, which makes full-bleed compositions and tight asset exports deterministic.
+without asking the DOM; `sceneElementWorldBounds(scene, id)` resolves a child id through every ancestor
+group transform. `renderScene(scene, { trim, padding, bleed })` crops the exported viewBox to the
+visible ink plus padding, or expands the canvas by `bleed` on every side with the background filling the
+expanded window, which makes full-bleed compositions and tight asset exports deterministic.
 
 `src/scene-schema.ts` is the single source of truth for the grammar: `SCENE_JSON_SCHEMA` (JSON Schema
 Draft 2020-12), `SCENE_GUIDE` (human/model guide plus worked example) and `SCENE_ELEMENT_TYPES`. The MCP
@@ -165,7 +168,9 @@ The scene is untrusted input in both MCP and persisted-storage paths. The normal
 Positions and sizes are clamped to a generous band around the canvas rather than rejected, because a
 model that places a shape just outside the edge has still made a usable drawing. Structural mistakes
 are rejected because silently dropping them would leave a blank canvas with no explanation. `SceneError`
-carries a `path` such as `elements[0].fill` whenever a failing value can be named.
+carries a `path` such as `width`, `elements[0].fill`, `elements[0].children[1].width` or
+`elements[0].shapes[1].width` whenever a failing value can be named, including nested groups and boolean
+operands.
 
 ## Studio draw mode
 
@@ -175,18 +180,26 @@ breakpoint, sheet, zoom, backdrops and alignment guides as the generated stage.
 - **Tools**: select, rectangle, circle, ellipse, polygon, star, ring, line, polyline, arc, sector, dots,
   grid, boolean, group, text and icon. A tool is one-shot: after placing a shape the stage returns to
   the pointer.
-- **Layers**: front-to-back list with visibility, reorder, duplicate and delete; groups can be ungrouped
-  when they have no lossy rotation/scale transform.
+- **Layers**: front-to-back nested list with visibility, reorder, duplicate and delete; group children
+  appear indented and can be selected and edited individually. Shift/Cmd/Ctrl-click extends the
+  selection; groups can be created from two or more selected top-level elements and ungrouped when they
+  carry no lossy rotation/scale transform.
 - **Inspector**: canvas title, width and height (including rectangular canvases), palette, default
   typeface, background, and the selected element's geometry, fill, stroke, stroke caps/joins/miter
-  limit, dash pattern, fill rule, opacity, rotation and scale. Text supports box and anchor modes.
-- **Arrange**: align visible elements left/centre/right/top/middle/bottom and distribute them
-  horizontally or vertically as one undoable edit.
+  limit, dash pattern, fill rule, opacity, rotation and scale. Text supports box and anchor modes;
+  rectangles expose four per-corner cut distances; polygons and polylines expose their point lists and
+  polygon holes; boolean elements expose editable operands (type, dimensions/points, add/remove).
+- **Arrange**: align left/centre/right/top/middle/bottom and distribute horizontally or vertically,
+  applied to the selected subset or to all visible elements when nothing is selected, as one undoable
+  edit.
 - **Import current logo**: `sceneFromLogo` turns the generated concept into editable paths, so a reader
   can start from the curated mark rather than a blank page.
-- **Export**: SVG, scene JSON, clipboard, PNG, WebP and a multi-size favicon ICO rendered in the browser;
-  the SVG goes through the native Save dialog in the desktop shell. CJK outlines load lazily when a
-  Chinese name or scene needs them.
+- **Export**: SVG, scene JSON, clipboard, PNG, WebP, multi-size favicon ICO, a batch icon set
+  (favicon PNGs, apple touch 180, 192 icon, maskable 512, WebP and ICO values) and a light/dark preview
+  sheet rendered in the browser; trim, export padding and bleed controls adjust the exported viewBox.
+  The SVG goes through the native Save dialog in the desktop shell. The generated workspace also
+  exports PNG/WebP/ICO/icon sets. CJK outlines load lazily per weight when a Chinese name or scene needs
+  them.
 - **History**: the existing undo stack stores the edits map and the scene together. A drag is one step;
   a snap that leaves the part where it was records no step at all.
 
@@ -206,8 +219,9 @@ Tools exposing the same document:
 - `measure_scene` validates a scene and returns its painted ink bounds, per-element ink and detailed
   text metrics.
 - `lint_scene` and `critique_scene` report geometry, contrast, balance and design notes with field paths.
-- `export_brand_kit` builds the light/dark, lockup, mono, icon, maskable, safe-area, token and CSS
-  assets for a brand.
+- `export_brand_kit` builds the light/dark, lockup, mono, icon, apple-touch source, maskable,
+  safe-area, token and CSS assets, and optionally rasterises the full icon set (favicon PNGs, ICO,
+  apple touch, maskable PNG and WebP previews) into `outputDir`.
 - `sigilgen://scene/schema` carries the guide, worked example and `SCENE_JSON_SCHEMA`.
 
 A stateless full-scene call was chosen over server-side sessions: the model already holds the document
@@ -231,8 +245,9 @@ it check the composition before answering.
 `tests/scene.test.ts` covers determinism, flatness, palette roles, unsafe input, text/icon compilation,
 bounds and generated-to-scene conversion. `tests/scene-extensions.test.ts` covers non-square canvases,
 construction primitives, polygon holes, booleans, groups and nesting limits, ink-anchor text, CJK lazy
-loading, trim/padding, lint/critique and the schema single source. `tests/scene-measure.test.ts` pins ink
-measurement and stroke inclusion; `tests/brand-kit.test.ts`, `tests/raster-extensions.test.ts` and
-`tests/glyph-symbol.test.ts` cover the kit, raster exports and new engines. The studio suite covers the
+loading, trim/padding/bleed, lint/critique and the schema single source. `tests/scene-measure.test.ts` pins ink
+measurement and stroke inclusion; `tests/brand-kit.test.ts`, `tests/raster-extensions.test.ts`,
+`tests/cjk-loading.test.ts` and `tests/glyph-symbol.test.ts` cover the kit/raster icons, per-weight lazy
+CJK loading and new engines. The studio suite covers the
 draw store, inspector controls, snapping, browser ICO encoding and multi-size export; the MCP suite
 covers every tool, the derived schema, PNG blocks, file output and the schema resource.

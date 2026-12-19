@@ -15,15 +15,15 @@ generator draws follows from those statements, and the concept notes quote them 
 
 ## Files
 
-| File                  | Contents                                                                                                                               |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `palettes.json`       | 34 colour schemes with primary, secondary, accent, optional highlight, optional background, and matching tags                          |
-| `fonts.json`          | **Generated.** 15 Latin family-weight entries — `A`–`Z`, `a`–`z`, `0`–`9`, punctuation and a space, with metrics, advances and kerning |
-| `cjk.json`            | **Generated.** Curated Noto Sans SC subset in three weights (512 Han + Latin/punctuation), loaded lazily by `loadCjkFonts()`           |
-| `cjk-characters.json` | **Generated.** The 512 supported Han characters, so normalisation filters unsupported ones without loading outlines                    |
-| `icons.json`          | 73 pictograms on a `0 0 24 24` grid                                                                                                    |
-| `moods.json`          | 35 mood rules binding keywords to resources and engine weights                                                                         |
-| `colors.json`         | Colour names for `--palette "cream,rust"`, plus `none` and `transparent`                                                               |
+| File                                                   | Contents                                                                                                                                                        |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `palettes.json`                                        | 34 colour schemes with primary, secondary, accent, optional highlight, optional background, and matching tags                                                   |
+| `fonts.json`                                           | **Generated.** 15 Latin family-weight entries — `A`–`Z`, `a`–`z`, `0`–`9`, punctuation and a space, with metrics, advances and kerning                          |
+| `cjk-regular.json`, `cjk-medium.json`, `cjk-bold.json` | **Generated.** Curated Noto Sans SC subset, one file per weight (512 Han + Latin/punctuation), loaded lazily per weight by `loadCjkFont(id)` / `loadCjkFonts()` |
+| `cjk-characters.json`                                  | **Generated.** The 512 supported Han characters, so normalisation filters unsupported ones without loading outlines                                             |
+| `icons.json`                                           | 73 pictograms on a `0 0 24 24` grid                                                                                                                             |
+| `moods.json`                                           | 35 mood rules binding keywords to resources and engine weights                                                                                                  |
+| `colors.json`                                          | Colour names for `--palette "cream,rust"`, plus `none` and `transparent`                                                                                        |
 
 ## Schemas
 
@@ -83,11 +83,12 @@ devDependency. The letters used to be constructed from a skeleton of strokes; [t
 says why that was replaced.
 
 The same build compiles the curated Noto Sans SC subset (`assets/fonts/noto-sans-sc/`, OFL) into
-`src/brain/cjk.json`: three weights, each with the 512 curated Han characters plus the Latin and
-punctuation set. The tiny `src/brain/cjk-characters.json` index lets `normaliseText` filter unsupported
-Han without importing the multi-megabyte outline chunk. `loadCjkFonts()` dynamically imports the chunk
-and validates it; synchronously rendering a name or scene with Han characters requires awaiting it
-first.
+`src/brain/cjk-regular.json`, `cjk-medium.json` and `cjk-bold.json`: each weight carries the 512
+curated Han characters plus the Latin and punctuation set in its own lazy chunk. The tiny
+`src/brain/cjk-characters.json` index lets `normaliseText` filter unsupported Han without importing
+any multi-megabyte outline chunk. `loadCjkFont(id)` dynamically imports and validates one weight;
+`loadCjkFonts()` loads all three by default and accepts an id list for a subset. Synchronously
+rendering a name or scene with Han characters requires awaiting a weight (or all) first.
 
 Coordinates are the brain's, not the font's: 1000 units per em, y down, cap top at `0` and the baseline at
 `capHeight`. Quadratic curves are converted to cubics, so every glyph uses only `M`, `L`, `C` and `Z` — the
@@ -108,9 +109,9 @@ Three invariants are enforced:
   overshoot both edges on purpose, which is why `O` is outside the guard, and `Q`'s tail descends.
 - **Only safe absolute commands.** No arcs, no relative commands, nothing a path parser could reinterpret.
 
-**Do not hand-edit `fonts.json`, `cjk.json` or `cjk-characters.json`.** Run `pnpm run build:brain`. CI
-verifies the committed files match what `scripts/build-brain.mjs` produces. All three are excluded from
-the formatter in `.oxfmtignore` because they belong to the generator.
+**Do not hand-edit `fonts.json`, `cjk-*.json` or `cjk-characters.json`.** Run `pnpm run build:brain`. CI
+verifies the committed files match what `scripts/build-brain.mjs` produces. All of them are excluded
+from the formatter in `.oxfmtignore` because they belong to the generator.
 
 ### Icon
 
