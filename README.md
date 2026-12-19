@@ -47,17 +47,21 @@ every one of them is reported back to you in words.
 
 ### At a glance
 
-- **Twelve engines.** `monogram`, `wordmark`, `lettermark`, `apparatus`, `construct`, `abstract`,
-  `emblem`, `pictogram`, `badge`, `plate`, `halftone` and `scanline` — each a different structural
-  reading of the same input, not a recolouring. `apparatus` is the technical one: initials reversed out of a
-  chamfered core, with arcs, ticks and brackets drawn as hairlines, in four styles. `construct` is the
-  industrial-software plate: initials reversed out of a rigid 45°-chamfered plate, with a base bar,
-  inset keyline or side tabs. `pictogram` is the
-  mark on its own, ringed or reversed out of a disc; `badge` is the circular instrument badge: a
-  closed rim, a graduated bezel and a solid core carrying the pictogram, in scale, segmented or
-  reticle mode; `plate` is the flat app tile: a rounded field carrying a pictogram or initials, with
-  solid, ring or lens depth in pure colour; `halftone` sets the initial as a screen of dots sized by
-  the ink's depth; `scanline` cuts it into horizontal bars.
+- **Fourteen engines.** `monogram`, `wordmark`, `lettermark`, `apparatus`, `construct`, `abstract`,
+  `emblem`, `pictogram`, `badge`, `plate`, `halftone`, `scanline`, `glyph` and `symbol` — each a
+  different structural reading of the same input, not a recolouring. `apparatus` is the technical one:
+  initials reversed out of a chamfered core, with arcs, ticks and brackets drawn as hairlines, in four
+  styles. `construct` is the industrial-software plate: initials reversed out of a rigid 45°-chamfered
+  plate, with a base bar, inset keyline or side tabs. `glyph` constructs a wordmark from geometric
+  stroke letterforms (plain, tile or underline); `symbol` composes an orbit, prism, interlock or lens
+  above the name. `pictogram` is the mark on its own, ringed or reversed out of a disc; `badge` is the
+  circular instrument badge: a closed rim, a graduated bezel and a solid core carrying the pictogram,
+  in scale, segmented or reticle mode; `plate` is the flat app tile: a rounded field carrying a
+  pictogram or initials, with solid, ring or lens depth in pure colour; `halftone` sets the initial as
+  a screen of dots sized by the ink's depth; `scanline` cuts it into horizontal bars.
+- **Curated Chinese names and keywords.** Letters `A–Z` and 512 curated Han characters are accepted;
+  a compact Noto Sans SC subset ships as a lazy CJK chunk loaded by `await loadCjkFonts()`. Chinese
+  design terms map to the English mood vocabulary, and Chinese names favour name-bearing engines.
 - **Fifteen abstract modes.** The abstract engine draws seed-driven geometry with no type at all,
   grouped as orbital (`orbit`, `scatter`), interference (`venn`, `lattice`), radiating (`arcs`,
   `portal`, `burst`), continuous (`waves`, `helix`), faceted (`aperture`, `prism`, `stacked`) and
@@ -86,15 +90,15 @@ import { generateLogo } from 'sigilgen'
 const logo = generateLogo({ name: 'Acme', keywords: 'tech, minimal' })
 
 logo.svg // '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" ...>'
-logo.engine // 'monogram' | 'wordmark' | 'lettermark' | 'apparatus' | 'construct' | 'abstract' | 'emblem' | 'pictogram' | 'badge' | 'plate' | 'halftone' | 'scanline'
+logo.engine // 'glyph' | 'symbol' | 'monogram' | 'wordmark' | 'lettermark' | 'apparatus' | 'construct' | 'abstract' | 'emblem' | 'pictogram' | 'badge' | 'plate' | 'halftone' | 'scanline'
 logo.palette.id // 'graphite-signal'
 logo.font.family // 'Orbit Grotesk'
 logo.conceptNotes // why this palette, this typeface, this engine
 ```
 
-## Twelve engines
+## Fourteen engines
 
-![Twelve engines, one name](docs/images/engines.svg)
+![Fourteen engines, one name](docs/images/engines.svg)
 
 <sub>One name through each engine. Unedited output, drawn by `scripts/build-docs-images.mjs`.</sub>
 
@@ -194,35 +198,43 @@ sigilgen --name "Acme" --keywords owl --png --png-size 1024
 
 ### Options
 
-| Flag                       | Meaning                                                                                                                                                       |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `-n`, `--name <brand>`     | **Required.** Brand name. Letters `A`–`Z` are used; others are ignored.                                                                                       |
-| `-k`, `--keywords <list>`  | Comma or space separated keywords, e.g. `"tech, minimal"`.                                                                                                    |
-| `-b`, `--brief <text>`     | Free-text brief. Keywords are extracted from it too.                                                                                                          |
-| `-e`, `--engine <id>`      | Force an engine: `monogram`, `wordmark`, `lettermark`, `apparatus`, `construct`, `abstract`, `emblem`, `pictogram`, `badge`, `plate`, `halftone`, `scanline`. |
-| `-c`, `--palette <spec>`   | A palette id, or a colour list. Colours may be hex or a name from the brain.                                                                                  |
-| `--font <id>`              | Force a typeface id.                                                                                                                                          |
-| `--icon <key>`             | Force a pictogram key.                                                                                                                                        |
-| `-s`, `--seed <number>`    | Numeric seed mixed into the hash. Default `0`.                                                                                                                |
-| `--size <number>`          | Square canvas size, 16–4096. Default `512`.                                                                                                                   |
-| `-N`, `--variations <1-6>` | Number of concepts. Default `3`.                                                                                                                              |
-| `--background`             | Emit an opaque background rectangle.                                                                                                                          |
-| `-o`, `--output <path>`    | Write files instead of stdout. Directories are created.                                                                                                       |
-| `--json`                   | Print a machine-readable summary instead of SVG.                                                                                                              |
-| `--png`                    | Also write a PNG. Requires the optional `sharp` dependency.                                                                                                   |
-| `--png-size <number>`      | PNG edge length in pixels. Default `1024`.                                                                                                                    |
-| `-q`, `--quiet`            | Suppress the summary line on stderr.                                                                                                                          |
-| `-h`, `--help`             | Show help.                                                                                                                                                    |
-| `-v`, `--version`          | Show the version.                                                                                                                                             |
+| Flag                       | Meaning                                                                                                                                                                          |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-n`, `--name <brand>`     | **Required** unless `--scene` is given. Brand name; letters A–Z and curated Han characters are used.                                                                             |
+| `-k`, `--keywords <list>`  | Comma or space separated keywords, e.g. `"tech, minimal"`; Chinese keywords are mapped to the mood vocabulary.                                                                   |
+| `-b`, `--brief <text>`     | Free-text brief. Keywords are extracted from it too.                                                                                                                             |
+| `-e`, `--engine <id>`      | Force an engine: `monogram`, `wordmark`, `lettermark`, `apparatus`, `construct`, `abstract`, `emblem`, `pictogram`, `badge`, `plate`, `halftone`, `scanline`, `glyph`, `symbol`. |
+| `-c`, `--palette <spec>`   | A palette id, or a colour list. Colours may be hex or a name from the brain.                                                                                                     |
+| `--font <id>`              | Force a typeface id (including `noto-sans-sc-regular`, `noto-sans-sc-medium` or `noto-sans-sc-bold`).                                                                            |
+| `--icon <key>`             | Force a pictogram key.                                                                                                                                                           |
+| `-s`, `--seed <number>`    | Numeric seed mixed into the hash. Default `0`.                                                                                                                                   |
+| `--size <number>`          | Square canvas size, 16–4096. Default `512`.                                                                                                                                      |
+| `-N`, `--variations <1-6>` | Number of concepts. Default `3`.                                                                                                                                                 |
+| `--background`             | Emit an opaque background rectangle.                                                                                                                                             |
+| `-o`, `--output <path>`    | Write files instead of stdout. Directories are created.                                                                                                                          |
+| `--json`                   | Print a machine-readable summary instead of SVG.                                                                                                                                 |
+| `--png`                    | Also write a PNG. Requires the optional `sharp` dependency.                                                                                                                      |
+| `--png-size <number>`      | PNG and WebP edge length in pixels. Default `1024`.                                                                                                                              |
+| `--webp`                   | Also write a WebP at `--png-size`. Requires `sharp`.                                                                                                                             |
+| `--ico`                    | Also write a multi-size favicon `.ico` (default sizes 16, 32, 48, 64, or `--sizes`). Requires `sharp`.                                                                           |
+| `--sizes <list>`           | Also write PNG icons at comma separated sizes, e.g. `16,32,48,180,512`. Requires `sharp`.                                                                                        |
+| `--brand-kit`              | With `--output`, write the full brand kit (light/dark logos, lockups, icons, `tokens.css`, `brand-kit.json`) instead of concept SVGs.                                            |
+| `--scene <file>`           | Render a `.scene.json` document instead of generating a brand logo. Repeat to batch several scenes.                                                                              |
+| `--measure`                | With `--scene`, print painted ink bounds and per-text metrics as JSON.                                                                                                           |
+| `--lint`                   | With `--scene`, print geometry/tidiness issues and field paths as JSON.                                                                                                          |
+| `--critique`               | With `--scene`, print coverage, balance, lint and design notes as JSON.                                                                                                          |
+| `-q`, `--quiet`            | Suppress the summary line on stderr.                                                                                                                                             |
+| `-h`, `--help`             | Show help.                                                                                                                                                                       |
+| `-v`, `--version`          | Show the version.                                                                                                                                                                |
 
 ### Exit codes
 
-| Code | Meaning                                        |
-| ---- | ---------------------------------------------- |
-| `0`  | Success                                        |
-| `1`  | Output could not be written                    |
-| `2`  | Invalid arguments or configuration             |
-| `3`  | `--png` requested but `sharp` is not installed |
+| Code | Meaning                                              |
+| ---- | ---------------------------------------------------- |
+| `0`  | Success                                              |
+| `1`  | Output could not be written                          |
+| `2`  | Invalid arguments, configuration or scene document   |
+| `3`  | Raster output requested but `sharp` is not installed |
 
 ### JSON summary
 
@@ -264,20 +276,23 @@ Claude Desktop, Cursor, VS Code, an agent framework — can generate logos witho
 conversation. It is an adapter over the same generator: no second brain, no second routing table, and
 the same input still returns the same bytes.
 
-Five tools: `generate_logo` (1–6 concepts, SVG or a JSON summary, optionally written to disk),
+Nine tools: `generate_logo` (1–6 concepts, SVG or a JSON summary, optionally written to disk),
 `import_logo` (run the generator once and return the concept as an editable scene), `render_scene`
-(draw an explicit scene and return SVG and/or a PNG preview), `measure_scene` (report the painted ink
-bounds of a scene and the offset of its centre, so a model can align and centre on real numbers) and
-`list_options` (engine ids, palettes, fonts, pictograms, moods). Five `sigilgen://options/*`
-resources mirror the catalogues, and `sigilgen://scene/schema` documents the scene grammar with a
-worked example.
+(draw an explicit scene, with trim/padding, `previewBackground` light/dark/both and `previewSizes`
+multi-size sheets), `render_scenes` (batch up to 16 scenes), `measure_scene` (report the painted ink
+bounds, detailed text metrics and the offset of the centre), `lint_scene` and `critique_scene`
+(geometry, contrast, balance and design notes with field paths), `export_brand_kit` (light/dark,
+lockup, mono, maskable icon, safe-area and token assets) and `list_options` (engine ids, palettes,
+fonts including CJK weights, pictograms, moods). Five `sigilgen://options/*` resources mirror the
+catalogues, and `sigilgen://scene/schema` serves both the human guide and the JSON Schema.
 
 The drawing tools close the loop for a model: it can start from a curated concept, read the scene
-JSON, measure the ink, change a shape or colour, render again, and inspect the PNG before answering.
-Scenes can set `strokeLinecap`, `strokeLinejoin`, `strokeMiterlimit` and `dash` for crisp machined
-strokes, and text draws letters, digits and technical punctuation from the brain's outlines. Nothing
-calls an image model; the output is still flat vector geometry, and the same scene always returns the
-same bytes.
+JSON, measure the ink, lint and critique it, render it over light and dark surfaces, combine shapes
+with booleans or groups, export a favicon ICO or icon sheet, and inspect the PNG before answering.
+Scenes support non-square canvases, trim/padding, `strokeLinecap`, `strokeLinejoin`,
+`strokeMiterlimit`, `dash` and `fillRule`, plus lowercase and curated Han text from the brain's
+outlines. Nothing calls an image model; the output is still flat vector geometry, and the same scene
+always returns the same bytes.
 
 ```jsonc
 // claude_desktop_config.json — after `pnpm build` at the repository root
@@ -323,31 +338,54 @@ for (const concept of generateLogos({ name: 'Vela', keywords: 'marine, travel', 
 }
 ```
 
-### `renderScene(scene): string`
+### `renderScene(scene, options?): string`
 
-Draw an explicit scene rather than asking the generator to choose one. A scene is a square canvas of
-ordered flat elements — rectangles, circles, ellipses, polygons, stars, rings, paths, text runs and
-brain pictograms — with palette roles instead of hard-coded colours where possible.
+Draw an explicit scene rather than asking the generator to choose one. A scene is a square or
+rectangular canvas of ordered flat elements — rectangles (rounded or cut corners), circles, ellipses,
+polygons (with holes), stars, rings, lines, polylines, arcs, sectors, dots, grids, boolean
+operations, groups, paths, text runs and brain pictograms — with palette roles instead of hard-coded
+colours where possible.
 
 ```ts
 import { renderScene } from 'sigilgen'
 
 const svg = renderScene({
-  size: 512,
+  width: 640,
+  height: 360,
   palette: 'ink-monolith',
   font: 'inter-bold',
   elements: [
-    { type: 'ring', cx: 256, cy: 232, rx: 120, ry: 120, weight: 12, fill: 'accent' },
-    { type: 'text', text: 'NORTHWIND', x: 56, y: 400, width: 400, height: 48, fill: 'primary' },
+    { type: 'ring', cx: 180, cy: 180, rx: 120, ry: 120, weight: 12, fill: 'accent' },
+    {
+      type: 'text',
+      text: 'Northwind',
+      x: 330,
+      y: 180,
+      size: 56,
+      anchor: 'left',
+      baseline: 'cap-top',
+      textCase: 'preserve',
+      fill: 'primary',
+    },
   ],
 })
 ```
 
 `normaliseScene(input)` validates a document, assigns missing ids and clamps positions; `sceneFromLogo`
-turns a generated concept into the same document; `sceneElementToSvg`, `sceneElementBounds` and
-`sceneElementTransform` expose one element at a time for an editor. Text is compiled from the brain's
-glyph outlines, so a scene uses the same typefaces as the generator and never touches a font file.
-The same scene always serialises to the same bytes, and the flat-SVG contract still applies.
+turns a generated concept into the same document; `sceneElementToSvg`, `sceneElementBounds`,
+`sceneElementInkBounds` and `sceneElementTransform` expose one element at a time for an editor. Text is
+compiled from the brain's glyph outlines (including 512 curated Chinese characters from Noto Sans SC
+after `await loadCjkFonts()`), so a scene uses the same typefaces as the generator and never touches a
+font file. `measureScene` returns ink bounds plus detailed text metrics; `lintScene` and
+`critiqueScene` flag off-canvas shapes, contrast, tiny text and balance; `renderScene(scene, { trim,
+padding })` crops the viewBox to visible ink. The same scene always serialises to the same bytes, and
+the flat-SVG contract still applies.
+
+`buildBrandKit({ name, ... })` builds a deterministic kit of light/dark logos, horizontal/vertical
+lockups, mono variants, icon mark, icon tile, maskable icon, safe-area guide, palette tokens, CSS
+variables and notes. `rasteriseSizes`, `rasteriseIco`, `rasteriseWebp`, `encodeIco`, `contactSheet`,
+`rasterisePreviewSheet` and `rasteriseSizeSheet` extend the optional `sharp` raster path to icon
+sets, favicons, WebP, preview sheets and multi-size contact sheets.
 
 The schema is documented in [docs/design/004-scene-document.md](docs/design/004-scene-document.md).
 
@@ -355,7 +393,7 @@ The schema is documented in [docs/design/004-scene-document.md](docs/design/004-
 
 ```ts
 interface LogoConfig {
-  name: string // required, max 64 characters, must contain at least one A–Z
+  name: string // required, max 64 characters, at least one A–Z or curated Han character
   keywords?: string // max 240 characters
   brief?: string // max 600 characters
   engine?:
@@ -363,16 +401,18 @@ interface LogoConfig {
     | 'wordmark'
     | 'lettermark'
     | 'apparatus'
+    | 'construct'
     | 'abstract'
     | 'emblem'
     | 'pictogram'
     | 'badge'
     | 'plate'
     | 'halftone'
-    | 'construct'
     | 'scanline'
+    | 'glyph'
+    | 'symbol'
   palette?: string // palette id, or "#2B1B12,cream,rust"
-  font?: string // font id, e.g. "orbit-grotesk"
+  font?: string // font id, e.g. "orbit-grotesk" or "noto-sans-sc-bold"
   icon?: string // icon key, e.g. "mountain-peak"
   seed?: number
   size?: number // 16–4096, default 512
@@ -381,7 +421,7 @@ interface LogoConfig {
   preferences?: {
     container?: 'circle' | 'squircle' | 'hexagon' | 'shield' | 'seal'
     layout?: string // monogram and wordmark layouts
-    treatment?: 'plain' | 'badge' | 'rule'
+    treatment?: 'plain' | 'badge' | 'rule' | 'tile' | 'underline'
     accent?: 'none' | 'rule' | 'dot' | 'corner-frame'
     frame?: 'shield' | 'hexagon' | 'circle' | 'banner'
     mode?:
@@ -407,6 +447,11 @@ interface LogoConfig {
       // plate depth modes
       | 'solid'
       | 'ring'
+      | 'lens'
+      // symbol compositions
+      | 'interlock'
+      | 'orbit'
+      | 'prism'
       | 'lens'
   }
 }
@@ -443,18 +488,22 @@ Throws `RasterSupportError` with an actionable message when `sharp` is absent.
 
 Also exported, for building your own pipeline:
 
-| Export                                         | Purpose                                                    |
-| ---------------------------------------------- | ---------------------------------------------------------- |
-| `SeedResolver`                                 | The reproducible numeric stream                            |
-| `MoodResolver`                                 | Keywords, brief and brand-name words to a design direction |
-| `route`, `engineWeights`, `ENGINES`            | Engine selection                                           |
-| `resolvePalette`, `resolveFont`, `resolveIcon` | Resource selection                                         |
-| `serialiseDocument`                            | The serializer, including its safety checks                |
-| `BRAIN`, `PALETTES`, `FONTS`, `ICONS`, `MOODS` | The curated data                                           |
-| `sha256`, `fmt`, `parsePath`, `transformPath`  | Primitives                                                 |
-| `measureText`, `textPath`                      | Setting and drawing a run from brain metrics               |
-| `textInk`                                      | The ink a run will actually draw                           |
-| `fitText`, `naturalWidth`, `opticalTracking`   | Fitting type into a box                                    |
+| Export                                                                                               | Purpose                                                    |
+| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `SeedResolver`                                                                                       | The reproducible numeric stream                            |
+| `MoodResolver`                                                                                       | Keywords, brief and brand-name words to a design direction |
+| `route`, `engineWeights`, `ENGINES`                                                                  | Engine selection                                           |
+| `resolvePalette`, `resolveFont`, `resolveIcon`                                                       | Resource selection                                         |
+| `serialiseDocument`                                                                                  | The serializer, including its safety checks                |
+| `BRAIN`, `PALETTES`, `FONTS`, `ICONS`, `MOODS`                                                       | The curated data                                           |
+| `CJK_FONT_IDS`, `CJK_FONT_INFO`, `loadCjkFonts`, `allFonts`                                          | Curated Chinese outlines, loaded lazily                    |
+| `sha256`, `fmt`, `parsePath`, `transformPath`                                                        | Primitives                                                 |
+| `measureText`, `measureTextInk`, `textPath`, `placeTextInk`, `mergeFonts`                            | Setting, measuring and drawing runs                        |
+| `textInk`, `normaliseBrandLetters`, `normaliseText`, `pairKerning`, `hasCjk`                         | Ink and text normalisation                                 |
+| `buildBrandKit`, `brandKitTokenMap`                                                                  | Deterministic light/dark/lockup/icon kit                   |
+| `measureScene`, `lintScene`, `critiqueScene`, `renderScene`, `sceneElementInkBounds`                 | Scene render and QA                                        |
+| `booleanPolygons`, `polygonsPath`, `dotsPath`, `gridPath`, `sectorPath`, `cutRectPath`               | Construction geometry                                      |
+| `rasteriseSizes`, `rasteriseIco`, `rasteriseWebp`, `encodeIco`, `contactSheet`, `rasteriseSizeSheet` | Optional raster exports                                    |
 
 #### `textInk(font, letters, scale, tracking?): TextInk`
 
@@ -521,12 +570,12 @@ file is parsed at runtime, no text is measured through a canvas, and no `measure
 
 All design decisions live in data, under `src/brain/`.
 
-| Data       | Size                    | Purpose                                                                  |
-| ---------- | ----------------------- | ------------------------------------------------------------------------ |
-| Palettes   | 34                      | Colour schemes with matching tags                                        |
-| Typefaces  | 15 families, 390 glyphs | Generated by `pnpm run build:brain`                                      |
-| Pictograms | 73                      | Flat icons on a `0 0 24 24` grid                                         |
-| Mood rules | 35                      | Keywords and name words to palettes, typefaces, icons and engine weights |
+| Data       | Size                                    | Purpose                                                                  |
+| ---------- | --------------------------------------- | ------------------------------------------------------------------------ |
+| Palettes   | 34                                      | Colour schemes with matching tags                                        |
+| Typefaces  | 15 Latin families, 1,095 glyphs + 3 CJK | Generated by `pnpm run build:brain`; CJK subset loads lazily             |
+| Pictograms | 73                                      | Flat icons on a `0 0 24 24` grid                                         |
+| Mood rules | 35                                      | Keywords and name words to palettes, typefaces, icons and engine weights |
 
 Browse it:
 

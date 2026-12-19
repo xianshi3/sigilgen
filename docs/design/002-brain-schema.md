@@ -15,13 +15,15 @@ generator draws follows from those statements, and the concept notes quote them 
 
 ## Files
 
-| File            | Contents                                                                                                           |
-| --------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `palettes.json` | 34 colour schemes with primary, secondary, accent, optional highlight, optional background, and matching tags      |
-| `fonts.json`    | **Generated.** 15 family-weight entries × 26 glyph outlines plus vertical metrics, advance widths and a word space |
-| `icons.json`    | 73 pictograms on a `0 0 24 24` grid                                                                                |
-| `moods.json`    | 35 mood rules binding keywords to resources and engine weights                                                     |
-| `colors.json`   | Colour names for `--palette "cream,rust"`, plus `none` and `transparent`                                           |
+| File                  | Contents                                                                                                                               |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `palettes.json`       | 34 colour schemes with primary, secondary, accent, optional highlight, optional background, and matching tags                          |
+| `fonts.json`          | **Generated.** 15 Latin family-weight entries — `A`–`Z`, `a`–`z`, `0`–`9`, punctuation and a space, with metrics, advances and kerning |
+| `cjk.json`            | **Generated.** Curated Noto Sans SC subset in three weights (512 Han + Latin/punctuation), loaded lazily by `loadCjkFonts()`           |
+| `cjk-characters.json` | **Generated.** The 512 supported Han characters, so normalisation filters unsupported ones without loading outlines                    |
+| `icons.json`          | 73 pictograms on a `0 0 24 24` grid                                                                                                    |
+| `moods.json`          | 35 mood rules binding keywords to resources and engine weights                                                                         |
+| `colors.json`         | Colour names for `--palette "cream,rust"`, plus `none` and `transparent`                                                               |
 
 ## Schemas
 
@@ -52,14 +54,15 @@ interface FontEntry {
   category: 'geometric-sans' | 'humanist-sans' | 'serif' | 'display'
   weight: number // 100–900
   letterSpacing: number // authoring provenance; already baked into each advance
-  glyphs: Record<string, string> // 'A'–'Z' → absolute SVG path data
+  glyphs: Record<string, string> // Latin letters, digits, punctuation and Han — absolute SVG path data
   metrics: {
     capHeight: number
     xHeight: number
     ascender: number
     descender: number
-    advance: Record<string, number> // 'A'–'Z' plus a space
+    advance: Record<string, number> // glyph advances plus a space
   }
+  kerning?: Record<string, number> // pair adjustments in font units, keyed by the two characters
   tags: string[]
 }
 ```
@@ -73,11 +76,18 @@ one family and made a lettermark's letters overlap in another.
 
 The outlines are extracted from real, OFL-licensed fonts by `scripts/glyph-source.mjs` and committed as
 `src/brain/fonts.json`, so nothing parses a font at runtime. `scripts/build-brain.mjs` lists the entries —
-Inter (300, 400, 600, 700), Space Grotesk (500, 700), Archivo (400, 700), Work Sans (300, 500), IBM Plex
-Serif (Regular, SemiBold) and IBM Plex Mono (Regular) — and instances a variable font at the weight it
-names. The fonts and their licences live in `assets/fonts/`; `fontkit` is a devDependency. The letters
-used to be constructed from a skeleton of strokes; [the 1.1.0 changelog](../../CHANGELOG.md) says why that
-was replaced.
+Inter (300, 400, 600, 700), Space Grotesk (500, 700), Archivo (400, 700, 900 and expanded 900), Work Sans
+(300, 500), IBM Plex Serif (Regular, SemiBold) and IBM Plex Mono (Regular) — and instances a variable
+font at the weight it names. The fonts and their licences live in `assets/fonts/`; `fontkit` is a
+devDependency. The letters used to be constructed from a skeleton of strokes; [the 1.1.0 changelog](../../CHANGELOG.md)
+says why that was replaced.
+
+The same build compiles the curated Noto Sans SC subset (`assets/fonts/noto-sans-sc/`, OFL) into
+`src/brain/cjk.json`: three weights, each with the 512 curated Han characters plus the Latin and
+punctuation set. The tiny `src/brain/cjk-characters.json` index lets `normaliseText` filter unsupported
+Han without importing the multi-megabyte outline chunk. `loadCjkFonts()` dynamically imports the chunk
+and validates it; synchronously rendering a name or scene with Han characters requires awaiting it
+first.
 
 Coordinates are the brain's, not the font's: 1000 units per em, y down, cap top at `0` and the baseline at
 `capHeight`. Quadratic curves are converted to cubics, so every glyph uses only `M`, `L`, `C` and `Z` — the
@@ -85,17 +95,22 @@ alphabet the parser and the path transforms already handle, and the reason
 [ADR-002](../architecture/decisions/ADR-002-no-elliptical-arcs.md) bans arcs. Coordinates are rounded to
 two decimals so the output is stable across platforms.
 
-Only `A`–`Z` and a space are compiled, 26 outlines per entry. Three invariants are enforced:
+Each entry compiles `A`–`Z`, `a`–`z`, `0`–`9`, `. , : - / + & % # ( )` and a space: 73 outlines plus the
+space advance for Latin families, 585 outlines for each CJK weight. Pair kerning is extracted from the
+font's shaping engine into `kerning`, keyed by the ordered pair. Measurement and drawing both apply
+kerning by default (`pairKerning`, `runAdvance`, `measureText`, `textPath` and `measureTextInk`).
+Three invariants are enforced:
 
-- **The ink lies inside the advance box.** Checked at build time with 1% slack for a design that lets a
-  terminal overhang on purpose, and again by `tests/brain.test.ts`. A letter outside its own advance
-  collides with the one after it.
+- **The ink lies inside the advance box.** Checked at build time with 1% slack for uppercase letters,
+  10% for lowercase (real designs let lowercase terminals overhang more) and 5% for punctuation, and
+  again by `tests/brain.test.ts`. A letter outside its own advance collides with the one after it.
 - **Every capital reaches the cap line and the baseline**, to within 3.5% of cap height. Round letters
   overshoot both edges on purpose, which is why `O` is outside the guard, and `Q`'s tail descends.
 - **Only safe absolute commands.** No arcs, no relative commands, nothing a path parser could reinterpret.
 
-**Do not hand-edit `fonts.json`.** Run `pnpm run build:brain`. CI verifies the committed file matches what
-`scripts/build-brain.mjs` produces.
+**Do not hand-edit `fonts.json`, `cjk.json` or `cjk-characters.json`.** Run `pnpm run build:brain`. CI
+verifies the committed files match what `scripts/build-brain.mjs` produces. All three are excluded from
+the formatter in `.oxfmtignore` because they belong to the generator.
 
 ### Icon
 
@@ -140,11 +155,14 @@ matches, so it needs to work for any brand.
    so a rule does not win merely for listing more synonyms. Ties break on rule id, which keeps the
    outcome stable.
 4. **Route.** Engine weights come from the winning rule, adjusted for the shape of the name: a name of
-   three letters or fewer strongly favours a monogram, more than twelve favours a lettermark, and a
-   multi-word name gains a little monogram and emblem weight.
+   three letters or fewer strongly favours a monogram, more than twelve favours a lettermark, a
+   multi-word name gains a little monogram and emblem weight, and a Chinese name lifts the name-bearing
+   `wordmark`, `glyph`, `symbol` and `emblem` engines. Chinese terms in keywords, briefs or names are
+   expanded through a small alias table to the English mood vocabulary.
 5. **Resolve.** Palettes, typefaces and pictograms are drawn from the mood's pools, with engines
    applying further rules — letter marks drop serif and display faces, because a slab serif has no
-   personality at 24px.
+   personality at 24px. A Chinese name uses the loaded Noto Sans SC fallback (or merges an explicit
+   Latin face with it).
 6. **Draw and explain.** Each stage appends a line to `conceptNotes`.
 
 ## Authoring rules

@@ -26,13 +26,13 @@ concepts, and be able to say _why_ it chose that palette, that typeface and that
 
 ### 1.3 Non-goals
 
-| ID  | Not doing                            | Why                                                                                                      |
-| --- | ------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| NG1 | Image generation or diffusion models | This is an algorithm, and determinism is the product                                                     |
-| NG2 | A general vector editor              | Generation only: no dragging, no layer management                                                        |
-| NG3 | A design teaching tool               | No design theory; just output and a short rationale                                                      |
-| NG4 | CJK glyph outline conversion in v1   | Outlines for a full CJK set are impractical; a name with no A–Z letters is rejected with a clear message |
-| NG5 | A hosted service or public API       | Local library and CLI only                                                                               |
+| ID  | Not doing                            | Why                                                                                                                                                                               |
+| --- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| NG1 | Image generation or diffusion models | This is an algorithm, and determinism is the product                                                                                                                              |
+| NG2 | A general vector editor              | Generation only: no dragging, no layer management                                                                                                                                 |
+| NG3 | A design teaching tool               | No design theory; just output and a short rationale                                                                                                                               |
+| NG4 | Full CJK coverage in the core        | A full CJK set is impractical; instead the brain carries a curated 512-character Noto Sans SC subset in three weights as a lazy chunk, and unsupported Han characters are removed |
+| NG5 | A hosted service or public API       | Local library and CLI only                                                                                                                                                        |
 
 ### 1.4 Alternatives considered
 
@@ -98,6 +98,8 @@ interface LogoConfig {
     | 'plate'
     | 'halftone'
     | 'scanline'
+    | 'glyph'
+    | 'symbol'
   palette?: string // palette id, or a colour list
   font?: string
   icon?: string
@@ -170,17 +172,24 @@ keyword's weight: a reader who typed `tech` on a coffee brand meant the style, w
 | `plate`      | Modern product, app or vision briefs                    | A flat tile with concentric depth and pictogram                         |
 | `halftone`   | Print, craft or editorial briefs                        | The initial set as a dot screen                                         |
 | `scanline`   | Developer, cyber or signal briefs                       | The initial cut into horizontal bars                                    |
+| `glyph`      | Logotype, custom-lettering and poster briefs            | Geometric stroke wordmark, plain, on a tile or with an accent rule      |
+| `symbol`     | Symbol-composition and product briefs                   | Constructed orbit, prism, interlock or lens symbol over the name        |
 
 When the name itself names an object, the router lifts `wordmark`, `emblem`, `pictogram`, `badge` and
 `plate` and trims `abstract`: an abstract mark cannot carry a name. A coined name has no cue and keeps the normal weights,
-so `Zephyr` is free to become a wordmark or an abstract composition.
+so `Zephyr` is free to become a wordmark or an abstract composition. Chinese names lift `wordmark`,
+`glyph`, `symbol` and `emblem` and damp `monogram`, `lettermark`, `halftone` and `scanline`, because a
+Han run carries the name better than a single initial or a Latin-skeleton screen. Short names (≤ 3
+letters) set `glyph` and `symbol` to zero so monogram/lettermark keep their share.
 
 ### 4.4 Resolvers
 
 - **Palette** — a palette id, or a colour list such as `"#2B1B12,cream,rust"` where names come from
   `src/brain/colors.json`. An unrecognised value falls back to the mood pool rather than failing the run.
 - **Font** — letter marks drop serif and display faces. A slab serif has no personality at 24px, which is
-  exactly where a letter mark has to work.
+  exactly where a letter mark has to work. A Chinese name requires `await loadCjkFonts()` and uses a
+  Noto Sans SC weight chosen closest to the resolved Latin weight; an explicit Latin font is merged with
+  the CJK fallback through `mergeFonts`.
 - **Icon** — a pictogram named by a brand-name word first (key segment or tag), then the mood pool, or
   `null` for the engines that draw none.
 
@@ -211,6 +220,8 @@ ones it has candidates for:
 | `mode`      | pictogram  | `plain`, `ring`, `disc`                           |
 | `mode`      | badge      | `scale`, `segmented`, `reticle`                   |
 | `mode`      | plate      | `solid`, `ring`, `lens`                           |
+| `treatment` | glyph      | `plain`, `tile`, `underline`                      |
+| `mode`      | symbol     | `orbit`, `prism`, `interlock`, `lens`             |
 
 Three rules keep it safe, and all three are enforced by tests:
 
@@ -435,6 +446,22 @@ Two properties are shared by the two ink engines:
   built inside a run's advance box sits off-centre by the side bearings, which is the same failure the
   monogram engine documents.
 
+### Glyph
+
+A constructed wordmark: Latin capitals and digits are drawn from a compact stroke table on a 4 × 6 grid
+as filled capsules (`segmentPath`), so the alphabet is independent of the typeface files. The run is
+fitted to the canvas, centred on measured ink, and given one of three treatments: `plain`, reversed out
+of a rounded or chamfered `tile`, or underscored by an accent rule. A seeded accent swap and tile shape
+give real variation. Han runs (which a Latin stroke alphabet cannot construct) switch to the curated
+Noto Sans SC outlines inside the same composition.
+
+### Symbol
+
+A composed geometric mark: `orbit` (ring, core, accent arc and satellites), `prism` (triangle, disc and
+accent dot), `interlock` (overlapping rings with a core) or `lens` (overlapping discs with an accent
+lens). The whole composition is centred on measured ink, and the full brand name is fitted beneath it
+unless the run is empty, in which case the symbol stands alone.
+
 ## 6. Flatness and safety
 
 ### Flatness
@@ -500,7 +527,20 @@ sigilgen --name "Relay" --keywords "mesh networking" --json
 
 # PNG, needs sharp
 sigilgen --name "Acme" --keywords "owl" --png --png-size 1024
+
+# WebP, multi-size icons and a favicon ICO
+sigilgen --name "Acme" --keywords "tech" --output ./out/ --webp --ico --sizes 16,32,48,180
+
+# full brand kit
+sigilgen --name "Northwind" --keywords "industrial" --output ./kit/ --brand-kit
+
+# scene render, batch and analysis
+sigilgen --scene mark.scene.json --lint
+sigilgen --scene one.scene.json --scene two.scene.json --output ./scenes/ --png
 ```
+
+The `glyph` and `symbol` engines and Chinese names work through the same generator; a Chinese name or
+scene loads the curated CJK chunk before rendering.
 
 ## 8. Development conventions
 

@@ -19,6 +19,7 @@ inspectable rather than implicit.
 | [design/001-logo-engine-architecture.md](design/001-logo-engine-architecture.md) | The original design document: goals, non-goals, data structures, and the specification each engine implements |
 | [design/002-brain-schema.md](design/002-brain-schema.md)                         | The curated JSON brain: schemas, authoring rules, and how a mood rule turns into a design decision            |
 | [design/003-studio-visual-language.md](design/003-studio-visual-language.md)     | The studio's archive-terminal visual language, motion rules and responsive layout contract                    |
+| [design/004-scene-document.md](design/004-scene-document.md)                     | The scene document, its primitives, ink measurement, QA tools and MCP surface                                 |
 
 ## Architecture decisions
 
@@ -75,7 +76,8 @@ pushed off to one side.
 | `src/mood-resolver.ts`                  | Keywords and brief to a design direction                   |
 | `src/engine-router.ts`                  | Which engine draws                                         |
 | `src/resolvers/`                        | Palette, typeface and pictogram selection                  |
-| `src/engines/`                          | The five renderers, plus shared drawing helpers            |
+| `src/engines/`                          | The fourteen renderers, plus shared drawing helpers        |
+| `src/scene-schema.ts`                   | Single-source scene JSON Schema and guide                  |
 | `src/serializer.ts`                     | The trust boundary                                         |
 | `src/brain/`                            | Curated JSON data and its loader                           |
 | `scripts/build-brain.mjs`               | Compiles glyph outlines into `src/brain/fonts.json`        |
