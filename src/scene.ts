@@ -871,7 +871,8 @@ function normaliseElement(
   used: Set<string>,
   counter: ElementCounter,
   depth: number,
-  sceneTextCase: 'upper' | 'preserve'
+  sceneTextCase: 'upper' | 'preserve',
+  pathPrefix: string
 ): SceneElement {
   if (counter.count >= SCENE_MAX_ELEMENTS) {
     throw new SceneError(
@@ -1110,9 +1111,25 @@ function normaliseElement(
       if (!Array.isArray(rawChildren)) {
         throw new SceneError(`${label}: children must be an array`)
       }
-      const children = rawChildren.map(child =>
-        normaliseElement(child, size, palette, defaultFont, used, counter, depth + 1, sceneTextCase)
-      )
+      const children = rawChildren.map((child, childIndex) => {
+        const childPath = `${pathPrefix}.children[${childIndex}]`
+        try {
+          return normaliseElement(
+            child,
+            size,
+            palette,
+            defaultFont,
+            used,
+            counter,
+            depth + 1,
+            sceneTextCase,
+            childPath
+          )
+        } catch (error) {
+          attachElementError(error, childPath)
+          throw error
+        }
+      })
       return { ...common, type, children }
     }
     case 'path': {
@@ -1207,31 +1224,78 @@ function normaliseElement(
   }
 }
 
-/** Derives a field path from an element message when a throw site did not attach one. */
-function deriveErrorPath(message: string): string | undefined {
-  const element = /^element (\d+):? ([a-zA-Z][a-zA-Z0-9]*)/.exec(message)
-  if (element !== null) {
-    const [, index, field] = element
-    return `elements[${Number(index) - 1}].${field === 'unknown' ? 'type' : field}`
+/**
+ * Derives a field suffix from an element validation message.
+ *
+ * @param message - The thrown SceneError message.
+ * @returns A dotted field suffix relative to the element, or `null` when it adds no information.
+ */
+function deriveErrorField(message: string): string | null {
+  const element = /^element (\d+):?\s*(.*)$/.exec(message)
+  if (element === null) {
+    return null
   }
-  const scene = /^scene ([a-zA-Z][a-zA-Z0-9]*)/.exec(message)
-  if (scene !== null) {
-    const [, field] = scene
-    return field
+  const rest = element[2] as string
+  const shape = /^shape (\d+) ([a-zA-Z][a-zA-Z0-9]*)/.exec(rest)
+  if (shape !== null) {
+    return `shapes[${Number(shape[1]) - 1}].${shape[2] as string}`
   }
-  if (message.startsWith('unknown palette')) {
-    return 'palette'
+  const point = /^point (\d+)(?: ([a-zA-Z]))?/.exec(rest)
+  if (point !== null) {
+    return `points[${Number(point[1]) - 1}]${point[2] === undefined ? '' : `.${point[2]}`}`
   }
-  if (message.startsWith('unknown font')) {
+  const dash = /^dash (\d+)/.exec(rest)
+  if (dash !== null) {
+    return `dash[${Number(dash[1]) - 1}]`
+  }
+  if (rest.startsWith('unknown type')) {
+    return 'type'
+  }
+  if (rest.startsWith('unknown font')) {
     return 'font'
   }
-  if (message.startsWith('unsupported scene version')) {
-    return 'version'
+  if (rest.startsWith('unknown icon key')) {
+    return 'key'
   }
-  if (message.startsWith('scene has') || message.startsWith('scene elements')) {
-    return 'elements'
+  if (rest.startsWith('arc from') || rest.startsWith('sector from')) {
+    return 'from'
   }
-  return undefined
+  if (rest.startsWith('path ')) {
+    return 'd'
+  }
+  const field = /^([a-zA-Z][a-zA-Z0-9]*)/.exec(rest)?.[1]
+  return field ?? null
+}
+
+/**
+ * Attaches a field path to a SceneError when it has none yet.
+ *
+ * @param error - The thrown error to annotate.
+ * @param prefix - Field path of the element being normalised.
+ */
+function attachElementError(error: unknown, prefix: string): void {
+  if (error instanceof SceneError && error.path === undefined) {
+    const field = deriveErrorField(error.message)
+    error.path = field === null ? prefix : `${prefix}.${field}`
+  }
+}
+
+/**
+ * Reads one scene field with a field path attached on failure.
+ *
+ * @param path - Field path reported on the SceneError.
+ * @param read - Field reader.
+ * @returns The read value.
+ */
+function readSceneField<T>(path: string, read: () => T): T {
+  try {
+    return read()
+  } catch (error) {
+    if (error instanceof SceneError && error.path === undefined) {
+      error.path = path
+    }
+    throw error
+  }
 }
 
 /**
@@ -1250,13 +1314,14 @@ export function normaliseScene(input: unknown): LogoScene {
   if (!isRecord(input)) {
     throw new SceneError('scene must be an object')
   }
+  const sceneField = readSceneField
   const version = input['version'] ?? 1
   if (version !== 1) {
-    throw new SceneError(`unsupported scene version ${JSON.stringify(version)}`)
+    throw new SceneError(`unsupported scene version ${JSON.stringify(version)}`, 'version')
   }
   const size = Math.round(
     clamp(
-      optionalNumber(input['size'], 'scene size', SCENE_DEFAULT_SIZE),
+      sceneField('size', () => optionalNumber(input['size'], 'scene size', SCENE_DEFAULT_SIZE)),
       SCENE_MIN_SIZE,
       SCENE_MAX_SIZE
     )
@@ -1264,19 +1329,29 @@ export function normaliseScene(input: unknown): LogoScene {
   const hasWidth = input['width'] !== undefined && input['width'] !== null
   const hasHeight = input['height'] !== undefined && input['height'] !== null
   const hasAspect = input['aspect'] !== undefined && input['aspect'] !== null
-  const aspect = hasAspect ? numberField(input['aspect'], 'scene aspect') : undefined
+  const aspect = hasAspect
+    ? sceneField('aspect', () => numberField(input['aspect'], 'scene aspect'))
+    : undefined
   if (aspect !== undefined && aspect <= 0) {
-    throw new SceneError('scene aspect must be greater than zero')
+    throw new SceneError('scene aspect must be greater than zero', 'aspect')
   }
   let width = size
   let height = size
   if (hasWidth) {
     width = Math.round(
-      clamp(numberField(input['width'], 'scene width'), SCENE_MIN_SIZE, SCENE_MAX_SIZE)
+      clamp(
+        sceneField('width', () => numberField(input['width'], 'scene width')),
+        SCENE_MIN_SIZE,
+        SCENE_MAX_SIZE
+      )
     )
     if (hasHeight) {
       height = Math.round(
-        clamp(numberField(input['height'], 'scene height'), SCENE_MIN_SIZE, SCENE_MAX_SIZE)
+        clamp(
+          sceneField('height', () => numberField(input['height'], 'scene height')),
+          SCENE_MIN_SIZE,
+          SCENE_MAX_SIZE
+        )
       )
     } else if (aspect === undefined) {
       height = width
@@ -1285,7 +1360,11 @@ export function normaliseScene(input: unknown): LogoScene {
     }
   } else if (hasHeight) {
     height = Math.round(
-      clamp(numberField(input['height'], 'scene height'), SCENE_MIN_SIZE, SCENE_MAX_SIZE)
+      clamp(
+        sceneField('height', () => numberField(input['height'], 'scene height')),
+        SCENE_MIN_SIZE,
+        SCENE_MAX_SIZE
+      )
     )
     if (aspect === undefined) {
       width = height
@@ -1295,48 +1374,66 @@ export function normaliseScene(input: unknown): LogoScene {
   } else if (aspect !== undefined) {
     height = Math.round(clamp(size / aspect, SCENE_MIN_SIZE, SCENE_MAX_SIZE))
   }
-  const paletteId = optionalString(input['palette'], 'scene palette')
+  const paletteId = sceneField('palette', () => optionalString(input['palette'], 'scene palette'))
   const palette = paletteId === undefined ? null : (findPalette(paletteId) ?? null)
   if (paletteId !== undefined && palette === null) {
-    throw new SceneError(`unknown palette "${paletteId}"`)
+    throw new SceneError(`unknown palette "${paletteId}"`, 'palette')
   }
-  const fontId = optionalString(input['font'], 'scene font')
+  const fontId = sceneField('font', () => optionalString(input['font'], 'scene font'))
   if (fontId !== undefined && !isKnownFontId(fontId)) {
-    throw new SceneError(`unknown font "${fontId}"`)
+    throw new SceneError(`unknown font "${fontId}"`, 'font')
   }
-  const backgroundValue = optionalString(input['background'], 'scene background')
+  const backgroundValue = sceneField('background', () =>
+    optionalString(input['background'], 'scene background')
+  )
   if (backgroundValue !== undefined) {
-    resolvePaint(backgroundValue, palette, 'none')
+    try {
+      resolvePaint(backgroundValue, palette, 'none')
+    } catch (error) {
+      if (error instanceof SceneError && error.path === undefined) {
+        error.path = 'background'
+      }
+      throw error
+    }
   }
-  const textCase = readTextCase(input['textCase'], 'scene textCase') ?? 'upper'
+  const textCase =
+    sceneField('textCase', () => readTextCase(input['textCase'], 'scene textCase')) ?? 'upper'
+  const title = sceneField('title', () => optionalString(input['title'], 'scene title'))
   const rawElements = input['elements']
   if (!Array.isArray(rawElements)) {
-    throw new SceneError('scene elements must be an array')
+    throw new SceneError('scene elements must be an array', 'elements')
   }
   if (rawElements.length > SCENE_MAX_ELEMENTS) {
     throw new SceneError(
-      `scene has ${rawElements.length} elements; the limit is ${SCENE_MAX_ELEMENTS}`
+      `scene has ${rawElements.length} elements; the limit is ${SCENE_MAX_ELEMENTS}`,
+      'elements'
     )
   }
   const used = new Set<string>()
   const counter: ElementCounter = { count: 0 }
   const bound = Math.max(width, height)
   const elements = rawElements.map((raw, index) => {
+    const prefix = `elements[${index}]`
     try {
-      return normaliseElement(raw, bound, palette, fontId ?? null, used, counter, 0, textCase)
+      return normaliseElement(
+        raw,
+        bound,
+        palette,
+        fontId ?? null,
+        used,
+        counter,
+        0,
+        textCase,
+        prefix
+      )
     } catch (error) {
-      if (error instanceof SceneError) {
-        const path = error.path ?? deriveErrorPath(error.message) ?? `elements[${index}]`
-        if (error.path === undefined) {
-          error.path = path
-        }
-      }
+      attachElementError(error, prefix)
       throw error
     }
   })
   return {
     version: 1,
-    title: optionalString(input['title'], 'scene title'),
+    title,
     size: width,
     width,
     height,
@@ -1707,6 +1804,120 @@ export function sceneElementBounds(element: SceneElement): SceneBounds | null {
     return null
   }
   return transformBounds(bounds, baseCentre(element), element)
+}
+
+/** A 2D affine matrix `[a b c d e f]` in SVG order. */
+interface AffineMatrix {
+  a: number
+  b: number
+  c: number
+  d: number
+  e: number
+  f: number
+}
+
+/** The element's local transform as an affine matrix. */
+function elementMatrix(element: SceneElement): AffineMatrix {
+  const centre = baseCentre(element)
+  const scale = element.scale ?? 1
+  const angle = ((element.rotate ?? 0) * Math.PI) / 180
+  const cos = Math.cos(angle)
+  const sin = Math.sin(angle)
+  const a = cos * scale
+  const b = sin * scale
+  const c = -sin * scale
+  const d = cos * scale
+  return {
+    a,
+    b,
+    c,
+    d,
+    e: centre.x - a * centre.x - c * centre.y + (element.translate?.[0] ?? 0),
+    f: centre.y - b * centre.x - d * centre.y + (element.translate?.[1] ?? 0),
+  }
+}
+
+/** Composes two affine matrices: the result applies `second` first, then `first`. */
+function multiplyMatrix(first: AffineMatrix, second: AffineMatrix): AffineMatrix {
+  return {
+    a: first.a * second.a + first.c * second.b,
+    b: first.b * second.a + first.d * second.b,
+    c: first.a * second.c + first.c * second.d,
+    d: first.b * second.c + first.d * second.d,
+    e: first.a * second.e + first.c * second.f + first.e,
+    f: first.b * second.e + first.d * second.f + first.f,
+  }
+}
+
+/** Finds an element and its ancestor groups by id. */
+function findElementWithAncestors(
+  elements: readonly SceneElement[],
+  id: string,
+  ancestors: readonly SceneElement[] = []
+): { element: SceneElement; ancestors: readonly SceneElement[] } | null {
+  for (const element of elements) {
+    if (element.id === id) {
+      return { element, ancestors }
+    }
+    if (element.type === 'group') {
+      const found = findElementWithAncestors(element.children, id, [...ancestors, element])
+      if (found !== null) {
+        return found
+      }
+    }
+  }
+  return null
+}
+
+/**
+ * The axis-aligned bounds of any element in the scene after its own transform and every enclosing
+ * group transform.
+ *
+ * Unlike {@link sceneElementBounds}, which takes a detached element and therefore cannot know about
+ * enclosing groups, this resolves a child id inside nested groups and composes all ancestor
+ * transforms in render order. Hidden elements and hidden ancestors return `null`.
+ *
+ * @param scene - The normalised scene.
+ * @param id - Element id at any depth.
+ * @returns Bounds in scene units, or `null` when the element is absent, hidden or has no area.
+ */
+export function sceneElementWorldBounds(scene: LogoScene, id: string): SceneBounds | null {
+  const found = findElementWithAncestors(scene.elements, id)
+  if (found === null || found.element.hidden === true) {
+    return null
+  }
+  if (found.ancestors.some(ancestor => ancestor.hidden === true)) {
+    return null
+  }
+  const local = baseBounds(found.element)
+  if (local === null) {
+    return null
+  }
+  let matrix: AffineMatrix = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }
+  for (const ancestor of found.ancestors) {
+    matrix = multiplyMatrix(matrix, elementMatrix(ancestor))
+  }
+  matrix = multiplyMatrix(matrix, elementMatrix(found.element))
+  const corners: [number, number][] = [
+    [local.x, local.y],
+    [local.x + local.width, local.y],
+    [local.x + local.width, local.y + local.height],
+    [local.x, local.y + local.height],
+  ]
+  const xs: number[] = []
+  const ys: number[] = []
+  for (const [x, y] of corners) {
+    xs.push(matrix.a * x + matrix.c * y + matrix.e)
+    ys.push(matrix.b * x + matrix.d * y + matrix.f)
+  }
+  const minX = Math.min(...xs)
+  const minY = Math.min(...ys)
+  return {
+    x: round(minX),
+    y: round(minY),
+    width: round(Math.max(...xs) - minX),
+    height: round(Math.max(...ys) - minY),
+  }
 }
 
 /** Reads the bounds of a compiled SVG node, without transforms, including its stroke at half width. */
@@ -2361,6 +2572,11 @@ export interface SceneRenderOptions {
   trim?: boolean
   /** Extra margin in user units added around trimmed ink. Defaults to `0`. */
   padding?: number
+  /**
+   * Extra bleed in user units around the exported canvas (or added to trim padding when `trim` is set).
+   * Background fills the expanded window, so full-bleed artwork extending past the canvas survives.
+   */
+  bleed?: number
 }
 
 /**
@@ -2380,11 +2596,13 @@ export function renderScene(input: unknown, options: SceneRenderOptions = {}): s
       : resolvePaint(scene.background, palette, 'none')
   const background = resolvedBackground === 'none' ? null : resolvedBackground
   const elements = sceneToSvgElements(scene)
+  const bleed =
+    options.bleed !== undefined && Number.isFinite(options.bleed) ? Math.max(0, options.bleed) : 0
   if (options.trim === true) {
     const measured = measureScene(scene)
     if (measured.ink !== null) {
       const rawPadding = options.padding ?? 0
-      const padding = Number.isFinite(rawPadding) ? Math.max(0, rawPadding) : 0
+      const padding = (Number.isFinite(rawPadding) ? Math.max(0, rawPadding) : 0) + bleed
       const viewBox = {
         x: round(measured.ink.x - padding),
         y: round(measured.ink.y - padding),
@@ -2400,6 +2618,20 @@ export function renderScene(input: unknown, options: SceneRenderOptions = {}): s
         })
       }
     }
+  }
+  if (bleed > 0) {
+    const viewBox = {
+      x: round(-bleed),
+      y: round(-bleed),
+      width: round(scene.width + bleed * 2),
+      height: round(scene.height + bleed * 2),
+    }
+    return serialiseDocument(elements, {
+      width: viewBox.width,
+      height: viewBox.height,
+      viewBox,
+      background,
+    })
   }
   return serialiseDocument(elements, {
     width: scene.width,

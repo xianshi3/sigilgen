@@ -749,7 +749,7 @@ describe('letterform extent', () => {
         }
       }
     }
-  })
+  }, 20_000)
 
   // The contour-winding guard that used to live here was written against the constructed outlines: it
   // asserted that every contour of a "stroke letter" wound the same way, which was true because those

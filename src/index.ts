@@ -38,6 +38,7 @@ export {
   sceneElementInkBounds,
   sceneElementToSvg,
   sceneElementTransform,
+  sceneElementWorldBounds,
   sceneFromLogo,
   sceneToSvgElements,
 } from './scene'
@@ -109,6 +110,7 @@ export {
   encodeIco,
   hasRasterSupport,
   rasterise,
+  rasteriseBrandKit,
   rasteriseIco,
   rasterisePreviewSheet,
   rasteriseSizeSheet,
@@ -116,6 +118,8 @@ export {
   rasteriseWebp,
 } from './rasterize'
 export type {
+  BrandKitRasterFile,
+  BrandKitRasterOptions,
   ContactSheetItem,
   ContactSheetOptions,
   ContactSheetResult,
@@ -145,6 +149,7 @@ export {
   isCjkFontId,
   isIdLike,
   isKnownFontId,
+  loadCjkFont,
   loadCjkFonts,
   normaliseColour,
 } from './brain/index'

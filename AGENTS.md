@@ -139,9 +139,10 @@ These are the invariants the test suite enforces. Breaking one is a bug, not a t
    time only (`scripts/glyph-source.mjs`), against the OFL fonts vendored in `assets/fonts/`; nothing in
    `src/` reads a font, and no `measureText` or canvas is used anywhere. Runtime dependencies stay empty —
    `fontkit` is a devDependency and its output is committed as `src/brain/fonts.json`. The curated 3-weight
-   Noto Sans SC subset (`src/brain/cjk.json` + `cjk-characters.json`) is a separate lazy chunk imported by
-   `loadCjkFonts()`; `tsup.config.ts` sets `splitting: true` so bundle names keep that chunk lazy, and the
-   small character index lets text normalisation filter unsupported Han without importing outlines.
+   Noto Sans SC subset (`src/brain/cjk-regular.json`, `cjk-medium.json`, `cjk-bold.json` plus
+   `cjk-characters.json`) lives in three separate lazy chunks imported by `loadCjkFont(id)`/`loadCjkFonts()`;
+   `tsup.config.ts` sets `splitting: true` so each weight stays its own lazy chunk, and the small character
+   index lets text normalisation filter unsupported Han without importing outlines.
 5. **Untrusted input is escaped or rejected.** Brand names and keywords are attacker-controlled.
    See the escaping contract in `src/serializer.ts`.
 6. **No import cycles.** `import/no-cycle` is an error. Engines never import the router; the router
@@ -271,16 +272,16 @@ Required test coverage:
 
 ## Generated Files
 
-| Path                                         | Built by                                                   | Verified by                  |
-| -------------------------------------------- | ---------------------------------------------------------- | ---------------------------- |
-| `src/brain/fonts.json`                       | `pnpm run build:brain`                                     | `pnpm run check:brain`       |
-| `src/brain/cjk.json` + `cjk-characters.json` | `pnpm run build:brain` (from `assets/fonts/noto-sans-sc/`) | `pnpm run check:brain`       |
-| `src/brain/icons.json`                       | `pnpm run build:icons`                                     | `pnpm run check:icons`       |
-| `scripts/determinism.manifest.json`          | `node scripts/check-determinism.mjs --update`              | `pnpm run check:determinism` |
-| `docs/images/*.svg`                          | `pnpm run docs:images`                                     | review the diff              |
-| `dist/`                                      | `pnpm run build`                                           | `pnpm run check`             |
-| `apps/desktop/build/icon.*`                  | `pnpm --dir apps/desktop run icons`                        | review the diff              |
-| `apps/desktop/release/`                      | `pnpm --dir apps/desktop run dist`                         | install and launch it        |
+| Path                                                                                     | Built by                                                   | Verified by                  |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------- |
+| `src/brain/fonts.json`                                                                   | `pnpm run build:brain`                                     | `pnpm run check:brain`       |
+| `src/brain/cjk-regular.json`, `cjk-medium.json`, `cjk-bold.json` + `cjk-characters.json` | `pnpm run build:brain` (from `assets/fonts/noto-sans-sc/`) | `pnpm run check:brain`       |
+| `src/brain/icons.json`                                                                   | `pnpm run build:icons`                                     | `pnpm run check:icons`       |
+| `scripts/determinism.manifest.json`                                                      | `node scripts/check-determinism.mjs --update`              | `pnpm run check:determinism` |
+| `docs/images/*.svg`                                                                      | `pnpm run docs:images`                                     | review the diff              |
+| `dist/`                                                                                  | `pnpm run build`                                           | `pnpm run check`             |
+| `apps/desktop/build/icon.*`                                                              | `pnpm --dir apps/desktop run icons`                        | review the diff              |
+| `apps/desktop/release/`                                                                  | `pnpm --dir apps/desktop run dist`                         | install and launch it        |
 
 `docs/images/studio-v.jpg` is the exception: it is a photograph of a user interface, so no script can
 produce it. Re-take it by hand when the app changes visibly. The desktop app's screenshot is the same

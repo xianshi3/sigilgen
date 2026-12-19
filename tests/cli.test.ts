@@ -148,7 +148,7 @@ describe('parseArgs', () => {
     expect(() => parseArgs(['--name', 'Acme', '--sizes', ''])).toThrow(/at least one size/)
   })
 
-  it('reads repeated scene files and analysis flags', () => {
+  it('reads repeated scene files, bleed and preview flags', () => {
     const options = parseArgs([
       '--scene',
       'one.scene.json',
@@ -157,11 +157,31 @@ describe('parseArgs', () => {
       '--measure',
       '--lint',
       '--critique',
+      '--trim',
+      '--padding',
+      '8',
+      '--bleed',
+      '4',
+      '--preview-background',
+      'both',
+      '--sheet',
+      '--raster',
     ])
     expect(options.scenes).toEqual(['one.scene.json', 'two.scene.json'])
     expect(options.measure).toBe(true)
     expect(options.lint).toBe(true)
     expect(options.critique).toBe(true)
+    expect(options.trim).toBe(true)
+    expect(options.padding).toBe(8)
+    expect(options.bleed).toBe(4)
+    expect(options.previewBackground).toBe('both')
+    expect(options.sheet).toBe(true)
+    expect(options.raster).toBe(true)
+  })
+
+  it('rejects negative padding or bleed', () => {
+    expect(() => parseArgs(['--name', 'Acme', '--padding', '-1'])).toThrow(/zero or greater/)
+    expect(() => parseArgs(['--name', 'Acme', '--bleed', '-2'])).toThrow(/zero or greater/)
   })
 
   it('accepts = syntax', () => {
@@ -397,9 +417,42 @@ describe('main', () => {
     expect(readFileSync(join(target, 'tokens.css'), 'utf8')).toContain('--brand-primary:')
   })
 
-  it('requires --output for --brand-kit', async () => {
+  it('requires --output for --brand-kit unless --json asks for a summary', async () => {
     expect(await run('--name', 'Acme', '--brand-kit')).toBe(2)
     expect(err).toContain('--brand-kit needs --output')
+    expect(await run('--name', 'Acme', '--brand-kit', '--json')).toBe(0)
+    const summary = JSON.parse(out) as { name: string; assets: { id: string }[] }
+    expect(summary.name).toBe('Acme')
+    expect(summary.assets.map(asset => asset.id)).toContain('icon-apple')
+  })
+
+  it('writes the full raster kit with --brand-kit --raster when sharp is present', async () => {
+    if (!(await hasRasterSupport())) {
+      expect(await run('--name', 'Acme', '--brand-kit', '--raster')).toBe(3)
+      expect(err).toContain('sharp')
+      return
+    }
+    const target = join(scratch, 'kit-raster')
+    expect(
+      await run(
+        '--name',
+        'Northwind',
+        '--keywords',
+        'industrial',
+        '--output',
+        target,
+        '--brand-kit',
+        '--raster',
+        '--quiet'
+      )
+    ).toBe(0)
+    const files = readdirSync(target).toSorted()
+    expect(files).toContain('favicon-16.png')
+    expect(files).toContain('favicon.ico')
+    expect(files).toContain('apple-touch-icon.png')
+    expect(files).toContain('maskable-icon-512.png')
+    expect(files).toContain('logo-light.webp')
+    expect(files).toContain('icon-apple.svg')
   })
 })
 
@@ -548,6 +601,64 @@ describe('scene mode', () => {
       'second-scene-2.scene.json',
       'second-scene-2.svg',
     ])
+  })
+
+  it('supports trim, padding, bleed and JSON scene summaries', async () => {
+    const file = join(scratch, 'geometry.scene.json')
+    writeFileSync(
+      file,
+      JSON.stringify({
+        title: 'Geometry',
+        width: 400,
+        height: 200,
+        elements: [{ type: 'rect', x: 100, y: 50, width: 120, height: 60, fill: '#000000' }],
+      }),
+      'utf8'
+    )
+    expect(await run('--scene', file, '--trim', '--padding', '10')).toBe(0)
+    expect(out).toContain('viewBox="90 40 140 80"')
+    expect(await run('--scene', file, '--bleed', '10')).toBe(0)
+    expect(out).toContain('viewBox="-10 -10 420 220"')
+    expect(await run('--scene', file, '--json')).toBe(0)
+    const summary = JSON.parse(out) as { title: string; width: number; height: number }
+    expect(summary).toMatchObject({ title: 'Geometry', width: 400, height: 200 })
+  })
+
+  it('writes preview and size sheets when sharp is present', async () => {
+    if (!(await hasRasterSupport())) {
+      return
+    }
+    const file = join(scratch, 'sheet.scene.json')
+    writeFileSync(
+      file,
+      JSON.stringify({
+        title: 'Sheet',
+        width: 400,
+        height: 200,
+        elements: [{ type: 'rect', x: 100, y: 50, width: 120, height: 60, fill: '#000000' }],
+      }),
+      'utf8'
+    )
+    const target = join(scratch, 'sheet-out')
+    expect(
+      await run(
+        '--scene',
+        file,
+        '--output',
+        target,
+        '--preview-background',
+        'both',
+        '--sizes',
+        '16,32',
+        '--sheet',
+        '--quiet'
+      )
+    ).toBe(0)
+    const files = readdirSync(target).toSorted()
+    expect(files).toContain('sheet-preview.png')
+    expect(files).toContain('sheet-sizes.png')
+    expect(files).toContain('sheet-16.png')
+    expect(files).toContain('sheet-32.png')
   })
 
   it('reports an invalid scene with its field path', async () => {

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { brandKitTokenMap, buildBrandKit, loadCjkFonts } from '../src/index'
+import {
+  brandKitTokenMap,
+  buildBrandKit,
+  hasRasterSupport,
+  loadCjkFonts,
+  rasteriseBrandKit,
+} from '../src/index'
 
 /** Patterns the flat-SVG contract forbids. */
 const FORBIDDEN = [
@@ -26,6 +32,7 @@ describe('buildBrandKit', () => {
     expect(kinds).toContain('lockup')
     expect(kinds).toContain('mono')
     expect(kinds).toContain('icon')
+    expect(kinds).toContain('apple')
     expect(kinds).toContain('maskable')
     expect(kinds).toContain('guide')
 
@@ -34,6 +41,7 @@ describe('buildBrandKit', () => {
     expect(ids).toContain('logo-dark')
     expect(ids).toContain('lockup-horizontal-light')
     expect(ids).toContain('lockup-vertical-light')
+    expect(ids).toContain('icon-apple')
     expect(ids).toContain('icon-maskable')
     expect(ids).toContain('icon-safe-area')
 
@@ -60,6 +68,40 @@ describe('buildBrandKit', () => {
     expect(
       first.palette.id === second.palette.id && first.concept.engine === second.concept.engine
     ).toBe(false)
+  })
+
+  it('passes design preferences into the base concept', () => {
+    const kit = buildBrandKit({
+      name: 'Northwind',
+      engine: 'monogram',
+      preferences: { container: 'hexagon' },
+    })
+    expect(kit.concept.engine).toBe('monogram')
+    expect(kit.concept.notes.join(' ')).toContain('hexagon')
+  })
+
+  it('rasterises the icon set, ICO, apple, maskable and WebP when sharp is present', async () => {
+    if (!(await hasRasterSupport())) {
+      return
+    }
+    const kit = buildBrandKit({ name: 'Northwind', seed: 3 })
+    const files = await rasteriseBrandKit(kit, { webp: true })
+    const names = files.map(file => file.filename)
+    expect(names).toContain('favicon-16.png')
+    expect(names).toContain('favicon-32.png')
+    expect(names).toContain('favicon-48.png')
+    expect(names).toContain('favicon-64.png')
+    expect(names).toContain('favicon.ico')
+    expect(names).toContain('apple-touch-icon.png')
+    expect(names).toContain('maskable-icon-512.png')
+    expect(names).toContain('logo-light.webp')
+    expect(files.find(file => file.filename === 'favicon.ico')?.format).toBe('ico')
+    expect(files.find(file => file.filename === 'logo-light.webp')?.format).toBe('webp')
+    for (const file of files) {
+      expect(file.data.length).toBeGreaterThan(20)
+    }
+    const ico = files.find(file => file.filename === 'favicon.ico')
+    expect(ico === undefined ? [] : [...ico.data.subarray(0, 4)]).toEqual([0, 0, 1, 0])
   })
 
   it('builds a lockup for a Chinese brand name after loading CJK fonts', async () => {

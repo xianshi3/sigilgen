@@ -539,7 +539,7 @@ export const SCENE_GUIDE = {
     anchor:
       'Give size (cap height in user units) instead of width/height: x/y anchor the painted ink, with anchor left|center|right and baseline cap-top|baseline. Use this for typographic lockups.',
     case: 'Text is uppercased by default; set textCase "preserve" on the scene or element to keep lowercase.',
-    cjk: 'Curated Han characters (512-character Noto Sans SC subset: noto-sans-sc-regular/medium/bold) are supported; callers rendering synchronously must await loadCjkFonts() before drawing Chinese text. Characters outside the subset are removed.',
+    cjk: 'Curated Han characters (512-character Noto Sans SC subset: noto-sans-sc-regular/medium/bold, each in its own lazy chunk) are supported; callers rendering synchronously must await loadCjkFont(id) or loadCjkFonts() before drawing Chinese text. Characters outside the subset are removed.',
   },
   construction: {
     crisp:
@@ -549,7 +549,7 @@ export const SCENE_GUIDE = {
     boolean:
       'Use boolean elements for real cut-outs (holes, notched plates, merged glyph shapes) instead of stacking an opaque shape on top of another; the result is one flat path.',
     bleed:
-      'For full-bleed backgrounds extend rects or panels beyond the canvas edge and rely on the viewBox crop; use renderScene(scene, { trim: true, padding }) for a trimmed export.',
+      'For full-bleed backgrounds extend rects or panels beyond the canvas edge and export with renderScene(scene, { bleed }) to expand the viewBox and background fill; use trim and padding for a tight ink crop.',
     measure:
       'Call measure_scene before finalising: it returns the painted ink bounds per element, the offset of the overall ink centre from the canvas centre, and detailed text metrics (cap height, baseline, advance, side bearings, suggested centring offset).',
     lint: 'Call lint_scene or critique_scene to catch shapes outside the canvas, degenerate geometry, duplicate elements, low contrast, tiny text and off-centre ink.',

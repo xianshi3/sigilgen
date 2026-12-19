@@ -19,7 +19,6 @@ import { writeFileSync, readFileSync } from 'node:fs'
 import { extractFamily } from './glyph-source.mjs'
 
 const OUTPUT = 'src/brain/fonts.json'
-const CJK_OUTPUT = 'src/brain/cjk.json'
 const CJK_CHARACTERS_OUTPUT = 'src/brain/cjk-characters.json'
 
 /** Curated CJK character set, kept beside its font so the subset is reproducible. */
@@ -162,56 +161,77 @@ const FAMILIES = [
 ]
 
 /**
- * CJK families, shipped as a separate data file because their outlines are large and only loaded
- * when a Chinese text run needs them. Three weights cover the same register as the Latin families.
+ * CJK weights, each shipped as its own data file because their outlines are large and a Chinese
+ * run normally needs one weight. Splitting them lets the loader fetch only the weight requested.
  */
-const CJK_FAMILIES = ['Regular', 'Medium', 'Bold'].map((weightName, index) => ({
+const CJK_FAMILIES = [
+  { weightName: 'Regular', weight: 400 },
+  { weightName: 'Medium', weight: 500 },
+  { weightName: 'Bold', weight: 700 },
+].map(({ weightName, weight }) => ({
   id: `noto-sans-sc-${weightName.toLowerCase()}`,
   family: 'Noto Sans SC',
   category: 'humanist-sans',
-  weight: [400, 500, 700][index],
+  weight,
   file: `noto-sans-sc/NotoSansSC-${weightName}.ttf`,
   glyphs: `${'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,:-/+&%#()'}${CJK_CHARACTERS}`,
   kerning: false,
   tags: ['noto', 'sans', 'chinese', 'cjk', 'han', 'modern'],
+  output: `src/brain/cjk-${weightName.toLowerCase()}.json`,
 }))
 
 const fonts = FAMILIES.map(extractFamily)
 const cjkFonts = CJK_FAMILIES.map(extractFamily)
 const json = `${JSON.stringify({ fonts }, null, 2)}\n`
-const cjkJson = `${JSON.stringify({ fonts: cjkFonts })}\n`
+const cjkJsonByFile = CJK_FAMILIES.map((spec, index) => ({
+  path: spec.output,
+  content: `${JSON.stringify({ fonts: [cjkFonts[index]] })}\n`,
+}))
 const cjkCharactersJson = `${JSON.stringify({ characters: [...CJK_CHARACTERS] })}\n`
 
 if (process.argv.includes('--check')) {
   let current = ''
-  let cjkCurrent = ''
   let charactersCurrent = ''
   try {
     current = readFileSync(OUTPUT, 'utf8')
-    cjkCurrent = readFileSync(CJK_OUTPUT, 'utf8')
     charactersCurrent = readFileSync(CJK_CHARACTERS_OUTPUT, 'utf8')
   } catch {
     console.error(
-      `error: ${OUTPUT}, ${CJK_OUTPUT} or ${CJK_CHARACTERS_OUTPUT} does not exist; run \`pnpm run build:brain\``
+      `error: ${OUTPUT} or ${CJK_CHARACTERS_OUTPUT} does not exist; run \`pnpm run build:brain\``
     )
     process.exit(1)
   }
-  if (current !== json || cjkCurrent !== cjkJson || charactersCurrent !== cjkCharactersJson) {
+  let stale = current !== json || charactersCurrent !== cjkCharactersJson
+  for (const { path, content } of cjkJsonByFile) {
+    try {
+      if (readFileSync(path, 'utf8') !== content) {
+        stale = true
+      }
+    } catch {
+      stale = true
+    }
+  }
+  if (stale) {
     console.error(
-      'error: src/brain/fonts.json, cjk.json or cjk-characters.json is out of date with scripts/build-brain.mjs'
+      'error: src/brain/fonts.json, cjk-*.json or cjk-characters.json is out of date with scripts/build-brain.mjs'
     )
     console.error('       run `pnpm run build:brain` and commit the result')
     process.exit(1)
   }
   console.log(
-    `fonts.json is in sync (${fonts.length} Latin families, ${fonts[0].glyphs ? Object.keys(fonts[0].glyphs).length : 0} glyphs each; ${cjkFonts.length} CJK weights)`
+    `fonts.json is in sync (${fonts.length} Latin families, ${fonts[0].glyphs ? Object.keys(fonts[0].glyphs).length : 0} glyphs each; ${cjkFonts.length} CJK weights in separate chunks)`
   )
 } else {
   writeFileSync(OUTPUT, json, 'utf8')
-  writeFileSync(CJK_OUTPUT, cjkJson, 'utf8')
+  for (const { path, content } of cjkJsonByFile) {
+    writeFileSync(path, content, 'utf8')
+  }
   writeFileSync(CJK_CHARACTERS_OUTPUT, cjkCharactersJson, 'utf8')
-  console.log(`wrote ${OUTPUT}, ${CJK_OUTPUT} and ${CJK_CHARACTERS_OUTPUT}`)
   console.log(
-    `  ${fonts.length} Latin families, ${fonts[0].glyphs ? fonts.reduce((sum, font) => sum + Object.keys(font.glyphs).length, 0) : 0} glyphs, ${json.length} bytes; ${cjkFonts.length} CJK weights, ${cjkJson.length} bytes`
+    `wrote ${OUTPUT}, ${cjkJsonByFile.map(entry => entry.path).join(', ')} and ${CJK_CHARACTERS_OUTPUT}`
+  )
+  const cjkBytes = cjkJsonByFile.reduce((sum, entry) => sum + entry.content.length, 0)
+  console.log(
+    `  ${fonts.length} Latin families, ${fonts[0].glyphs ? fonts.reduce((sum, font) => sum + Object.keys(font.glyphs).length, 0) : 0} glyphs, ${json.length} bytes; ${cjkFonts.length} CJK weights, ${cjkBytes} bytes`
   )
 }

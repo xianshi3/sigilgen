@@ -3,6 +3,7 @@ import {
   SCENE_ELEMENT_TYPES,
   SCENE_JSON_SCHEMA,
   SCENE_GUIDE,
+  SceneError,
   critiqueScene,
   lintScene,
   loadCjkFonts,
@@ -11,6 +12,7 @@ import {
   renderScene,
   sceneElementBounds,
   sceneElementToSvg,
+  sceneElementWorldBounds,
 } from '../src/index'
 
 /** One normalised element and its scene. */
@@ -585,6 +587,108 @@ describe('scene schema single source', () => {
       expect(defs[type], `schema def for ${type}`).toBeDefined()
       expect(SCENE_GUIDE.elementTypes[type as keyof typeof SCENE_GUIDE.elementTypes]).toBeTruthy()
     }
+  })
+})
+
+describe('bleed export', () => {
+  it('expands the viewBox and background fill around the canvas', () => {
+    const svg = renderScene(
+      {
+        width: 400,
+        height: 200,
+        background: '#ffffff',
+        elements: [{ type: 'rect', x: -10, y: -10, width: 420, height: 220, fill: '#000000' }],
+      },
+      { bleed: 10 }
+    )
+    expect(svg).toContain('viewBox="-10 -10 420 220"')
+    expect(svg).toContain('width="420"')
+    expect(svg).toContain('height="220"')
+    expect(svg).toContain('x="-10" y="-10" width="420" height="220" fill="#ffffff"')
+  })
+
+  it('adds bleed to trim padding', () => {
+    const scene = {
+      width: 400,
+      height: 200,
+      elements: [{ type: 'rect', x: 100, y: 50, width: 120, height: 60, fill: '#000000' }],
+    }
+    expect(renderScene(scene, { trim: true, padding: 5, bleed: 5 })).toContain(
+      'viewBox="90 40 140 80"'
+    )
+  })
+})
+
+/** Captures the SceneError path of an invalid scene. */
+function errorPath(input: unknown): string | undefined {
+  try {
+    normaliseScene(input)
+  } catch (error) {
+    if (error instanceof SceneError) {
+      return error.path
+    }
+    throw error
+  }
+  throw new Error('expected normaliseScene to throw')
+}
+
+describe('field paths and world bounds', () => {
+  it('attaches paths to top-level, nested group and boolean operand errors', () => {
+    expect(errorPath({ width: 'wide', elements: [] })).toBe('width')
+    expect(errorPath({ aspect: -1, elements: [] })).toBe('aspect')
+    expect(errorPath({ palette: 'nope', elements: [] })).toBe('palette')
+    expect(
+      errorPath({
+        elements: [{ type: 'rect', x: 0, y: 0, width: 10, height: 10, fill: 'url(#gradient)' }],
+      })
+    ).toBe('elements[0].fill')
+    expect(
+      errorPath({
+        elements: [
+          {
+            type: 'group',
+            children: [{ type: 'rect', x: 0, y: 0, width: 0, height: 10 }],
+          },
+        ],
+      })
+    ).toBe('elements[0].children[0].width')
+    expect(
+      errorPath({
+        elements: [
+          {
+            type: 'boolean',
+            operation: 'union',
+            shapes: [
+              { type: 'rect', x: 0, y: 0, width: 10, height: 10 },
+              { type: 'rect', x: 0, y: 0, width: 0, height: 10 },
+            ],
+          },
+        ],
+      })
+    ).toBe('elements[0].shapes[1].width')
+  })
+
+  it('computes world bounds through nested group transforms', () => {
+    const scene = normaliseScene({
+      elements: [
+        {
+          id: 'group-1',
+          type: 'group',
+          translate: [10, 20],
+          rotate: 90,
+          children: [
+            { id: 'child-1', type: 'rect', x: 0, y: 0, width: 20, height: 10, translate: [5, 0] },
+          ],
+        },
+      ],
+    })
+    expect(sceneElementWorldBounds(scene, 'child-1')).toEqual({
+      x: 20,
+      y: 15,
+      width: 10,
+      height: 20,
+    })
+    expect(sceneElementWorldBounds(scene, 'missing')).toBeNull()
   })
 })
 

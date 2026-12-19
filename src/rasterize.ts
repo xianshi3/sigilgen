@@ -7,6 +7,7 @@
  * raster.
  */
 
+import type { BrandKit } from './brand-kit'
 import type { LogoResult } from './types'
 
 /**
@@ -504,6 +505,132 @@ export async function contactSheet(
     rows,
     format,
   }
+}
+
+/**
+ * One raster file produced from a brand kit.
+ *
+ * Callers write `data` beside the kit's SVG assets; the library performs no I/O itself.
+ */
+export interface BrandKitRasterFile {
+  /** Suggested file name, including extension. */
+  filename: string
+  /** Encoded bytes. */
+  data: Uint8Array
+  /** Encoding format. */
+  format: 'png' | 'webp' | 'ico'
+  /** Kit asset id the file was rendered from. */
+  asset: string
+}
+
+/** Options for {@link rasteriseBrandKit}. */
+export interface BrandKitRasterOptions {
+  /** PNG favicon sizes rendered from the kit's icon tile. Defaults to `[16, 32, 48, 64]`. */
+  sizes?: readonly number[]
+  /** Render `favicon.ico`. Defaults to `true`. */
+  ico?: boolean
+  /** Sizes embedded in `favicon.ico`. Defaults to {@link FAVICON_SIZES}. */
+  icoSizes?: readonly number[]
+  /** Render a WebP for every SVG kit asset. Defaults to `false`. */
+  webp?: boolean
+  /** Longest edge of each WebP asset in pixels. Defaults to `512`. */
+  webpSize?: number
+  /** Edge length of `apple-touch-icon.png`. Defaults to {@link APPLE_TOUCH_SIZE}. */
+  appleSize?: number
+  /** Edge length of the maskable PNG. Defaults to {@link MASKABLE_SIZE}. */
+  maskableSize?: number
+  /** Optional background colour used to flatten transparent icon renders. */
+  background?: string
+}
+
+/**
+ * Rasterises the icon set of a brand kit: favicon PNGs, `favicon.ico`, `apple-touch-icon.png`,
+ * a maskable PNG and optional WebP previews of every asset.
+ *
+ * This is the optional raster companion to {@link buildBrandKit}; it loads `sharp` dynamically and
+ * returns encoded files without touching disk, so the MCP server and CLI can write the same set.
+ *
+ * @param kit - The built brand kit.
+ * @param options - Sizes, formats and optional flattening background.
+ * @returns Encoded raster files in deterministic order.
+ * @throws {RasterSupportError} When `sharp` is not installed.
+ */
+export async function rasteriseBrandKit(
+  kit: BrandKit,
+  options: BrandKitRasterOptions = {}
+): Promise<BrandKitRasterFile[]> {
+  const findAsset = (id: string, fallback: string): BrandKit['assets'][number] | undefined =>
+    kit.assets.find(asset => asset.id === id) ?? kit.assets.find(asset => asset.id === fallback)
+  const tile = findAsset('icon-tile', 'icon-mark')
+  if (tile === undefined) {
+    throw new RangeError('the brand kit has no icon asset to rasterise')
+  }
+  const apple = findAsset('icon-apple', 'icon-tile') ?? tile
+  const maskable = findAsset('icon-maskable', 'icon-tile') ?? tile
+  const { background } = options
+  const rasterOptions = <T extends Record<string, unknown>>(
+    base: T
+  ): T & { background?: string } => (background === undefined ? base : { ...base, background })
+  const sizes = [...new Set(options.sizes ?? [16, 32, 48, 64])]
+    .map(value => checkEdge(value, 'favicon size'))
+    .toSorted((a, b) => a - b)
+  const files: BrandKitRasterFile[] = []
+  for (const edge of sizes) {
+    const raster = await rasterise(tile.svg, rasterOptions({ size: edge }))
+    files.push({
+      filename: `favicon-${edge}.png`,
+      data: raster.data,
+      format: 'png',
+      asset: tile.id,
+    })
+  }
+  if (options.ico !== false) {
+    const ico = await rasteriseIco(tile.svg, {
+      sizes: options.icoSizes ?? FAVICON_SIZES,
+      ...(background === undefined ? {} : { background }),
+    })
+    files.push({ filename: 'favicon.ico', data: ico.data, format: 'ico', asset: tile.id })
+  }
+  const appleSize = checkEdge(options.appleSize ?? APPLE_TOUCH_SIZE, 'apple icon size')
+  const appleRaster = await rasterise(apple.svg, {
+    size: appleSize,
+    ...(background === undefined ? {} : { background }),
+  })
+  files.push({
+    filename: 'apple-touch-icon.png',
+    data: appleRaster.data,
+    format: 'png',
+    asset: apple.id,
+  })
+  const maskableSize = checkEdge(options.maskableSize ?? MASKABLE_SIZE, 'maskable icon size')
+  const maskableRaster = await rasterise(maskable.svg, {
+    size: maskableSize,
+    ...(background === undefined ? {} : { background }),
+  })
+  files.push({
+    filename: `maskable-icon-${maskableSize}.png`,
+    data: maskableRaster.data,
+    format: 'png',
+    asset: maskable.id,
+  })
+  if (options.webp === true) {
+    const longest = checkEdge(options.webpSize ?? 512, 'webp size')
+    for (const asset of kit.assets) {
+      const ratio = longest / Math.max(asset.width, asset.height, 1)
+      const webp = await rasteriseWebp(asset.svg, {
+        width: Math.max(1, Math.round(asset.width * ratio)),
+        height: Math.max(1, Math.round(asset.height * ratio)),
+        ...(background === undefined ? {} : { background }),
+      })
+      files.push({
+        filename: `${asset.id}.webp`,
+        data: webp.data,
+        format: 'webp',
+        asset: asset.id,
+      })
+    }
+  }
+  return files
 }
 
 /**

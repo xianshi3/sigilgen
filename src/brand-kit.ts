@@ -23,7 +23,7 @@ import {
   type SceneElementSpec,
 } from './scene'
 import { hasCjk, measureTextInk, normaliseText } from './text'
-import type { EngineName, LogoResult, PaletteEntry } from './types'
+import type { DesignPreferences, EngineName, LogoResult, PaletteEntry } from './types'
 
 /** Input for {@link buildBrandKit}. Mirrors the generator options plus kit switches. */
 export interface BrandKitInput {
@@ -47,6 +47,8 @@ export interface BrandKitInput {
   icon?: string
   /** Emit an opaque background on the base concept. Defaults to `false`. */
   background?: boolean
+  /** Design decisions held fixed while generating the base concept. */
+  preferences?: DesignPreferences
 }
 
 /** One palette token in the kit. */
@@ -64,6 +66,7 @@ export type BrandKitAssetKind =
   | 'lockup'
   | 'mono'
   | 'icon'
+  | 'apple'
   | 'maskable'
   | 'guide'
 
@@ -381,6 +384,7 @@ function iconMarkScene(base: LogoResult, input: BrandKitInput, size: number): Lo
     palette: base.palette.id,
     font: base.font.id,
     background: false,
+    ...(input.preferences === undefined ? {} : { preferences: input.preferences }),
   })
   return sceneFromLogo(markLogo, input.name)
 }
@@ -539,6 +543,7 @@ export function buildBrandKit(input: BrandKitInput): BrandKit {
     ...(input.font === undefined ? {} : { font: input.font }),
     ...(input.icon === undefined ? {} : { icon: input.icon }),
     background: input.background ?? false,
+    ...(input.preferences === undefined ? {} : { preferences: input.preferences }),
   })
   const { palette } = base
   const highlight = palette.highlight ?? palette.accent
@@ -556,6 +561,7 @@ export function buildBrandKit(input: BrandKitInput): BrandKit {
       palette: palette.id,
       font: base.font.id,
       background: false,
+      ...(input.preferences === undefined ? {} : { preferences: input.preferences }),
     }),
     input.name
   )
@@ -636,6 +642,20 @@ export function buildBrandKit(input: BrandKitInput): BrandKit {
   const tileScene = normaliseScene({
     ...tileMark,
     background: tileBackground,
+  })
+  const appleSize = 180
+  const appleSource = iconMarkScene(base, input, appleSize)
+  const appleScene = normaliseScene({
+    ...appleSource,
+    width: appleSize,
+    height: appleSize,
+    palette: palette.id,
+    background: tileBackground,
+    elements: recolourElements(
+      appleSource.elements,
+      colour => (colour === 'none' ? 'none' : tileInk),
+      tileInk
+    ).map(element => element as SceneElementSpec),
   })
   const maskableMark = (() => {
     const measured = measureScene(iconMark)
@@ -781,6 +801,13 @@ export function buildBrandKit(input: BrandKitInput): BrandKit {
       tileScene
     ),
     kitAsset(
+      'icon-apple',
+      'Apple touch icon',
+      '180-unit full-bleed tile source for apple-touch-icon.png.',
+      'apple',
+      appleScene
+    ),
+    kitAsset(
       'icon-maskable',
       'Maskable icon',
       'Full-bleed 512 icon with the mark inside the 60% maskable safe area.',
@@ -818,7 +845,7 @@ export function buildBrandKit(input: BrandKitInput): BrandKit {
   const notes: string[] = [
     `${input.name} uses the ${base.engine} concept with the ${palette.id} palette and ${font.family} (${font.weight}).`,
     `Use logo-light on ${background} and logo-dark on ${darkBackground}; keep at least ${safeArea.clearSpace}.`,
-    `When space is tight, use icon-tile; for platform avatars that crop, use icon-maskable inside the ${Math.round(safeArea.maskableRatio * 100)}% safe circle.`,
+    `When space is tight, use icon-tile; for platform avatars that crop, use icon-maskable inside the ${Math.round(safeArea.maskableRatio * 100)}% safe circle; for iOS home screens use icon-apple (apple-touch-icon.png at 180px).`,
     `Palette tokens: ${tokens.map(token => `${token.name} ${token.value}`).join(', ')}.`,
     ...(hasCjk(lockupText(input.name))
       ? [
