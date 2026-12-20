@@ -366,6 +366,13 @@ function generateConcept(request: ResolvedRequest, mood: MoodMatch, index: numbe
     ...conceptMood.notes,
   ]
 
+  let basis: LogoResult['basis'] = 'mood'
+  if (concept !== null) {
+    basis = 'concept'
+  } else if (mood.mood.id === 'neutral') {
+    basis = 'neutral'
+  }
+
   return {
     svg: serialiseDocument(elements, { size: request.size, background: palette.background }),
     palette,
@@ -375,6 +382,7 @@ function generateConcept(request: ResolvedRequest, mood: MoodMatch, index: numbe
     engine,
     conceptNotes,
     seed: root.hex().slice(0, 12),
+    basis,
   }
 }
 

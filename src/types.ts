@@ -422,6 +422,12 @@ export interface EngineInput {
 /** An engine renders a concept as a flat list of SVG elements. */
 export type Engine = (input: EngineInput) => SVGElement[]
 
+/**
+ * What grounded a generated concept: a matched concept or recipe, a non-neutral mood, explicit
+ * direction controls/procedural synthesis from `generateBrandDirections`, or the neutral fallback.
+ */
+export type LogoBasis = 'concept' | 'mood' | 'direction' | 'neutral'
+
 /** A single generated logo concept. */
 export interface LogoResult {
   /** The serialised SVG document. */
@@ -445,6 +451,12 @@ export interface LogoResult {
    * request and the concept index, so it is stable across machines.
    */
   seed: string
+  /**
+   * How the design was grounded: a matched concept/recipe, a non-neutral mood, explicit direction
+   * controls/procedural synthesis (`direction`, from `generateBrandDirections`), or the `neutral`
+   * baseline. `neutral` on a direct generator call means no word matched the brain.
+   */
+  basis: LogoBasis
 }
 
 /** A single generated logo concept. */

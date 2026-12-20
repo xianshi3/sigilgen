@@ -165,12 +165,24 @@ describe('commandPrompt', () => {
     expect(text).toContain('sigilgen-logo-design')
     expect(text).toContain('Design request: 狐狸 Fox，咖啡色')
     expect(text).toContain('submit_concept_recipe')
+    expect(text).toContain('explore_brand')
+    expect(text).toContain('understand the brand meaning')
   })
 
   it('asks for a brief when the command has no arguments', () => {
     const text = commandPrompt('   ')
     expect(text).toContain('Ask the user for the brand name')
     expect(text).not.toContain('Design request:')
+  })
+})
+
+describe('bundled skill meaning-first contract', () => {
+  it('requires brand meaning, explore_brand and neutral-fallback rejection', () => {
+    expect(SKILL_CONTENT).toContain('Understand the brand before designing')
+    expect(SKILL_CONTENT).toContain('explore_brand')
+    expect(SKILL_CONTENT).toContain('basis: neutral')
+    expect(SKILL_CONTENT).toContain('Validate every concept before showing it')
+    expect(SKILL_CONTENT).toContain('submit_concept_recipe')
   })
 })
 

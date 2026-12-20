@@ -5,7 +5,10 @@ skill, `/sigilgen` command, `logo-designer` agent and the local Sigilgen MCP ser
 
 The plugin itself performs no model calls and no network I/O. OpenCode's configured model authors
 logos; the Sigilgen MCP server validates recipes, runs deterministic QA, renders previews and caches
-accepted recipes. See [`../../integrations/opencode/README.md`](../../integrations/opencode/README.md)
+accepted recipes. The bundled skill, agent and `/sigilgen` prompt require understanding the brand
+meaning first, translating it into algorithmic direction controls via `explore_brand` / `generate_logo`,
+and validating previews before showing any logo. See
+[`../../integrations/opencode/README.md`](../../integrations/opencode/README.md)
 for installation, configuration examples and the MCP-only alternative.
 
 ## What it registers

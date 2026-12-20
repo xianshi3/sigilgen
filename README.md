@@ -301,8 +301,10 @@ Claude Desktop, Cursor, VS Code, an agent framework — can generate logos witho
 conversation. It is an adapter over the same generator: no second brain, no second routing table, and
 the same input still returns the same bytes.
 
-Ten tools: `generate_logo` (1–6 concepts, SVG or a JSON summary, optionally written to disk),
-`import_logo` (run the generator once and return the concept as an editable scene), `render_scene`
+Eleven tools: `generate_logo` (1–6 concepts, SVG or a JSON summary, optionally written to disk),
+`explore_brand` (algorithmically synthesises labelled brand-meaning directions with a deterministic
+procedural fallback and QA — no pre-authored recipe is required per logo), `import_logo` (run the
+generator once and return the concept as an editable scene), `render_scene`
 (draw an explicit scene, with trim/padding, `previewBackground` light/dark/both and `previewSizes`
 multi-size sheets), `render_scenes` (batch up to 16 scenes), `measure_scene` (report the painted ink
 bounds, detailed text metrics and the offset of the centre), `lint_scene` and `critique_scene`
@@ -404,6 +406,57 @@ for (const concept of generateLogos({ name: 'Vela', keywords: 'marine, travel', 
   console.log(concept.conceptNotes.join('\n'))
 }
 ```
+
+### `generateBrandDirections(input): BrandDirectionResult[]`
+
+Explore explicit brand meanings algorithmically rather than defaulting a bare name to lettermarks or
+requiring a pre-authored recipe for every idea. Each direction carries a stable `id`, a `title`, a
+required `meaning` (the actual word meaning, name origin or explicit positioning hypothesis) and
+optional generator controls (`keywords`, `brief`, `engine`, `palette`, `font`, `icon`, `preferences`,
+`variations`), sharing one brand `name`, `seed`, `size`, `background` and `extraRecipes`.
+
+The `meaning` joins the brief so mood rules can respond to its vocabulary. When the brain matches a
+concept or mood, that basis is preserved. Otherwise explicit design controls are honoured; if none
+were given, a deterministic engine fallback (selected from the direction text by SHA-256) synthesises
+the mark with the generator's procedural engines. Every result reports `basis` (`concept`, `mood` or
+`direction`), `procedural`, `qaOk` and per-logo QA.
+
+```ts
+import { generateBrandDirections } from 'sigilgen'
+
+const directions = generateBrandDirections({
+  name: 'Northwind',
+  directions: [
+    {
+      id: 'coffee',
+      title: 'Coffee house',
+      meaning: 'A warm neighbourhood coffee house',
+      keywords: 'coffee, artisan',
+      palette: 'ember-roast',
+      variations: 2,
+    },
+    {
+      id: 'sharp-modern',
+      title: 'Sharp modern',
+      meaning: 'A precise, angular studio identity',
+      engine: 'symbol',
+      palette: 'electric-signal',
+      preferences: { mode: 'prism' },
+    },
+  ],
+})
+for (const direction of directions) {
+  console.log(direction.direction.id, direction.basis, direction.procedural, direction.qaOk)
+}
+```
+
+The procedural fallback engines are `abstract`, `symbol`, `emblem`, `badge`, `plate`, `construct`
+and `monogram` (`DIRECTION_FALLBACK_ENGINES`). They generate fresh geometry from the brand name,
+seed and engine grammar, so new directions do not need a hand-authored recipe. `LogoResult.basis`
+exposes the same grounding state on `generateLogo`/`generateLogos` results (`concept`, `mood` or
+`neutral`); `direction` is attached by `generateBrandDirections` when a direction controls or
+synthesises the mark. The MCP `explore_brand` tool runs this API and rejects QA failures. See
+[docs/design/006-brand-directions.md](docs/design/006-brand-directions.md).
 
 ### `renderScene(scene, options?): string`
 
@@ -570,25 +623,26 @@ Throws `RasterSupportError` with an actionable message when `sharp` is absent.
 
 Also exported, for building your own pipeline:
 
-| Export                                                                                                                                                                             | Purpose                                                    |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `SeedResolver`                                                                                                                                                                     | The reproducible numeric stream                            |
-| `MoodResolver`                                                                                                                                                                     | Keywords, brief and brand-name words to a design direction |
-| `route`, `engineWeights`, `ENGINES`                                                                                                                                                | Engine selection                                           |
-| `RECIPES`, `CONCEPTS`, `ICON_CONCEPTS`, `findRecipe`, `findConcept`, `findRecipeCue`, `findConceptCue`, `searchConcepts`, `pickRecipeVariant`, `drawRecipeVariant`, `RECIPE_MODES` | Semantic concepts, search and recipe geometry              |
-| `SynthesisError`, `normaliseRecipeCandidate`, `normaliseRecipeLibrary`, `parseRecipeCandidateResponse`, `recipeVariantScene`, `renderRecipePreviewSvg`, `reviewRecipeCandidate`    | MCP-authored recipe validation, scene QA and preview       |
-| `resolvePalette`, `resolveFont`, `resolveIcon`                                                                                                                                     | Resource selection                                         |
-| `serialiseDocument`                                                                                                                                                                | The serializer, including its safety checks                |
-| `BRAIN`, `PALETTES`, `FONTS`, `ICONS`, `MOODS`, `RECIPES`, `CONCEPTS`                                                                                                              | The curated data                                           |
-| `CJK_FONT_IDS`, `CJK_FONT_INFO`, `loadCjkFont`, `loadCjkFonts`, `allFonts`                                                                                                         | Curated Chinese outlines, loaded per weight                |
-| `sha256`, `fmt`, `parsePath`, `transformPath`                                                                                                                                      | Primitives                                                 |
-| `measureText`, `measureTextInk`, `textPath`, `placeTextInk`, `mergeFonts`                                                                                                          | Setting, measuring and drawing runs                        |
-| `textInk`, `normaliseBrandLetters`, `normaliseText`, `pairKerning`, `hasCjk`                                                                                                       | Ink and text normalisation                                 |
-| `buildBrandKit`, `brandKitTokenMap`, `rasteriseBrandKit`                                                                                                                           | Deterministic light/dark/lockup/icon kit and raster icons  |
-| `measureScene`, `lintScene`, `critiqueScene`, `renderScene`, `sceneElementInkBounds`                                                                                               | Scene render and QA                                        |
-| `booleanPolygons`, `polygonsPath`, `dotsPath`, `gridPath`, `sectorPath`, `cutRectPath`                                                                                             | Construction geometry                                      |
-| `rasteriseSizes`, `rasteriseIco`, `rasteriseWebp`, `encodeIco`, `contactSheet`, `rasteriseSizeSheet`                                                                               | Optional raster exports                                    |
-| `sceneElementWorldBounds`, `SCENE_JSON_SCHEMA`, `SCENE_GUIDE`                                                                                                                      | Nested selection bounds and the single-source scene schema |
+| Export                                                                                                                                                                             | Purpose                                                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `SeedResolver`                                                                                                                                                                     | The reproducible numeric stream                                 |
+| `MoodResolver`                                                                                                                                                                     | Keywords, brief and brand-name words to a design direction      |
+| `route`, `engineWeights`, `ENGINES`                                                                                                                                                | Engine selection                                                |
+| `RECIPES`, `CONCEPTS`, `ICON_CONCEPTS`, `findRecipe`, `findConcept`, `findRecipeCue`, `findConceptCue`, `searchConcepts`, `pickRecipeVariant`, `drawRecipeVariant`, `RECIPE_MODES` | Semantic concepts, search and recipe geometry                   |
+| `SynthesisError`, `normaliseRecipeCandidate`, `normaliseRecipeLibrary`, `parseRecipeCandidateResponse`, `recipeVariantScene`, `renderRecipePreviewSvg`, `reviewRecipeCandidate`    | MCP-authored recipe validation, scene QA and preview            |
+| `generateBrandDirections`, `DIRECTION_FALLBACK_ENGINES`, `BrandDirection`, `BrandDirectionResult`, `BrandDirectionsInput`, `DirectionLogoQa`                                       | Algorithmic direction sets, procedural fallback and per-logo QA |
+| `resolvePalette`, `resolveFont`, `resolveIcon`                                                                                                                                     | Resource selection                                              |
+| `serialiseDocument`                                                                                                                                                                | The serializer, including its safety checks                     |
+| `BRAIN`, `PALETTES`, `FONTS`, `ICONS`, `MOODS`, `RECIPES`, `CONCEPTS`                                                                                                              | The curated data                                                |
+| `CJK_FONT_IDS`, `CJK_FONT_INFO`, `loadCjkFont`, `loadCjkFonts`, `allFonts`                                                                                                         | Curated Chinese outlines, loaded per weight                     |
+| `sha256`, `fmt`, `parsePath`, `transformPath`                                                                                                                                      | Primitives                                                      |
+| `measureText`, `measureTextInk`, `textPath`, `placeTextInk`, `mergeFonts`                                                                                                          | Setting, measuring and drawing runs                             |
+| `textInk`, `normaliseBrandLetters`, `normaliseText`, `pairKerning`, `hasCjk`                                                                                                       | Ink and text normalisation                                      |
+| `buildBrandKit`, `brandKitTokenMap`, `rasteriseBrandKit`                                                                                                                           | Deterministic light/dark/lockup/icon kit and raster icons       |
+| `measureScene`, `lintScene`, `critiqueScene`, `renderScene`, `sceneElementInkBounds`                                                                                               | Scene render and QA                                             |
+| `booleanPolygons`, `polygonsPath`, `dotsPath`, `gridPath`, `sectorPath`, `cutRectPath`                                                                                             | Construction geometry                                           |
+| `rasteriseSizes`, `rasteriseIco`, `rasteriseWebp`, `encodeIco`, `contactSheet`, `rasteriseSizeSheet`                                                                               | Optional raster exports                                         |
+| `sceneElementWorldBounds`, `SCENE_JSON_SCHEMA`, `SCENE_GUIDE`                                                                                                                      | Nested selection bounds and the single-source scene schema      |
 
 #### `textInk(font, letters, scale, tracking?): TextInk`
 

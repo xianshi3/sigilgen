@@ -21,6 +21,7 @@ inspectable rather than implicit.
 | [design/003-studio-visual-language.md](design/003-studio-visual-language.md)     | The studio's archive-terminal visual language, motion rules and responsive layout contract                    |
 | [design/004-scene-document.md](design/004-scene-document.md)                     | The scene document, its primitives, ink measurement, QA tools and MCP surface                                 |
 | [design/005-concept-synthesis.md](design/005-concept-synthesis.md)               | MCP-native recipe synthesis, deterministic QA, preview loop and cache format                                  |
+| [design/006-brand-directions.md](design/006-brand-directions.md)                 | Algorithmic brand directions, procedural fallback, QA and `explore_brand`                                     |
 
 ## Architecture decisions
 

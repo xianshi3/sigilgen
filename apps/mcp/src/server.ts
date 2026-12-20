@@ -9,6 +9,7 @@
  * Tools:
  *
  * - `generate_logo` — the whole generator, as one call.
+ * - `explore_brand` — algorithmically synthesises labelled brand-meaning directions with QA.
  * - `render_scene` — validates and draws a scene document, optionally writing SVG, JSON and PNG.
  * - `render_scenes` — renders several scenes in one batch call.
  * - `import_logo` — runs the generator once and returns the concept as an editable scene.
@@ -40,6 +41,7 @@ import {
   buildBrandKit,
   conceptFromRecipe,
   critiqueScene,
+  generateBrandDirections,
   generateLogos,
   hasCjk,
   isCjkFontId,
@@ -263,6 +265,7 @@ function formatConcept(
     `typeface: ${logo.font.family} ${logo.font.weight}`,
     `pictogram: ${icon}`,
     `seed: ${logo.seed}`,
+    `basis: ${logo.basis}`,
     ...(file === null ? [] : [`file: ${file}`]),
   ].join(' · ')
   return `${header}\n${logo.svg}`
@@ -719,6 +722,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
           typeface: `${logo.font.family} ${logo.font.weight}`,
           pictogram: logo.icon === null ? null : logo.icon.key,
           seed: logo.seed,
+          basis: logo.basis,
           file: files[index] ?? null,
           notes: logo.conceptNotes,
         }))
@@ -730,6 +734,198 @@ export function createServer(options: ServerOptions = {}): McpServer {
           type: 'text' as const,
           text: formatConcept(logo, index, logos.length, files[index] ?? null),
         })),
+      }
+    }
+  )
+
+  server.registerTool(
+    'explore_brand',
+    {
+      title: 'Explore labelled brand-meaning directions',
+      description:
+        'Algorithmically synthesise one or more labelled brand directions, each tied to an explicit name ' +
+        'meaning or hypothesis. Use this when the brand meaning is ambiguous or the user wants directions ' +
+        'to choose from: first establish the meaning (actual word meaning, origin, homophone or ' +
+        'positioning), then pass one direction per hypothesis with id, title, meaning and optional ' +
+        'keywords/brief and design controls (engine, palette, font, preferences). The generator matches ' +
+        'brain concepts/moods when the words reach them, honours explicit controls, and otherwise picks a ' +
+        'deterministic procedural engine fallback from the direction text — no pre-authored recipe is ' +
+        'required for each brand idea. Cached submit_concept_recipe symbols remain optional for literal ' +
+        'pictograms. Every logo is checked with deterministic QA; QA failures are rejected. Use format ' +
+        '"svg" for labelled SVG blocks or "summary" for JSON metadata.',
+      inputSchema: {
+        name: z.string().min(1).describe('Brand name shared by every direction.'),
+        directions: z
+          .array(
+            z.object({
+              id: z
+                .string()
+                .min(1)
+                .max(64)
+                .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+                .describe('Stable kebab-case id, unique within the call.'),
+              title: z.string().min(1).max(80).describe('Short display title for the direction.'),
+              meaning: z
+                .string()
+                .min(1)
+                .max(400)
+                .describe(
+                  'The name meaning, origin or explicit brand hypothesis this direction tests; shown with the result.'
+                ),
+              keywords: z
+                .string()
+                .optional()
+                .describe(
+                  'Keyword string passed to the generator; can steer mood, palette, font and concept matching.'
+                ),
+              brief: z
+                .string()
+                .optional()
+                .describe('Optional free-text brief; its words are matched by the generator too.'),
+              engine: z
+                .enum(ENGINE_NAMES as [EngineName, ...EngineName[]])
+                .optional()
+                .describe('Optional forced engine for this direction.'),
+              palette: z.string().optional().describe('Optional palette id or colour list.'),
+              font: z.string().optional().describe('Optional font id.'),
+              icon: z.string().optional().describe('Optional pictogram key.'),
+              preferences: z
+                .record(z.string())
+                .optional()
+                .describe('Optional per-dimension design pins.'),
+              variations: z
+                .number()
+                .int()
+                .min(1)
+                .max(6)
+                .optional()
+                .describe('Concepts to generate for this direction. Default 1.'),
+            })
+          )
+          .min(1)
+          .max(12)
+          .describe('Meaning directions to render, each independent and labelled.'),
+        seed: z.number().int().optional().describe('Optional shared seed.'),
+        size: z
+          .number()
+          .int()
+          .min(16)
+          .max(4096)
+          .optional()
+          .describe('Optional shared square canvas size. Default 512.'),
+        background: z
+          .boolean()
+          .optional()
+          .describe('Optional shared opaque background flag. Default false.'),
+        format: z
+          .enum(['svg', 'summary'])
+          .optional()
+          .describe('svg returns labelled SVG blocks; summary returns JSON metadata with QA.'),
+      },
+    },
+    async ({ name, directions, seed, size, background, format = 'svg' }) => {
+      try {
+        await ensureBrandFonts(name)
+        for (const direction of directions) {
+          if (direction.font !== undefined) {
+            await ensureBrandFonts('', direction.font)
+          }
+        }
+        const cached = await readRecipeCache(env)
+        const results = generateBrandDirections({
+          name,
+          directions,
+          ...(seed === undefined ? {} : { seed }),
+          ...(size === undefined ? {} : { size }),
+          ...(background === undefined ? {} : { background }),
+          ...(cached.length === 0 ? {} : { extraRecipes: cached }),
+        })
+
+        const failedQa = results.filter(result => !result.qaOk)
+        if (failedQa.length > 0) {
+          return {
+            isError: true,
+            content: [
+              {
+                type: 'text' as const,
+                text: JSON.stringify(
+                  {
+                    ok: false,
+                    stage: 'qa',
+                    error:
+                      'One or more generated directions failed deterministic QA (bounds, warnings or balance).',
+                    failed: failedQa.map(result => ({
+                      id: result.direction.id,
+                      title: result.direction.title,
+                      qa: result.qa,
+                    })),
+                  },
+                  null,
+                  2
+                ),
+              },
+            ],
+          }
+        }
+
+        if (format === 'summary') {
+          const summary = {
+            name,
+            directionCount: results.length,
+            conceptCount: results.reduce((sum, result) => sum + result.logos.length, 0),
+            directions: results.map(result => ({
+              id: result.direction.id,
+              title: result.direction.title,
+              meaning: result.direction.meaning,
+              basis: result.basis,
+              procedural: result.procedural,
+              qaOk: result.qaOk,
+              concepts: result.logos.map((logo, index) => ({
+                index: index + 1,
+                engine: logo.engine,
+                concept:
+                  logo.concept === null ? null : { id: logo.concept.id, title: logo.concept.title },
+                palette: logo.palette.id,
+                typeface: `${logo.font.family} ${logo.font.weight}`,
+                pictogram: logo.icon === null ? null : logo.icon.key,
+                seed: logo.seed,
+                basis: logo.basis,
+                notes: logo.conceptNotes,
+                qa: result.qa[index],
+              })),
+            })),
+          }
+          return {
+            content: [{ type: 'text' as const, text: JSON.stringify(summary, null, 2) }],
+          }
+        }
+
+        const blocks: { type: 'text'; text: string }[] = []
+        for (const [directionIndex, result] of results.entries()) {
+          for (const [logoIndex, logo] of result.logos.entries()) {
+            const directionHeader = [
+              `Direction ${directionIndex + 1} of ${results.length} · ${result.direction.id} · ${result.direction.title}`,
+              `meaning: ${result.direction.meaning}`,
+              `basis: ${result.basis}${result.procedural ? ' · procedural' : ''} · qa: ok`,
+            ].join('\n')
+            blocks.push({
+              type: 'text' as const,
+              text: `${directionHeader}\n${formatConcept(logo, logoIndex, result.logos.length, null)}`,
+            })
+          }
+        }
+        return { content: blocks }
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        return {
+          isError: true,
+          content: [
+            {
+              type: 'text' as const,
+              text: JSON.stringify({ ok: false, stage: 'validation', error: message }, null, 2),
+            },
+          ],
+        }
       }
     }
   )

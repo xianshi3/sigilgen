@@ -122,6 +122,7 @@ describe('handshake', () => {
     const names = tools.map(tool => tool.name).toSorted()
     expect(names).toEqual([
       'critique_scene',
+      'explore_brand',
       'export_brand_kit',
       'generate_logo',
       'import_logo',
@@ -150,6 +151,7 @@ describe('generate_logo', () => {
       expect(block).toContain('<svg')
       expect(block).toContain('engine:')
       expect(block).toContain('seed:')
+      expect(block).toContain('basis:')
     }
   })
 
@@ -199,10 +201,11 @@ describe('generate_logo', () => {
     })
     const text = texts(result).join('\n')
     expect(text).not.toContain('<svg')
-    const summary = JSON.parse(text) as { engine: string; seed: string }[]
+    const summary = JSON.parse(text) as { engine: string; seed: string; basis: string }[]
     expect(summary).toHaveLength(3)
     expect(summary[0]?.engine).toBeTruthy()
     expect(summary[0]?.seed).toBeTruthy()
+    expect(['concept', 'mood', 'neutral']).toContain(summary[0]?.basis)
   })
 
   it('reports the matched semantic concept for a Chinese icon concept', async () => {
@@ -240,6 +243,182 @@ describe('generate_logo', () => {
     } finally {
       await rm(directory, { recursive: true, force: true })
     }
+  })
+})
+
+describe('explore_brand', () => {
+  it('renders labelled grounded directions deterministically', async () => {
+    const { client } = await connect()
+    const args = {
+      name: 'Acme',
+      directions: [
+        {
+          id: 'coffee',
+          title: 'Coffee house',
+          meaning: 'A warm coffee-house brand',
+          keywords: 'coffee',
+          palette: 'ember-roast',
+          variations: 1,
+        },
+        {
+          id: 'editorial',
+          title: 'Editorial',
+          meaning: 'A quiet minimal studio',
+          keywords: 'minimal',
+          engine: 'lettermark',
+          variations: 1,
+        },
+      ],
+    }
+    const first = await client.callTool({ name: 'explore_brand', arguments: args })
+    const second = await client.callTool({ name: 'explore_brand', arguments: args })
+    expect(first.isError).toBeFalsy()
+    expect(texts(first)).toEqual(texts(second))
+    const blocks = texts(first)
+    expect(blocks).toHaveLength(2)
+    expect(blocks[0]).toContain('Direction 1 of 2')
+    expect(blocks[0]).toContain('coffee')
+    expect(blocks[0]).toContain('meaning: A warm coffee-house brand')
+    expect(blocks[0]).toContain('qa: ok')
+    expect(blocks[0]).toContain('basis: concept')
+    expect(blocks[0]).toContain('<svg')
+    expect(blocks[1]).toContain('editorial')
+    expect(blocks[1]).toContain('basis: mood')
+  })
+
+  it('returns a JSON summary with meaning, basis and QA', async () => {
+    const { client } = await connect()
+    const result = await client.callTool({
+      name: 'explore_brand',
+      arguments: {
+        name: 'Acme',
+        format: 'summary',
+        directions: [
+          {
+            id: 'coffee',
+            title: 'Coffee house',
+            meaning: 'A warm coffee-house brand',
+            keywords: 'coffee',
+            variations: 2,
+          },
+        ],
+      },
+    })
+    expect(result.isError).toBeFalsy()
+    const summary = JSON.parse(texts(result).join('')) as {
+      directionCount: number
+      conceptCount: number
+      directions: {
+        id: string
+        meaning: string
+        basis: string
+        procedural: boolean
+        qaOk: boolean
+        concepts: { basis: string; engine: string; qa: { ok: boolean } }[]
+      }[]
+    }
+    expect(summary.directionCount).toBe(1)
+    expect(summary.conceptCount).toBe(2)
+    expect(summary.directions[0]?.id).toBe('coffee')
+    expect(summary.directions[0]?.meaning).toBe('A warm coffee-house brand')
+    expect(summary.directions[0]?.basis).toBe('concept')
+    expect(summary.directions[0]?.procedural).toBe(false)
+    expect(summary.directions[0]?.qaOk).toBe(true)
+    expect(summary.directions[0]?.concepts).toHaveLength(2)
+    for (const concept of summary.directions[0]?.concepts ?? []) {
+      expect(concept.basis).toBe('concept')
+      expect(concept.qa.ok).toBe(true)
+    }
+  })
+
+  it('synthesises an uncurated direction algorithmically without a pre-made recipe', async () => {
+    const { client } = await connect()
+    const result = await client.callTool({
+      name: 'explore_brand',
+      arguments: {
+        name: 'Acme',
+        directions: [{ id: 'uncurated', title: 'Uncurated', meaning: 'Xyzzy plugh quux' }],
+      },
+    })
+    expect(result.isError).toBeFalsy()
+    const raw = texts(result).join('\n')
+    expect(raw).toContain('Direction 1 of 1')
+    expect(raw).toContain('basis: direction · procedural · qa: ok')
+    expect(raw).toContain('basis: direction')
+    expect(raw).toContain('<svg')
+    const summaryResult = await client.callTool({
+      name: 'explore_brand',
+      arguments: {
+        name: 'Acme',
+        format: 'summary',
+        directions: [{ id: 'uncurated', title: 'Uncurated', meaning: 'Xyzzy plugh quux' }],
+      },
+    })
+    expect(summaryResult.isError).toBeFalsy()
+    const summary = JSON.parse(texts(summaryResult).join('')) as {
+      directions: {
+        basis: string
+        procedural: boolean
+        qaOk: boolean
+        concepts: { basis: string; engine: string }[]
+      }[]
+    }
+    expect(summary.directions[0]?.basis).toBe('direction')
+    expect(summary.directions[0]?.procedural).toBe(true)
+    expect(summary.directions[0]?.qaOk).toBe(true)
+    expect(summary.directions[0]?.concepts[0]?.basis).toBe('direction')
+    expect(['abstract', 'symbol', 'emblem', 'badge', 'plate', 'construct', 'monogram']).toContain(
+      summary.directions[0]?.concepts[0]?.engine
+    )
+  })
+
+  it('grounds a bespoke direction through a cached recipe alias', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'sigilgen-directions-'))
+    try {
+      const cachePath = join(directory, 'recipes.json')
+      const { client } = await connect({ env: { SIGILGEN_RECIPE_CACHE: cachePath } })
+      const saved = await client.callTool({
+        name: 'submit_concept_recipe',
+        arguments: { recipe: OWL_CANDIDATE },
+      })
+      expect(saved.isError).toBeFalsy()
+      const result = await client.callTool({
+        name: 'explore_brand',
+        arguments: {
+          name: 'Acme',
+          directions: [
+            {
+              id: 'owl',
+              title: 'Owl',
+              meaning: 'A bespoke owl mascot',
+              keywords: 'owl',
+              engine: 'recipe',
+              variations: 1,
+            },
+          ],
+        },
+      })
+      expect(result.isError).toBeFalsy()
+      const block = texts(result)[0] ?? ''
+      expect(block).toContain('concept: owl')
+      expect(block).toContain('basis: concept')
+      expect(block).toContain('qa: ok')
+      expect(block).toContain('<svg')
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+
+  it('rejects malformed direction definitions', async () => {
+    const { client } = await connect()
+    const result = await client.callTool({
+      name: 'explore_brand',
+      arguments: {
+        name: 'Acme',
+        directions: [{ id: 'missing-meaning', title: 'Missing meaning' }],
+      },
+    })
+    expect(result.isError).toBe(true)
   })
 })
 

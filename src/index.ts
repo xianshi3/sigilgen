@@ -17,6 +17,14 @@
 
 export { generateLogo, generateLogos, normaliseConfig } from './generate'
 
+export { DIRECTION_FALLBACK_ENGINES, generateBrandDirections } from './directions'
+export type {
+  BrandDirection,
+  BrandDirectionResult,
+  BrandDirectionsInput,
+  DirectionLogoQa,
+} from './directions'
+
 export {
   SceneError,
   SCENE_COLOUR_ROLES,
@@ -230,6 +238,7 @@ export type {
   GenerateOptions,
   GenerateLogoOptions,
   IconEntry,
+  LogoBasis,
   LogoConfig,
   LogoResult,
   MoodMatch,

@@ -586,6 +586,7 @@ function summarise(
       },
       font: { id: result.font.id, family: result.font.family, weight: result.font.weight },
       icon: result.icon === null ? null : { key: result.icon.key, category: result.icon.category },
+      basis: result.basis,
       conceptNotes: result.conceptNotes,
       svg: result.svg,
     })),

@@ -9,6 +9,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Algorithmic brand directions without per-logo pre-made assets.** `LogoResult.basis` reports whether a
+  concept matched a `concept`, a non-neutral `mood`, was driven by explicit `direction` controls or a
+  procedural fallback, or is a direct call's `neutral` output. `generateBrandDirections` renders
+  labelled meaning directions (`id`, `title`, `meaning` + generator controls), appends the meaning to
+  the brief so mood rules respond algorithmically, preserves brain matches, honours explicit
+  engine/palette/font/preferences, and otherwise picks a deterministic procedural engine fallback
+  (`DIRECTION_FALLBACK_ENGINES`) — new meanings are generated without hand-authoring a recipe for each
+  logo. The MCP server gains `explore_brand` wrapping this API with deterministic QA; `generate_logo`
+  exposes `basis` in headers and summaries. The OpenCode skill, `logo-designer` agent and `/sigilgen`
+  prompt now require understanding the brand meaning or stating grounded hypotheses, translating them
+  into algorithmic direction controls, and rendering/previewing/visually validating every concept
+  before showing it; `submit_concept_recipe` is optional for literal pictograms. No brand names are
+  hardcoded in the library, MCP or plugin. See
+  [docs/design/006-brand-directions.md](docs/design/006-brand-directions.md).
 - **A literal recipe engine and bilingual symbol recipes.** `generate_logo` now matches curated
   recipes in `src/brain/recipes.json` from the name, keywords or brief: `fox`/`狐狸`, `cat`/`猫` and
   `whale`/`鲸`, each with multiple flat-geometry variants. A match routes directly to the new

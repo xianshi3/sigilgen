@@ -113,6 +113,14 @@ opencode mcp list
 
 ## What works through the integration
 
+- **Meaning-first workflow.** The skill, `/sigilgen` prompt and `logo-designer` agent require
+  establishing what the brand name means (or labelling explicit meaning hypotheses) before designing;
+  bare-name neutral lettermark sets are not presented as brand strategy.
+- Explore grounded meaning hypotheses with `explore_brand`; each direction carries `id`, `title`,
+  `meaning` and optional keywords/brief/engine/palette/font/preferences. The generator synthesises
+  marks algorithmically — matched brain concepts/moods, explicit controls, or a deterministic
+  procedural engine fallback — so no per-brand pre-made recipe is required. Deterministic QA runs
+  before results return. A single confirmed direction can use `generate_logo` (check its `basis`).
 - Generate 1–6 deterministic concepts with `generate_logo` (curated brain: 76 semantic concepts,
   15 engines, 34 palettes, 15 Latin + 3 CJK typefaces).
 - For a missing concept, the OpenCode model authors a `SymbolRecipe` JSON and calls

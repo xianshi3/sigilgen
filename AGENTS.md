@@ -126,6 +126,17 @@ recipes are cached as validated data; `src/synthesis.ts` holds the pure helpers.
 the generator only through `extraRecipes`, which is validated in `normaliseConfig`, so Sigilgen itself
 never calls a model or the network and stays zero-dependency and byte-deterministic.
 
+Brand-meaning exploration is the algorithmic outer layer: `LogoResult.basis` reports whether a
+concept matched a `concept`, a non-neutral `mood`, was generated from explicit `direction` controls
+or a procedural fallback, or fell back to `neutral` on a direct generator call. `src/directions.ts`
+(`generateBrandDirections`) appends the direction meaning to the brief, preserves brain matches,
+honours explicit engine/palette/font/preferences controls, and otherwise deterministically selects a
+procedural engine fallback (`DIRECTION_FALLBACK_ENGINES`) so every direction yields newly generated
+geometry without a pre-authored recipe for each logo. The MCP `explore_brand` tool wraps it with
+deterministic QA; `submit_concept_recipe` remains optional for literal pictograms. Brand names are
+never hardcoded in the API, MCP or plugin; the client model supplies meaning and controls. See
+[docs/design/006-brand-directions.md](docs/design/006-brand-directions.md).
+
 A **scene** is a separate document, not a tenth engine. It bypasses the router and the brain's mood
 rules, and goes straight from `LogoScene` to the same `SVGElement` and serializer boundary:
 
@@ -181,6 +192,13 @@ These are the invariants the test suite enforces. Breaking one is a bug, not a t
    scaled to its real radial ink reach (including stroke) and fitted inside the ring's inner circle with
    8% clear space. `tests/recipe-hybrid.test.ts` checks every icon-backed concept and recipe variant
    across seeds, palettes and mark-only/wordmark lockups; path-count assertions alone are not enough.
+10. **Meaning precedes logos; generate algorithmically instead of pre-making each logo.** `LogoResult.basis`
+    must distinguish `concept`, `mood`, `direction` and `neutral`; `generateBrandDirections` and MCP
+    `explore_brand` must synthesise every direction through engines (brain match, explicit controls, or
+    a deterministic procedural fallback) with QA, never require a hand-authored `SymbolRecipe` per brand
+    idea; the skill, agent and `/sigilgen` command require understanding/hypotheses and preview
+    validation before showing a logo. Never hardcode a specific brand name in product code, schemas,
+    plugin text or docs — tests use generic fixtures only.
 
 ### Studio Layout Contract
 
@@ -266,19 +284,20 @@ These are enforced by `apps/web` tests, and they are about what a reader sees ra
 
 Required test coverage:
 
-| Test kind        | What it asserts                                      | Required |
-| ---------------- | ---------------------------------------------------- | -------- |
-| Determinism      | Identical inputs produce byte-identical SVG          | yes      |
-| Seed stream      | Identical inputs produce identical float sequences   | yes      |
-| Engine routing   | Short names favour monogram/lettermark               | yes      |
-| SVG validity     | Output parses as XML                                 | yes      |
-| Flatness         | No gradient/filter/mask/script/handler output        | yes      |
-| Escaping         | Quotes, `<`, `&`, `url(` cannot escape attributes    | yes      |
-| Glyph data       | Every referenced glyph has valid path data           | yes      |
-| Brain integrity  | Every mood references existing palette/font/icon ids | yes      |
-| Input validation | Clamping and rejection of bad configs                | yes      |
-| Scene rendering  | Same scene → same SVG; flat, safe, palette roles     | yes      |
-| Scene editing    | Add/move/reorder/delete survive undo and reload      | yes      |
+| Test kind        | What it asserts                                             | Required |
+| ---------------- | ----------------------------------------------------------- | -------- |
+| Determinism      | Identical inputs produce byte-identical SVG                 | yes      |
+| Seed stream      | Identical inputs produce identical float sequences          | yes      |
+| Engine routing   | Short names favour monogram/lettermark                      | yes      |
+| SVG validity     | Output parses as XML                                        | yes      |
+| Flatness         | No gradient/filter/mask/script/handler output               | yes      |
+| Escaping         | Quotes, `<`, `&`, `url(` cannot escape attributes           | yes      |
+| Glyph data       | Every referenced glyph has valid path data                  | yes      |
+| Brain integrity  | Every mood references existing palette/font/icon ids        | yes      |
+| Input validation | Clamping and rejection of bad configs                       | yes      |
+| Brand directions | Algorithmic directions pass (brain, controls, fallback), QA | yes      |
+| Scene rendering  | Same scene → same SVG; flat, safe, palette roles            | yes      |
+| Scene editing    | Add/move/reorder/delete survive undo and reload             | yes      |
 
 ## Documentation Sync Points
 

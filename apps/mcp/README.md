@@ -11,18 +11,19 @@ recipe and `submit_concept_recipe` validates, previews and caches it.
 
 ## Tools
 
-| Tool                    | What it does                                                                                                                                                                                                                                                   |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `generate_logo`         | Generate 1–6 concepts for a brand. Returns each concept's SVG (default) or a JSON summary. Can write files into a directory.                                                                                                                                   |
-| `import_logo`           | Run the generator once and return that concept as an editable scene, with a PNG preview by default.                                                                                                                                                            |
-| `render_scene`          | Draw an explicit scene of shapes, booleans, groups, text and pictograms. Returns SVG and a PNG preview by default; supports trim/padding and preview backgrounds/size sheets.                                                                                  |
-| `render_scenes`         | Render up to 16 scenes in one batch call, with per-scene labels, previews and files.                                                                                                                                                                           |
-| `measure_scene`         | Measure painted ink bounds, per-text metrics and the offset of the centre from the canvas centre, as JSON.                                                                                                                                                     |
-| `lint_scene`            | Report duplicate, invisible, off-canvas, low-contrast, tiny-text and empty-scene issues with element ids and field paths.                                                                                                                                      |
-| `critique_scene`        | Run the lint and add ink coverage, balance and design notes.                                                                                                                                                                                                   |
-| `export_brand_kit`      | Build light/dark logos, horizontal/vertical lockups, mono marks, icon mark/tile, apple-touch source, maskable icon, safe-area guide, tokens, CSS variables and notes; rasterise favicon/ICO/apple/maskable PNG and WebP with `raster`, `sizes`, `ico`, `webp`. |
-| `list_options`          | The ids the generator accepts, one catalogue at a time: `engines`, `palettes`, `fonts` (including CJK weights), `icons`, `moods`, `recipes`, `concepts`.                                                                                                       |
-| `submit_concept_recipe` | Validate, QA-check, preview and cache a flat-geometry `SymbolRecipe` authored by the MCP client model. The server remains offline; `save: false` returns feedback and a PNG/SVG preview for the client model to inspect before saving.                         |
+| Tool                    | What it does                                                                                                                                                                                                                                                                                                                                                        |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `generate_logo`         | Generate 1–6 concepts for a brand. Returns each concept's SVG (default) or a JSON summary with `basis` (`concept`, `mood`, `direction` or `neutral`). Can write files into a directory.                                                                                                                                                                             |
+| `explore_brand`         | Algorithmically synthesise labelled brand-meaning directions (`id`, `title`, `meaning`, keywords/brief/engine/palette/font/preferences). Uses brain concepts/moods when matched, honours explicit controls, or selects a deterministic procedural engine fallback — no pre-made recipe per brand. Returns QA-checked SVG or JSON summaries and rejects QA failures. |
+| `import_logo`           | Run the generator once and return that concept as an editable scene, with a PNG preview by default.                                                                                                                                                                                                                                                                 |
+| `render_scene`          | Draw an explicit scene of shapes, booleans, groups, text and pictograms. Returns SVG and a PNG preview by default; supports trim/padding and preview backgrounds/size sheets.                                                                                                                                                                                       |
+| `render_scenes`         | Render up to 16 scenes in one batch call, with per-scene labels, previews and files.                                                                                                                                                                                                                                                                                |
+| `measure_scene`         | Measure painted ink bounds, per-text metrics and the offset of the centre from the canvas centre, as JSON.                                                                                                                                                                                                                                                          |
+| `lint_scene`            | Report duplicate, invisible, off-canvas, low-contrast, tiny-text and empty-scene issues with element ids and field paths.                                                                                                                                                                                                                                           |
+| `critique_scene`        | Run the lint and add ink coverage, balance and design notes.                                                                                                                                                                                                                                                                                                        |
+| `export_brand_kit`      | Build light/dark logos, horizontal/vertical lockups, mono marks, icon mark/tile, apple-touch source, maskable icon, safe-area guide, tokens, CSS variables and notes; rasterise favicon/ICO/apple/maskable PNG and WebP with `raster`, `sizes`, `ico`, `webp`.                                                                                                      |
+| `list_options`          | The ids the generator accepts, one catalogue at a time: `engines`, `palettes`, `fonts` (including CJK weights), `icons`, `moods`, `recipes`, `concepts`.                                                                                                                                                                                                            |
+| `submit_concept_recipe` | Validate, QA-check, preview and cache a flat-geometry `SymbolRecipe` authored by the MCP client model. The server remains offline; `save: false` returns feedback and a PNG/SVG preview for the client model to inspect before saving.                                                                                                                              |
 
 The brand name's own words are matched as well: `Northwind Coffee` reaches the coffee mood and a
 coffee-cup pictogram without repeating `coffee` in `keywords`. Explicit keywords still outrank the name
@@ -48,6 +49,26 @@ or a recipe variant such as `fox-sitting`.
 | `preferences`   | object             | Hold decisions still, e.g. `{"container": "hexagon"}`.                                                                                                                                     |
 | `format`        | `svg` \| `summary` | `svg` (default) returns the markup; `summary` returns JSON metadata only.                                                                                                                  |
 | `outputDir`     | string             | When set, writes `<stem>-<n>.svg` into that directory.                                                                                                                                     |
+
+`basis` is `concept` when a curated/synthesized concept or recipe matched, `mood` when a non-neutral
+mood rule matched, and `neutral` when no word in the name, keywords or brief reached the brain. Treat
+`neutral` output as a prompt to establish brand meaning rather than as finished branding.
+
+### `explore_brand` (algorithmic brand-meaning directions)
+
+`explore_brand` takes `{ name, directions, seed?, size?, background?, format? }` where every direction
+has `id` (kebab-case, unique), `title`, `meaning` (why this direction exists: actual word meaning,
+name origin or explicit hypothesis) and optional generator controls (`keywords`, `brief`, `engine`,
+`palette`, `font`, `icon`, `preferences`, `variations`). Each direction runs independently and is
+returned with its `meaning`, `basis`, `procedural` flag, `qaOk` and concepts.
+
+No pre-authored recipe is required per meaning: the direction `meaning` joins the brief, brain
+concepts/moods are used when the words match, explicit controls are honoured, and otherwise a
+deterministic procedural engine fallback (chosen from the direction text by SHA-256) synthesises the
+mark. Every logo is checked with deterministic QA; lint errors/warnings or unbalanced ink reject the
+whole call with `stage: "qa"` and the per-logo report. Cached `SymbolRecipe` symbols remain optional
+for literal pictograms. Every concept still has to pass the skill's mandatory rendered-preview and
+visual inspection before a user sees it.
 
 ### `submit_concept_recipe` (MCP-native synthesis)
 
