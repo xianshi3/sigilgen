@@ -10,7 +10,7 @@
 export type DesktopPlatform = 'win32' | 'darwin' | 'linux'
 
 /** Commands the native menu can send to the studio. */
-export type MenuAction = 'open' | 'save' | 'undo' | 'redo'
+export type MenuAction = 'new' | 'open' | 'save' | 'undo' | 'redo'
 
 /** Why a scene document could not be opened, when the file was refused rather than cancelled. */
 export type OpenErrorCode = 'json' | 'shape' | 'size'

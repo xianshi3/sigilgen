@@ -7,6 +7,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **New Scene menu action.** File → New Scene (`Cmd/Ctrl+N`) switches to the Draw workspace and
+  creates a blank scene using the current palette, matching the panel's New button.
+
 ## [0.1.1] — 2026-12-20
 
 ### Added
