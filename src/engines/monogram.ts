@@ -12,15 +12,7 @@
  *   letter colour is chosen for contrast against the container so the mark survives at 16px.
  */
 
-import {
-  CONTAINER_INNER,
-  CONTAINERS,
-  LETTER_LAYOUTS,
-  containerPath,
-  monogramLetters,
-  path,
-  pick,
-} from './shared'
+import { CONTAINERS, LETTER_LAYOUTS, containerPath, monogramLetters, path, pick } from './shared'
 import { opticalTracking } from './metrics'
 import { contrastFill } from '../resolvers/palette-resolver'
 import { pathBounds, transformPath } from '../path'
@@ -59,12 +51,25 @@ const PAIR_TRACKING = -0.025
 const MULTI_LETTER_WIDTH_SAFETY = 0.82
 
 /**
+ * Starting fraction of a container's radius the letter run may use on each side before the final
+ * silhouette fit. The run is still checked against the real container outline afterwards; these are
+ * conservative starting ratios, so each layout keeps its established proportions on round containers.
+ */
+const CONTAINER_INNER: Record<string, number> = {
+  circle: 1,
+  squircle: 0.94,
+  hexagon: 0.866,
+  shield: 1,
+  seal: 0.86,
+}
+
+/**
  * Widest a letter run may be, as a fraction of the container's radius.
  *
  * @param kind - One of {@link CONTAINERS}.
  * @returns The fraction of the radius available on each side of the centre.
  */
-export function innerWidthRatio(kind: string): number {
+function innerWidthRatio(kind: string): number {
   return CONTAINER_INNER[kind] ?? 1
 }
 

@@ -79,7 +79,7 @@ import {
 export const SERVER_NAME = 'sigilgen'
 
 /** Version the server reports in the MCP handshake. */
-export const SERVER_VERSION = '0.3.0'
+const SERVER_VERSION = '0.3.0'
 
 /** One-line gloss per engine, so a model can choose without guessing from the id. */
 const ENGINE_HINTS: Record<EngineName, string> = {

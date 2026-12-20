@@ -756,7 +756,10 @@ Adding data is the supported way to change the design behaviour — see
 | [docs/README.md](docs/README.md)                                                           | Documentation index                                                          |
 | [docs/design/001-logo-engine-architecture.md](docs/design/001-logo-engine-architecture.md) | The design document: goals, pipeline, engine specification, guarantees       |
 | [docs/design/002-brain-schema.md](docs/design/002-brain-schema.md)                         | Brain schemas and authoring rules                                            |
+| [docs/design/003-studio-visual-language.md](docs/design/003-studio-visual-language.md)     | The studio visual language, motion rules and responsive layout contract      |
+| [docs/design/004-scene-document.md](docs/design/004-scene-document.md)                     | Scene documents, primitives, ink measurement, QA tools and MCP surface       |
 | [docs/design/005-concept-synthesis.md](docs/design/005-concept-synthesis.md)               | MCP-native recipe synthesis, deterministic QA, preview loop and cache format |
+| [docs/design/006-brand-directions.md](docs/design/006-brand-directions.md)                 | Algorithmic brand directions, procedural fallback, QA and `explore_brand`    |
 | [docs/architecture/decisions/](docs/architecture/decisions/)                               | Architecture decision records                                                |
 | [AGENTS.md](AGENTS.md)                                                                     | Conventions and hard constraints for coding agents                           |
 | [CONTRIBUTING.md](CONTRIBUTING.md)                                                         | Setup, workflow and review expectations                                      |

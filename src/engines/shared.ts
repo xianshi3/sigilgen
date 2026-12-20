@@ -27,22 +27,6 @@ export const CONTAINERS: readonly string[] = ['circle', 'squircle', 'hexagon', '
 export const LETTER_LAYOUTS: readonly string[] = ['side-by-side', 'stacked', 'overlap']
 
 /**
- * Fraction of a container's radius that stays clear across the band the letters occupy.
- *
- * The letters fill most of the container's height, so the widest point of the frame is not the width
- * available to them: a hexagon's bounding box is its full width only on a narrow band around the
- * middle, and its flanks stand at `0.866 × radius`. Measuring against the bounding box is how a letter
- * pokes out through the side of a hexagon.
- */
-export const CONTAINER_INNER: Record<string, number> = {
-  circle: 1,
-  squircle: 0.94,
-  hexagon: 0.866,
-  shield: 1,
-  seal: 0.86,
-}
-
-/**
  * Builds a `<path>` element.
  *
  * @param d - Path data.
@@ -88,7 +72,7 @@ export function containerPath(kind: string, cx: number, cy: number, radius: numb
  * @param parts - Fragments to join.
  * @returns The joined path data.
  */
-export function joinPaths(parts: readonly string[]): string {
+function joinPaths(parts: readonly string[]): string {
   return parts.filter(part => part !== '').join(' ')
 }
 

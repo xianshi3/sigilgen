@@ -32,12 +32,14 @@ Each ADR records a decision that was not obvious, including the alternatives tha
 | [ADR-001: TypeScript baseline](architecture/decisions/ADR-001-typescript-baseline.md)       | TypeScript, oxc-standard, tsup, Vitest, pnpm — and why SHA-256 is hand-rolled              |
 | [ADR-002: No elliptical arcs](architecture/decisions/ADR-002-no-elliptical-arcs.md)         | Why all generated geometry is cubic Béziers, and the renderer-dependent bug that forced it |
 | [ADR-003: Electron desktop shell](architecture/decisions/ADR-003-electron-desktop-shell.md) | Electron 45 around the studio source, native caption buttons, and why not Tauri            |
+| [ADR-004: Scenes are a document](architecture/decisions/ADR-004-scene-document.md)          | Why a scene is a standalone document type and renderer rather than a tenth engine          |
 
 ## Clients
 
 | Document                                                                 | What it covers                                                           |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
 | [../apps/web/README.md](../apps/web/README.md)                           | The browser studio: layout contract, panels, tests and dev commands      |
+| [../apps/mcp/README.md](../apps/mcp/README.md)                           | The MCP server: tool schema, resources, synthesis loop and cache         |
 | [../apps/opencode-plugin/README.md](../apps/opencode-plugin/README.md)   | The official OpenCode plugin: skill, command, agent and MCP registration |
 | [../integrations/opencode/README.md](../integrations/opencode/README.md) | OpenCode install/config examples and the manual MCP + skill setup        |
 | [../apps/desktop/README.md](../apps/desktop/README.md)                   | The desktop client: window behaviour, native bridge, packaging           |

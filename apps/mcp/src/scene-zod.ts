@@ -66,7 +66,7 @@ function withNumberBounds(schema: z.ZodNumber, node: JsonSchemaNode): z.ZodNumbe
  * @param root - The full schema, for `$defs` lookup.
  * @returns The Zod schema and a description of the root.
  */
-export function zodFromJsonSchema(root: JsonSchemaNode): ZodType {
+function zodFromJsonSchema(root: JsonSchemaNode): ZodType {
   const rawDefs = asNode(root['$defs']) ?? {}
   const resolvedDefs = new Map<string, ZodType>()
   const lazyDefs = new Map<string, ZodType>()

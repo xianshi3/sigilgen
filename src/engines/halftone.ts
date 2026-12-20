@@ -18,7 +18,7 @@ import { centreOnInk, monogramLetters, path } from './shared'
 import type { Engine, EngineInput, SVGElement } from '../types'
 
 /** Rows the glyph is sampled at. More rows means a finer screen and a finer mark at large sizes. */
-export const HALFTONE_ROWS: readonly number[] = [13, 15, 17]
+const HALFTONE_ROWS: readonly number[] = [13, 15, 17]
 
 /** Fraction of the cap height the dot field occupies, so the mark keeps clear space around it. */
 const FIELD = 0.58
@@ -29,7 +29,7 @@ const FIELD = 0.58
  * @param input - The engine input.
  * @returns The SVG elements that make up the mark.
  */
-export const halftoneEngine: Engine = (input: EngineInput): SVGElement[] => {
+export const halftone: Engine = (input: EngineInput): SVGElement[] => {
   const { palette, font, seed, size } = input
   const letters = monogramLetters(input)
   if (letters === '') {
@@ -91,5 +91,3 @@ export const halftoneEngine: Engine = (input: EngineInput): SVGElement[] => {
 
   return centreOnInk(elements, size)
 }
-
-export { halftoneEngine as halftone }

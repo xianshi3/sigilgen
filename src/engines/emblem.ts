@@ -182,7 +182,7 @@ function frameBox(frame: string, centre: number, frameRadius: number): FrameBox 
  * @param size - Canvas size.
  * @returns Path data.
  */
-export function framePath(frame: string, centre: number, size: number): string {
+function framePath(frame: string, centre: number, size: number): string {
   const radius = (size * FRAME_RATIO) / 2
   switch (frame) {
     case 'shield':

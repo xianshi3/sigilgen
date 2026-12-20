@@ -529,7 +529,7 @@ function fillRoles(palette: PaletteEntry, canvas: string): [string, string, stri
  * @param input - The engine input.
  * @returns The SVG elements that make up the mark.
  */
-export const abstractEngine: Engine = (input: EngineInput): SVGElement[] => {
+export const abstract: Engine = (input: EngineInput): SVGElement[] => {
   const { palette, seed, size } = input
   const mode = pick(MODES, seed, input.request.preferences.mode)
   const centre = size / 2
@@ -637,5 +637,3 @@ export const abstractEngine: Engine = (input: EngineInput): SVGElement[] => {
 
   return centreOnInk(elements, size)
 }
-
-export { abstractEngine as abstract }

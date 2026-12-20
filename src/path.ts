@@ -47,9 +47,6 @@ const ARITY: Record<string, number> = {
   Z: 0,
 }
 
-/** Magic constant for approximating a quarter ellipse with a cubic Bézier. */
-const KAPPA = 0.5522847498307936
-
 /**
  * Splits path data into commands and numbers.
  *
@@ -681,8 +678,3 @@ export function arcPath(
   }
   return parts.join(' ')
 }
-
-/**
- * The Bézier approximation constant for a quarter ellipse, exported for shape helpers.
- */
-export const QUARTER = KAPPA

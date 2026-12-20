@@ -24,7 +24,7 @@ export const PICTOGRAM_MODES: readonly string[] = ['plain', 'ring', 'disc']
  * @param input - The engine input.
  * @returns The SVG elements that make up the mark.
  */
-export const pictogramEngine: Engine = (input: EngineInput): SVGElement[] => {
+export const pictogram: Engine = (input: EngineInput): SVGElement[] => {
   const { icon, palette, seed, size } = input
   const centre = size / 2
   const canvas = palette.background ?? '#ffffff'
@@ -82,5 +82,3 @@ function describeMode(mode: string): string {
   }
   return 'on the open page'
 }
-
-export { pictogramEngine as pictogram }

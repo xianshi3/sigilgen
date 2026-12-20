@@ -84,6 +84,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **Repository cleanup.** Removed unused engine aliases and exports (`abstractEngine`,
+  `halftoneEngine`, `scanlineEngine`, `pictogramEngine`, `HALFTONE_ROWS`, `SCANLINE_ROWS`,
+  `framePath`, `QUARTER`, internal `CONTAINER_INNER`/`joinPaths`/`innerWidthRatio`, `DIGEST_LENGTH`
+  and MCP-internal schema/server exports), redundant package `.gitignore` files already covered by
+  the root ignore rules, and the outdated unlinked `docs/blog/sigilgen-mcp-server.md` note. The
+  documentation index now links ADR-004, the MCP README and the missing design documents.
+
 - **A monochrome brand mark on a transparent tile.** The studio's favicon — and therefore the desktop
   client's icon — is now three chamfered sheets stepped up and to the left, drawn through the MCP
   server's `render_scene` tool. The front sheet carries the two long 45° facets, and a white seam

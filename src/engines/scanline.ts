@@ -20,7 +20,7 @@ import { centreOnInk, monogramLetters, path } from './shared'
 import type { Engine, EngineInput, SVGElement } from '../types'
 
 /** Rows the glyph is sliced into. */
-export const SCANLINE_ROWS: readonly number[] = [11, 13, 15]
+const SCANLINE_ROWS: readonly number[] = [11, 13, 15]
 
 /** Fraction of the cap height the bars occupy, so the mark keeps clear space around it. */
 const FIELD = 0.58
@@ -31,7 +31,7 @@ const FIELD = 0.58
  * @param input - The engine input.
  * @returns The SVG elements that make up the mark.
  */
-export const scanlineEngine: Engine = (input: EngineInput): SVGElement[] => {
+export const scanline: Engine = (input: EngineInput): SVGElement[] => {
   const { palette, font, seed, size } = input
   const letters = monogramLetters(input)
   if (letters === '') {
@@ -82,5 +82,3 @@ export const scanlineEngine: Engine = (input: EngineInput): SVGElement[] => {
 
   return centreOnInk(elements, size)
 }
-
-export { scanlineEngine as scanline }

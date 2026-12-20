@@ -10,7 +10,7 @@
  */
 
 /** Number of bytes in a SHA-256 digest. */
-export const DIGEST_LENGTH = 32
+const DIGEST_LENGTH = 32
 
 /** SHA-256 round constants: the first 32 bits of the fractional parts of the cube roots of the first 64 primes. */
 const K = new Uint32Array([
