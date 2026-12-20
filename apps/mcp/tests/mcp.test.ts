@@ -263,7 +263,7 @@ describe('explore_brand', () => {
         {
           id: 'editorial',
           title: 'Editorial',
-          meaning: 'A quiet minimal studio',
+          meaning: 'A quiet editorial direction',
           keywords: 'minimal',
           engine: 'lettermark',
           variations: 1,

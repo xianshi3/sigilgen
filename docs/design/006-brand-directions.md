@@ -55,7 +55,7 @@ type LogoBasis = 'concept' | 'mood' | 'direction' | 'neutral'
 interface BrandDirection {
   id: string // kebab-case, unique in the call
   title: string
-  meaning: string // why this direction exists; joins the brief for mood matching
+  meaning: string // why this direction exists; passed as mood-only keywords
   keywords?: string
   brief?: string
   engine?: EngineName
@@ -77,8 +77,10 @@ interface BrandDirectionsInput {
 ```
 
 For each direction it runs `generateLogos` independently with the shared `name`, `seed`, `size`,
-`background` and `extraRecipes`. The direction `meaning` is appended to the brief so mood rules can
-react to its vocabulary and produce palette/font/engine weights algorithmically. Then:
+`background` and `extraRecipes`. The direction `meaning` is passed through `GenerateOptions.moodKeywords`
+so the `MoodResolver` can react to its vocabulary (palette/font/engine weights) while
+`findConceptCue` only sees the name, keywords, brief and extra recipes — prose words such as
+“direction” therefore steer mood instead of accidentally selecting a literal pictogram. Then:
 
 1. If any logo matches a concept or non-neutral mood, that basis is preserved.
 2. Otherwise, if the direction supplied explicit controls (`engine`, `palette`, `font`, `icon`,
@@ -113,9 +115,10 @@ meaning still exposes `neutral`; however `explore_brand` itself always produces 
 match, explicit controls, or the procedural fallback), never a rejection that demands a pre-made
 recipe.
 
-Tests cover grounded concept/mood/custom-recipe directions, explicit controls, uncurated directions
-synthesised by the procedural fallback, per-direction overrides, deterministic repeat, summary output,
-QA output and schema/validation errors.
+Tests cover concept/mood/custom-recipe directions, explicit controls, uncurated directions
+synthesised by the procedural fallback, mood-only meaning prose that must not trigger literal
+concepts, per-direction overrides, deterministic repeat, summary output, QA output and
+schema/validation errors.
 
 ## 4. Plugin, skill and command
 

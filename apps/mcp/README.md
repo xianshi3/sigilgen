@@ -62,13 +62,13 @@ name origin or explicit hypothesis) and optional generator controls (`keywords`,
 `palette`, `font`, `icon`, `preferences`, `variations`). Each direction runs independently and is
 returned with its `meaning`, `basis`, `procedural` flag, `qaOk` and concepts.
 
-No pre-authored recipe is required per meaning: the direction `meaning` joins the brief, brain
-concepts/moods are used when the words match, explicit controls are honoured, and otherwise a
-deterministic procedural engine fallback (chosen from the direction text by SHA-256) synthesises the
-mark. Every logo is checked with deterministic QA; lint errors/warnings or unbalanced ink reject the
-whole call with `stage: "qa"` and the per-logo report. Cached `SymbolRecipe` symbols remain optional
-for literal pictograms. Every concept still has to pass the skill's mandatory rendered-preview and
-visual inspection before a user sees it.
+No pre-authored recipe is required per meaning: the direction `meaning` is passed as mood-only
+keywords, explicit keywords/brief match concepts, brain moods steer style, explicit controls are
+honoured, and otherwise a deterministic procedural engine fallback (chosen from the direction text by
+SHA-256) synthesises the mark. Every logo is checked with deterministic QA; lint errors/warnings or
+unbalanced ink reject the whole call with `stage: "qa"` and the per-logo report. Cached `SymbolRecipe`
+symbols remain optional for literal pictograms. Every concept still has to pass the skill's mandatory
+rendered-preview and visual inspection before a user sees it.
 
 ### `submit_concept_recipe` (MCP-native synthesis)
 

@@ -287,6 +287,7 @@ available to CLI runs without network access at render time.
       },
       "font": { "id": "baseline-humanist", "family": "Baseline Humanist", "weight": 600 },
       "icon": null,
+      "basis": "mood",
       "conceptNotes": ["Mood \"fintech\" matched on fintech.", "…"],
       "svg": "<svg …>",
     },
@@ -402,10 +403,13 @@ same whether you asked for two concepts or six.
 import { generateLogos } from 'sigilgen'
 
 for (const concept of generateLogos({ name: 'Vela', keywords: 'marine, travel', variations: 4 })) {
-  console.log(concept.engine, concept.palette.id, concept.font.family)
+  console.log(concept.engine, concept.palette.id, concept.font.family, concept.basis)
   console.log(concept.conceptNotes.join('\n'))
 }
 ```
+
+Both functions accept `moodKeywords` (on `GenerateOptions`) for extra words that feed the mood
+resolver only; they never participate in semantic concept matching.
 
 ### `generateBrandDirections(input): BrandDirectionResult[]`
 
@@ -415,11 +419,13 @@ required `meaning` (the actual word meaning, name origin or explicit positioning
 optional generator controls (`keywords`, `brief`, `engine`, `palette`, `font`, `icon`, `preferences`,
 `variations`), sharing one brand `name`, `seed`, `size`, `background` and `extraRecipes`.
 
-The `meaning` joins the brief so mood rules can respond to its vocabulary. When the brain matches a
-concept or mood, that basis is preserved. Otherwise explicit design controls are honoured; if none
-were given, a deterministic engine fallback (selected from the direction text by SHA-256) synthesises
-the mark with the generator's procedural engines. Every result reports `basis` (`concept`, `mood` or
-`direction`), `procedural`, `qaOk` and per-logo QA.
+The `meaning` is passed as mood-only keywords (`GenerateOptions.moodKeywords`) so mood rules can
+respond to its vocabulary without prose words triggering literal concept matches. Explicit keywords
+and brief still participate in concept matching normally. When the brain matches a concept or mood,
+that basis is preserved. Otherwise explicit design controls are honoured; if none were given, a
+deterministic engine fallback (selected from the direction text by SHA-256) synthesises the mark with
+the generator's procedural engines. Every result reports `basis` (`concept`, `mood` or `direction`),
+`procedural`, `qaOk` and per-logo QA.
 
 ```ts
 import { generateBrandDirections } from 'sigilgen'

@@ -129,7 +129,8 @@ never calls a model or the network and stays zero-dependency and byte-determinis
 Brand-meaning exploration is the algorithmic outer layer: `LogoResult.basis` reports whether a
 concept matched a `concept`, a non-neutral `mood`, was generated from explicit `direction` controls
 or a procedural fallback, or fell back to `neutral` on a direct generator call. `src/directions.ts`
-(`generateBrandDirections`) appends the direction meaning to the brief, preserves brain matches,
+(`generateBrandDirections`) passes the direction meaning as mood-only keywords (`moodKeywords`, kept
+out of concept matching so prose words cannot trigger unrelated pictograms), preserves brain matches,
 honours explicit engine/palette/font/preferences controls, and otherwise deterministically selects a
 procedural engine fallback (`DIRECTION_FALLBACK_ENGINES`) so every direction yields newly generated
 geometry without a pre-authored recipe for each logo. The MCP `explore_brand` tool wraps it with

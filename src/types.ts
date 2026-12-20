@@ -338,6 +338,8 @@ export interface ResolvedRequest {
   words: string[]
   /** Normalised keyword string. */
   keywords: string
+  /** Mood-only words (for example a direction meaning); excluded from concept matching. */
+  moodKeywords: string
   /** Normalised brief string. */
   brief: string
   /** Forced engine, or `null` to let the router decide. */
@@ -463,6 +465,14 @@ export interface LogoResult {
 export interface GenerateOptions extends LogoConfig {
   /** Alias of `seed`, kept for callers that prefer the explicit name. */
   randomSeed?: number
+  /**
+   * Mood-only words, such as a brand direction's meaning prose.
+   *
+   * They steer the MoodResolver (palette, typeface and engine weights) but do not participate in
+   * semantic concept matching, so common prose words such as “direction” cannot accidentally select
+   * a literal pictogram. Defaults to empty, which keeps existing requests byte-identical.
+   */
+  moodKeywords?: string
 }
 
 /** Options for {@link generateLogo}. */

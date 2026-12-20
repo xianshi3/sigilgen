@@ -12,9 +12,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Algorithmic brand directions without per-logo pre-made assets.** `LogoResult.basis` reports whether a
   concept matched a `concept`, a non-neutral `mood`, was driven by explicit `direction` controls or a
   procedural fallback, or is a direct call's `neutral` output. `generateBrandDirections` renders
-  labelled meaning directions (`id`, `title`, `meaning` + generator controls), appends the meaning to
-  the brief so mood rules respond algorithmically, preserves brain matches, honours explicit
-  engine/palette/font/preferences, and otherwise picks a deterministic procedural engine fallback
+  labelled meaning directions (`id`, `title`, `meaning` + generator controls), passes the meaning as
+  mood-only keywords (`moodKeywords`, excluded from concept matching so prose cannot trigger unrelated
+  pictograms), preserves brain concept/mood matches, honours explicit engine/palette/font/preferences,
+  and otherwise picks a deterministic procedural engine fallback
   (`DIRECTION_FALLBACK_ENGINES`) — new meanings are generated without hand-authoring a recipe for each
   logo. The MCP server gains `explore_brand` wrapping this API with deterministic QA; `generate_logo`
   exposes `basis` in headers and summaries. The OpenCode skill, `logo-designer` agent and `/sigilgen`

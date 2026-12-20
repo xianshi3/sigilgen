@@ -124,20 +124,39 @@ describe('generateBrandDirections', () => {
     expect(result?.qaOk).toBe(true)
   })
 
-  it('treats a non-neutral mood direction as a mood-based direction', () => {
+  it('uses prose meaning for mood matching without triggering literal concepts', () => {
     const [result] = generateBrandDirections({
       name: 'Acme',
       directions: [
         {
           id: 'minimal',
           title: 'Minimal',
-          meaning: 'Quiet minimal studio',
+          meaning: 'A quiet editorial direction',
           keywords: 'minimal',
+          engine: 'lettermark',
         },
       ],
     })
     expect(result?.basis).toBe('mood')
     expect(result?.procedural).toBe(false)
+    expect(result?.logos[0]?.concept).toBeNull()
+    expect(result?.logos[0]?.engine).toBe('lettermark')
+  })
+
+  it('lets meaning words steer mood rules when no explicit keywords are given', () => {
+    const [result] = generateBrandDirections({
+      name: 'Acme',
+      directions: [
+        {
+          id: 'premium',
+          title: 'Premium',
+          meaning: 'A luxury boutique jewellery atelier',
+        },
+      ],
+    })
+    expect(result?.basis).toBe('mood')
+    expect(result?.procedural).toBe(false)
+    expect(result?.logos[0]?.concept).toBeNull()
   })
 
   it('grounds bespoke hypotheses through cached extra recipes', () => {
@@ -194,6 +213,10 @@ describe('generateBrandDirections', () => {
   })
 
   it('validates direction definitions with field-oriented errors', () => {
+    expect(() => generateBrandDirections(null as never)).toThrow(/requires an object/)
+    expect(() => generateBrandDirections({ name: 'Acme', directions: [null as never] })).toThrow(
+      /directions\[0\] must be an object/
+    )
     expect(() => generateBrandDirections({ name: 'Acme', directions: [] })).toThrow(
       /at least one direction/
     )

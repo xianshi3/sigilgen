@@ -135,6 +135,8 @@ export function normaliseConfig(config: GenerateOptions): ResolvedRequest {
   const letters = normaliseBrandLetters(name)
   const keywords =
     typeof config.keywords === 'string' ? config.keywords.trim().slice(0, MAX_KEYWORDS) : ''
+  const moodKeywords =
+    typeof config.moodKeywords === 'string' ? config.moodKeywords.trim().slice(0, MAX_BRIEF) : ''
   const brief = typeof config.brief === 'string' ? config.brief.trim().slice(0, MAX_BRIEF) : ''
 
   const { engine: requestedEngine } = config
@@ -181,6 +183,7 @@ export function normaliseConfig(config: GenerateOptions): ResolvedRequest {
     nameWords,
     words,
     keywords,
+    moodKeywords,
     brief,
     engine,
     palette:
@@ -405,7 +408,8 @@ function generateConcept(request: ResolvedRequest, mood: MoodMatch, index: numbe
  */
 export function generateLogos(config: GenerateOptions): LogoResult[] {
   const request = normaliseConfig(config)
-  const mood = new MoodResolver().resolve(request.keywords, request.brief, request.name)
+  const moodText = [request.moodKeywords, request.keywords].filter(part => part !== '').join(' ')
+  const mood = new MoodResolver().resolve(moodText, request.brief, request.name)
   const results: LogoResult[] = []
   for (let index = 0; index < request.variations; index++) {
     results.push(generateConcept(request, mood, index))

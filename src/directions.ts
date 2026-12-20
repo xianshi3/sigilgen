@@ -267,8 +267,9 @@ function annotateLogo(
  * Generates explicit, labelled brand directions algorithmically and attaches QA per concept.
  *
  * Each direction becomes its own independent generator call with the shared name, seed, size,
- * background and extra recipes. The direction `meaning` joins the brief so mood rules can respond to
- * its vocabulary. If the brain matches a concept or mood, that basis is preserved. Otherwise an
+ * background and extra recipes. The direction `meaning` is passed as mood-only keywords so mood rules
+ * can respond to its vocabulary without letting prose words trigger literal concept matches. If the
+ * brain matches a concept or mood, that basis is preserved. Otherwise an
  * explicit engine/preference still synthesises the mark, and when no design controls were given a
  * deterministic procedural fallback engine is selected from the direction text. This means a new
  * brand meaning never needs a pre-authored recipe to get a generated mark. Deterministic QA is
@@ -303,15 +304,13 @@ export function generateBrandDirections(input: BrandDirectionsInput): BrandDirec
 
   const results: BrandDirectionResult[] = []
   for (const direction of directions) {
-    const brief = [direction.brief, direction.meaning]
-      .filter((part): part is string => typeof part === 'string' && part.trim() !== '')
-      .join('. ')
     const makeConfig = (engine?: EngineName): GenerateOptions => {
       const chosenEngine = engine ?? direction.engine
       return {
         name: input.name,
         ...(direction.keywords === undefined ? {} : { keywords: direction.keywords }),
-        ...(brief === '' ? {} : { brief }),
+        moodKeywords: direction.meaning,
+        ...(direction.brief === undefined ? {} : { brief: direction.brief }),
         ...(chosenEngine === undefined ? {} : { engine: chosenEngine }),
         ...(direction.palette === undefined ? {} : { palette: direction.palette }),
         ...(direction.font === undefined ? {} : { font: direction.font }),
