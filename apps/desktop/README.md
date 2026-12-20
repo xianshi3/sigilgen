@@ -10,18 +10,18 @@ remember the window geometry.
 ## Download
 
 The current build is published on [GitHub Releases](https://github.com/xianshi3/sigilgen/releases).
-The 0.1.0 assets are:
+The 0.1.1 assets are:
 
 | Platform              | Asset                                                                      |
 | --------------------- | -------------------------------------------------------------------------- |
-| Windows x64           | `Sigilgen-0.1.0-setup-x64.exe` or `Sigilgen-0.1.0-portable-x64.exe`        |
-| macOS (Apple silicon) | `Sigilgen-0.1.0-mac-arm64.dmg`                                             |
-| macOS (Intel)         | `Sigilgen-0.1.0-mac-x64.dmg`                                               |
-| Linux x64             | `Sigilgen-0.1.0-linux-x86_64.AppImage` or `Sigilgen-0.1.0-linux-amd64.deb` |
+| Windows x64           | `Sigilgen-0.1.1-setup-x64.exe` or `Sigilgen-0.1.1-portable-x64.exe`        |
+| macOS (Apple silicon) | `Sigilgen-0.1.1-mac-arm64.dmg`                                             |
+| macOS (Intel)         | `Sigilgen-0.1.1-mac-x64.dmg`                                               |
+| Linux x64             | `Sigilgen-0.1.1-linux-x86_64.AppImage` or `Sigilgen-0.1.1-linux-amd64.deb` |
 
 `SHA256SUMS.txt` lists the checksums. Builds are **unsigned**: Windows shows SmartScreen, macOS needs
 the Control-click → Open confirmation, and the AppImage needs `chmod +x`. The full install notes and
-verification list are in [docs/releases/desktop-0.1.0.md](../../docs/releases/desktop-0.1.0.md); the
+verification list are in [docs/releases/desktop-0.1.1.md](../../docs/releases/desktop-0.1.1.md); the
 release history is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Stack
@@ -85,8 +85,8 @@ certificate on Windows and Developer ID plus notarization on macOS.
 3. Merge the change to `main`, then tag it `desktop-v<version>` and push the tag.
 4. `.github/workflows/desktop.yml` builds Windows, macOS and Linux on the tag and uploads the
    installers as artifacts.
-5. Download the artifacts, generate `SHA256SUMS.txt`, and attach both to a GitHub Release whose body is
-   the notes file.
+5. Run `.github/workflows/publish-desktop.yml` with that run id and tag to upload the installers,
+   generate `SHA256SUMS.txt` and publish the release with the notes file as its body.
 
 The workflow also accepts a manual dispatch and runs the desktop gate on pull requests.
 

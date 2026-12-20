@@ -7,13 +7,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/xianshi3/sigilgen/releases/tag/desktop-v0.1.0"><img src="https://img.shields.io/badge/Download-Windows%20x64-1d1a16?style=for-the-badge&logo=windows&logoColor=white" alt="Download Sigilgen Desktop for Windows"></a>
-  <a href="https://github.com/xianshi3/sigilgen/releases/tag/desktop-v0.1.0"><img src="https://img.shields.io/badge/Download-macOS%20x64%20%7C%20arm64-1d1a16?style=for-the-badge&logo=apple&logoColor=white" alt="Download Sigilgen Desktop for macOS"></a>
-  <a href="https://github.com/xianshi3/sigilgen/releases/tag/desktop-v0.1.0"><img src="https://img.shields.io/badge/Download-Linux%20x64-1d1a16?style=for-the-badge&logo=linux&logoColor=white" alt="Download Sigilgen Desktop for Linux"></a>
+  <a href="https://github.com/xianshi3/sigilgen/releases/tag/desktop-v0.1.1"><img src="https://img.shields.io/badge/Download-Windows%20x64-1d1a16?style=for-the-badge&logo=windows&logoColor=white" alt="Download Sigilgen Desktop for Windows"></a>
+  <a href="https://github.com/xianshi3/sigilgen/releases/tag/desktop-v0.1.1"><img src="https://img.shields.io/badge/Download-macOS%20x64%20%7C%20arm64-1d1a16?style=for-the-badge&logo=apple&logoColor=white" alt="Download Sigilgen Desktop for macOS"></a>
+  <a href="https://github.com/xianshi3/sigilgen/releases/tag/desktop-v0.1.1"><img src="https://img.shields.io/badge/Download-Linux%20x64-1d1a16?style=for-the-badge&logo=linux&logoColor=white" alt="Download Sigilgen Desktop for Linux"></a>
 </p>
 
 <p align="center">
-  <sub>Desktop 0.1.0 · Windows x64 · macOS Intel &amp; Apple silicon · Linux x64 — or run the CLI, Studio or MCP server below.</sub>
+  <sub>Desktop 0.1.1 · Windows x64 · macOS Intel &amp; Apple silicon · Linux x64 — or run the CLI, Studio or MCP server below.</sub>
 </p>
 
 <p align="center">
@@ -182,9 +182,9 @@ Windows, macOS and Linux.
 <sub>Captured from the packaged Windows build. Like the studio image above, this is a photograph of the
 user interface rather than generated art.</sub>
 
-**Download:** [GitHub Releases](https://github.com/xianshi3/sigilgen/releases/tag/desktop-v0.1.0) has
-the Windows x64, macOS x64/arm64 and Linux x64 packages. The 0.1.0 install notes and checksums policy
-are in [docs/releases/desktop-0.1.0.md](docs/releases/desktop-0.1.0.md).
+**Download:** [GitHub Releases](https://github.com/xianshi3/sigilgen/releases/tag/desktop-v0.1.1)
+has the Windows x64, macOS x64/arm64 and Linux x64 packages. The 0.1.1 install notes and checksums
+policy are in [docs/releases/desktop-0.1.1.md](docs/releases/desktop-0.1.1.md).
 
 ```bash
 pnpm install

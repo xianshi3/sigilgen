@@ -87,8 +87,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Advanced README, public roadmap and contributor entry points.** The README now opens with an
   animated demo (`docs/images/demo.svg`) cycling one name through all fifteen engines, a
   single-sentence promise and platform Download badges, followed by a quick start, showcase, Studio,
-  Desktop, CLI, MCP and API sections. Added `ROADMAP.md` with v1.2/v1.3 milestones, scoped good
-  first issues ([#4](https://github.com/xianshi3/sigilgen/issues/4)–[#7](https://github.com/xianshi3/sigilgen/issues/7)),
+  Desktop, CLI, MCP and API sections. The Studio, Draw and desktop screenshots were refreshed from
+  the current build. Added `ROADMAP.md` with v1.2/v1.3 milestones, scoped good first issues ([#4](https://github.com/xianshi3/sigilgen/issues/4)–[#7](https://github.com/xianshi3/sigilgen/issues/7)),
   milestone issues ([#8](https://github.com/xianshi3/sigilgen/issues/8)–[#10](https://github.com/xianshi3/sigilgen/issues/10))
   and `.github/ISSUE_TEMPLATE/config.yml` contact links. Added a reproducible 1280×640 social
   preview card (`pnpm run docs:social` → `docs/images/social-preview.svg` / `.png`), and refreshed
