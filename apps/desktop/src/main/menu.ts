@@ -51,6 +51,11 @@ export function installApplicationMenu(options: {
     label: labels.file,
     submenu: [
       {
+        label: labels.newScene,
+        accelerator: 'CmdOrCtrl+N',
+        click: () => options.onAction('new'),
+      },
+      {
         label: labels.open,
         accelerator: 'CmdOrCtrl+O',
         click: () => options.onAction('open'),

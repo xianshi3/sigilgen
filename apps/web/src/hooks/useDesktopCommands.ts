@@ -30,6 +30,11 @@ export function useDesktopCommands(concept: LogoResult | undefined, name: string
     }
     return bridge.onMenuAction(action => {
       const state = useStudio.getState()
+      if (action === 'new') {
+        state.createScene(state.scene?.palette ?? concept?.palette.id ?? 'ink-monolith')
+        state.setMode('draw')
+        return
+      }
       if (action === 'save') {
         void saveCurrentDocument(concept, name, t('file.untitled'))
         return

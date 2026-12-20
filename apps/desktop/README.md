@@ -115,7 +115,7 @@ strip behind them is ours.
 
 | Surface   | Behaviour                                                                                         |
 | --------- | ------------------------------------------------------------------------------------------------- |
-| Menu      | Localized from the OS locale; Open Scene, Save, Undo/Redo, edit roles, zoom, full screen, help    |
+| Menu      | Localized from the OS locale; New Scene, Open Scene, Save, Undo/Redo, edit roles, zoom, full screen, help |
 | Open      | Native Open dialog for `.scene.json`; size- and shape-checked in the main process, opened in Draw |
 | Save      | Native Save dialog: `.svg` in the generator, `.scene.json` in the draw workspace                  |
 | Clipboard | Electron's clipboard, with the web path kept as a fallback                                        |
