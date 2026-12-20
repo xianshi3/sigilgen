@@ -52,7 +52,7 @@ jobs:
             release_id="$(gh api -X POST "repos/${GITHUB_REPOSITORY}/releases" \
               -f tag_name="$tag" \
               -f name="Sigilgen Desktop ${version}" \
-              -f draft=true \
+              -F draft=true \
               --jq .id)"
           fi
           echo "id=${release_id}" >> "$GITHUB_OUTPUT"
