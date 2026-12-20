@@ -1,15 +1,19 @@
-<h1 align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.svg">
-    <img src="docs/images/hero-light.svg" alt="Sigilgen — deterministic flat-geometric SVG logos" width="100%">
-  </picture>
-</h1>
+<p align="center">
+  <img src="docs/images/demo.svg" alt="Sigilgen animated demo: one brand name rendered by all fifteen deterministic engines" width="100%">
+</p>
 
 <p align="center">
-  <strong>Brand marks as code.</strong><br>
-  A curated JSON brain and a deterministic renderer. Give it a name and a few keywords and get flat
-  geometric SVG logos — the same bytes every time — plus notes explaining every choice. No image
-  model, no API key, no network, no runtime dependencies.
+  <strong>Give Sigilgen a name and a few keywords, and get deterministic, flat-geometric SVG logos — the same bytes every time, offline, with zero runtime dependencies.</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/xianshi3/sigilgen/releases/tag/desktop-v0.1.0"><img src="https://img.shields.io/badge/Download-Windows%20x64-1d1a16?style=for-the-badge&logo=windows&logoColor=white" alt="Download Sigilgen Desktop for Windows"></a>
+  <a href="https://github.com/xianshi3/sigilgen/releases/tag/desktop-v0.1.0"><img src="https://img.shields.io/badge/Download-macOS%20x64%20%7C%20arm64-1d1a16?style=for-the-badge&logo=apple&logoColor=white" alt="Download Sigilgen Desktop for macOS"></a>
+  <a href="https://github.com/xianshi3/sigilgen/releases/tag/desktop-v0.1.0"><img src="https://img.shields.io/badge/Download-Linux%20x64-1d1a16?style=for-the-badge&logo=linux&logoColor=white" alt="Download Sigilgen Desktop for Linux"></a>
+</p>
+
+<p align="center">
+  <sub>Desktop 0.1.0 · Windows x64 · macOS Intel &amp; Apple silicon · Linux x64 — or run the CLI, Studio or MCP server below.</sub>
 </p>
 
 <p align="center">
@@ -18,17 +22,20 @@
   <a href="https://nodejs.org"><img src="https://img.shields.io/badge/node-22.12%2B-1d1a16?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node 22.12 or newer"></a>
   <a href="package.json"><img src="https://img.shields.io/badge/runtime_deps-0-1d1a16?style=flat-square" alt="Zero runtime dependencies"></a>
   <a href="tsconfig.json"><img src="https://img.shields.io/badge/typescript-strict-1d1a16?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript strict"></a>
+  <a href="https://github.com/xianshi3/sigilgen/labels/good%20first%20issue"><img src="https://img.shields.io/badge/PRs-welcome-1d1a16?style=flat-square&logo=github&logoColor=white" alt="Good first issues"></a>
 </p>
 
 <p align="center">
   <a href="#quick-start"><b>Quick start</b></a> ·
-  <a href="#studio">Studio</a> ·
-  <a href="#desktop-app">Desktop</a> ·
-  <a href="#cli">CLI</a> ·
-  <a href="#mcp-server">MCP</a> ·
-  <a href="#opencode">OpenCode</a> —
-  <a href="#api">API</a> ·
-  <a href="docs/README.md">Docs</a>
+  <a href="#studio"><b>Studio</b></a> ·
+  <a href="#desktop-app"><b>Desktop</b></a> ·
+  <a href="#cli"><b>CLI</b></a> ·
+  <a href="#mcp-server"><b>MCP</b></a> ·
+  <a href="#opencode"><b>OpenCode</b></a> ·
+  <a href="#api"><b>API</b></a> ·
+  <a href="ROADMAP.md"><b>Roadmap</b></a> ·
+  <a href="https://github.com/xianshi3/sigilgen/labels/good%20first%20issue"><b>Good first issues</b></a> ·
+  <a href="docs/README.md"><b>Docs</b></a>
 </p>
 
 ## Why Sigilgen
@@ -40,8 +47,8 @@ every one of them is reported back to you in words.
 
 <table>
   <tr>
-    <td width="33%" valign="top"><strong>Reproducible</strong><br>The same input gives the same bytes on any machine, any Node version, any working directory. CI asserts it against a recorded hash across Linux, macOS, Windows and two Node versions.</td>
-    <td width="33%" valign="top"><strong>Explainable</strong><br>A mark you dislike can be <em>diagnosed</em> rather than rerolled: the notes name the pool it drew from and the reason it chose.</td>
+    <td width="33%" valign="top"><strong>Reproducible</strong><br>The same input gives the same bytes on any machine, any Node version, any working directory. CI asserts it against a recorded hash across Linux, macOS and Windows, on two Node versions.</td>
+    <td width="33%" valign="top"><strong>Explainable</strong><br>A mark you dislike can be <em>diagnosed</em> rather than rerolled: the notes name the pool it drew from, the basis that grounded it and the reason it chose.</td>
     <td width="33%" valign="top"><strong>Editable</strong><br>Type ships as path data compiled at build time, not as a font file read at runtime, so a palette, a typeface or a letterform is a change to data.</td>
   </tr>
 </table>
@@ -50,54 +57,58 @@ every one of them is reported back to you in words.
 
 - **Fifteen engines.** `monogram`, `wordmark`, `lettermark`, `apparatus`, `construct`, `abstract`,
   `emblem`, `pictogram`, `badge`, `plate`, `halftone`, `scanline`, `glyph`, `symbol` and `recipe` —
-  each a different structural reading of the same input, not a recolouring. `apparatus` is the technical one:
-  initials reversed out of a chamfered core, with arcs, ticks and brackets drawn as hairlines, in four
-  styles. `construct` is the industrial-software plate: initials reversed out of a rigid 45°-chamfered
-  plate, with a base bar, inset keyline or side tabs. `glyph` constructs a wordmark from geometric
-  stroke letterforms (plain, tile or underline); `symbol` composes an orbit, prism, interlock or lens
-  above the name; `recipe` draws the object a brand actually names — a `fox`, `狐狸`, `cat`, `whale`,
-  `coffee` or `咖啡` — from the geometry recipes and local vector library, in literal, hybrid (ringed)
-  or abstract presentation.
-  `pictogram` is the mark on its own, ringed or reversed out of a disc; `badge` is the
-  circular instrument badge: a closed rim, a graduated bezel and a solid core carrying the pictogram,
-  in scale, segmented or reticle mode; `plate` is the flat app tile: a rounded field carrying a
-  pictogram or initials, with solid, ring or lens depth in pure colour; `halftone` sets the initial as
-  a screen of dots sized by the ink's depth; `scanline` cuts it into horizontal bars.
-- **Curated Chinese names and keywords.** Letters `A–Z` and 512 curated Han characters are accepted;
-  a compact Noto Sans SC subset ships as three lazy per-weight chunks (`loadCjkFont(id)` or
-  `await loadCjkFonts()`). Chinese design terms map to the English mood vocabulary, and Chinese names
-  favour name-bearing engines.
-- **Fifteen abstract modes.** The abstract engine draws seed-driven geometry with no type at all,
-  grouped as orbital (`orbit`, `scatter`), interference (`venn`, `lattice`), radiating (`arcs`,
-  `portal`, `burst`), continuous (`waves`, `helix`), faceted (`aperture`, `prism`, `stacked`) and
-  instrument (`gridframe`, `meridian`, `chevrons`). Every one is centred on measured ink and kept on
-  the canvas at any output size.
-- **Name- and concept-aware.** The brand name is evidence too. Its words carry 0.65 of a keyword's
-  weight in mood matching, and a semantic index over 73 icon-backed concepts plus 3 geometry recipes
-  matches English synonyms and Chinese aliases (`咖啡`, `拿铁`, `火箭`, `狐狸`) before the mood draw.
-  A match routes to the literal `recipe` engine and prefers the concept's palette pool; a coined name
-  gets no invented meaning and falls back to the wordmark, lettermark or monogram that spells it.
-- **Flat SVG only.** No gradients, filters, masks, clips, patterns, images, text or scripts. A `viewBox`
-  is always present, so output scales cleanly.
-- **One to six concepts per call.** Variations differ in engine, palette, typeface and composition.
+  each a different structural reading of the same input, not a recolouring. Every engine draws flat
+  geometry only and centres its mark on measured ink.
+- **Meaning first, geometry algorithmically.** `generateBrandDirections` and MCP `explore_brand`
+  turn explicit meaning or positioning hypotheses into labelled direction sets. Brain concepts and
+  moods are preserved when they match; otherwise explicit controls or a deterministic procedural
+  engine fallback synthesise fresh marks with QA — no per-brand recipe is required.
+- **Curated brain and bilingual inputs.** 34 palettes, 15 Latin typefaces, 73 pictograms, 3 geometry
+  recipes, 76 concepts and 35 mood rules live as JSON data. Letters `A–Z` and 512 curated Han
+  characters are accepted, with Chinese keywords mapping into the mood vocabulary and a lazy
+  per-weight Noto Sans SC subset.
+- **A studio, not just a generator.** `apps/web` is a bilingual browser interface with live
+  concept generation, brand directions, inspector QA, SVG/PNG/WebP/ICO exports, a brand-kit builder
+  and a freeform Draw workspace; `apps/desktop` wraps the same source in an Electron client with
+  native Open/Save dialogs and a themed caption strip.
 - **MCP-native synthesis, cached as data.** The MCP client's own model can author a new
   flat-geometry recipe and submit it to `submit_concept_recipe`; the offline server validates it,
   runs scene QA, returns SVG/PNG previews for the host model to inspect, and caches the accepted
-  recipe. Cached recipes join `generate_logo` and the CLI as ordinary deterministic brain recipes;
-  Sigilgen itself never needs an API key or calls a model or the network.
-- **Official OpenCode plugin and skill.** `apps/opencode-plugin` is an OpenCode V2 server plugin
-  that registers the `sigilgen-logo-design` skill, `/sigilgen` command, `logo-designer` agent and
-  local Sigilgen MCP server automatically. OpenCode's own model drives the workflow; Sigilgen stays
-  offline. A copyable skill and manual MCP-only config live in `integrations/opencode/`.
-- **Unicode-safe.** Type, geometry and colour names are all Unicode-aware.
+  recipe. Cached recipes join `generate_logo`, `explore_brand` and the CLI as ordinary
+  deterministic brain recipes.
+- **Official OpenCode plugin and skill.** `apps/opencode-plugin` registers the
+  `sigilgen-logo-design` skill, `/sigilgen` command, `logo-designer` agent and local MCP server
+  automatically; the model drives the workflow while Sigilgen stays offline.
+- **Flat SVG only, zero runtime dependencies.** No gradients, filters, masks, clips, patterns,
+  images, text or scripts. `sharp` is an optional dependency used only for raster exports. Nothing
+  calls a model or the network at runtime.
 
-## Six concepts from one call
+## Quick start
 
-![Six concepts from one call](docs/images/concepts.svg)
+Not yet on npm — install straight from the repository, where the `prepare` script builds the package
+for you:
 
-<sub>Unedited output of
-`generateLogos({ name: 'Lumen', keywords: 'light, studio', variations: 6 })`, drawn by
-`scripts/build-docs-images.mjs`.</sub>
+```bash
+pnpm add github:xianshi3/sigilgen
+# or
+npm install github:xianshi3/sigilgen
+```
+
+Then run the CLI:
+
+```bash
+npx sigilgen --name "Acme" --keywords "tech, minimal"
+```
+
+Or clone, build and run in place (Node.js 22.12 or newer):
+
+```bash
+git clone https://github.com/xianshi3/sigilgen.git
+cd sigilgen
+pnpm install
+pnpm build
+node dist/cli.js --name "Acme" --keywords "tech, minimal"
+```
 
 ```ts
 import { generateLogo } from 'sigilgen'
@@ -112,40 +123,22 @@ logo.concept // matched semantic concept, e.g. { id: 'coffee', title: 'Coffee', 
 logo.conceptNotes // why this palette, this typeface, this engine
 ```
 
-## Fifteen engines
+The package has no runtime dependencies; `sharp` is optional and only needed for PNG/WebP/ICO output.
+
+## Showcase
+
+### Six concepts from one call
+
+![Six concepts from one call](docs/images/concepts.svg)
+
+<sub>Unedited output of `generateLogos({ name: 'Lumen', keywords: 'light, studio', variations: 6 })`,
+drawn by `scripts/build-docs-images.mjs`.</sub>
+
+### Fifteen engines, one name
 
 ![Fifteen engines, one name](docs/images/engines.svg)
 
 <sub>One name through each engine. Unedited output, drawn by `scripts/build-docs-images.mjs`.</sub>
-
-## Quick start
-
-Not yet on npm. Install straight from the repository — the `prepare` script builds it for you:
-
-```bash
-pnpm add github:xianshi3/sigilgen
-# or
-npm install github:xianshi3/sigilgen
-```
-
-Or clone and use the CLI in place:
-
-```bash
-git clone https://github.com/xianshi3/sigilgen.git
-cd sigilgen
-pnpm install
-pnpm build
-node dist/cli.js --name "Acme" --keywords "tech, minimal"
-```
-
-Node.js 22.12 or newer. The package has no runtime dependencies; `sharp` is optional and only needed
-for PNG output.
-
-Once installed, the CLI is on your path:
-
-```bash
-npx sigilgen --name "Acme" --keywords "tech, minimal"
-```
 
 ## Studio
 
@@ -159,7 +152,7 @@ them with alignment guides, and save the scene as JSON or SVG.
 ![The Sigilgen studio](docs/images/studio-v.jpg)
 
 <sub>Captured from the running app. The generated diagrams on this page come from
-`pnpm run docs:images`; this pair cannot, because they are pictures of a UI.</sub>
+`pnpm run docs:images`; the screenshots are photographs of the user interface.</sub>
 
 ![The Sigilgen draw workspace](docs/images/draw-v.jpg)
 
@@ -186,12 +179,12 @@ Windows, macOS and Linux.
 
 ![The Sigilgen desktop client](docs/images/desktop-v.png)
 
-<sub>Captured from the packaged Windows build. Like the studio image above, this one is a photograph
-of a user interface rather than generated art.</sub>
+<sub>Captured from the packaged Windows build. Like the studio image above, this is a photograph of the
+user interface rather than generated art.</sub>
 
-**Download:** [GitHub Releases](https://github.com/xianshi3/sigilgen/releases) has the Windows x64,
-macOS x64/arm64 and Linux x64 packages. The 0.1.0 install notes and checksums policy are in
-[docs/releases/desktop-0.1.0.md](docs/releases/desktop-0.1.0.md).
+**Download:** [GitHub Releases](https://github.com/xianshi3/sigilgen/releases/tag/desktop-v0.1.0) has
+the Windows x64, macOS x64/arm64 and Linux x64 packages. The 0.1.0 install notes and checksums policy
+are in [docs/releases/desktop-0.1.0.md](docs/releases/desktop-0.1.0.md).
 
 ```bash
 pnpm install
@@ -761,14 +754,27 @@ Adding data is the supported way to change the design behaviour — see
 | [docs/design/005-concept-synthesis.md](docs/design/005-concept-synthesis.md)               | MCP-native recipe synthesis, deterministic QA, preview loop and cache format |
 | [docs/design/006-brand-directions.md](docs/design/006-brand-directions.md)                 | Algorithmic brand directions, procedural fallback, QA and `explore_brand`    |
 | [docs/architecture/decisions/](docs/architecture/decisions/)                               | Architecture decision records                                                |
+| [ROADMAP.md](ROADMAP.md)                                                                   | Public roadmap, milestones and good first issues                             |
 | [AGENTS.md](AGENTS.md)                                                                     | Conventions and hard constraints for coding agents                           |
 | [CONTRIBUTING.md](CONTRIBUTING.md)                                                         | Setup, workflow and review expectations                                      |
 | [SECURITY.md](SECURITY.md)                                                                 | Supported versions, reporting, scope                                         |
 
+## Roadmap
+
+See [ROADMAP.md](ROADMAP.md) for the public roadmap, or pick a scoped starter task from the
+[good first issues](https://github.com/xianshi3/sigilgen/labels/good%20first%20issue).
+
+| Milestone                                                                           | Focus                           | Highlights                                                                                                                                                        |
+| ----------------------------------------------------------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [v1.2 — Studio polish](https://github.com/xianshi3/sigilgen/milestone/1)            | Studio & desktop workflow depth | Per-direction overrides ([#8](https://github.com/xianshi3/sigilgen/issues/8)), local recipe cache in Studio ([#9](https://github.com/xianshi3/sigilgen/issues/9)) |
+| [v1.3 — Distribution & ecosystem](https://github.com/xianshi3/sigilgen/milestone/2) | Install & integrations          | npm publishing with provenance ([#10](https://github.com/xianshi3/sigilgen/issues/10)), OpenCode plugin CI, desktop recent/export menu                            |
+
 ## Contributing
 
 Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first; it covers the setup commands,
-the commit convention, and what reviewers check.
+the commit convention, and what reviewers check. If you are new to the project, start with a
+[good first issue](https://github.com/xianshi3/sigilgen/labels/good%20first%20issue) — each one has
+scope, acceptance criteria and the relevant files in its description.
 
 ```bash
 pnpm install
@@ -780,6 +786,13 @@ The studio, the MCP server, the OpenCode plugin and the desktop shell are separa
 their own gates, so a change that touches one of them needs its own gate as well:
 `pnpm --dir apps/web run check`, `pnpm --dir apps/mcp run check`,
 `pnpm --dir apps/opencode-plugin run check` and `pnpm --dir apps/desktop run check`.
+
+README art, the animated demo and the social preview are reproducible:
+
+```bash
+pnpm run docs:images   # concept sheet, engine sheet and docs/images/demo.svg
+pnpm run docs:social   # docs/images/social-preview.svg + .png (1280×640)
+```
 
 ## Security
 

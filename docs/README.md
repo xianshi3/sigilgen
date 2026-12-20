@@ -9,6 +9,7 @@ inspectable rather than implicit.
 | Document                                 | What it covers                                                                      |
 | ---------------------------------------- | ----------------------------------------------------------------------------------- |
 | [../README.md](../README.md)             | Installation, CLI reference, public API, and the guarantees the library makes       |
+| [../ROADMAP.md](../ROADMAP.md)           | Public roadmap, milestones, and good first issues                                   |
 | [../AGENTS.md](../AGENTS.md)             | The single source of truth for architecture rules, hard constraints and conventions |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | Setup, workflow, commit conventions, and how to add an engine or brain data         |
 
@@ -90,6 +91,10 @@ pushed off to one side.
 | `src/serializer.ts`                     | The trust boundary                                         |
 | `src/brain/`                            | Curated JSON data and its loader                           |
 | `scripts/build-brain.mjs`               | Compiles glyph outlines into `src/brain/fonts.json`        |
+| `scripts/build-docs-images.mjs`         | Draws the concept/engine sheets and animated README demo   |
+| `scripts/build-social-preview.mjs`      | Draws the 1280×640 GitHub social preview card              |
+| `apps/desktop/build/icon-source.md`     | App mark scene, MCP verification notes and icon workflow   |
+| `ROADMAP.md`                            | Milestones, roadmap issues and good first issues           |
 | `apps/web/`                             | The bilingual studio: a separate package with its own gate |
 | `apps/desktop/`                         | The Electron client; its renderer is `apps/web` source     |
 | `apps/mcp/`                             | The Model Context Protocol server                          |

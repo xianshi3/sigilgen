@@ -233,121 +233,137 @@ ${cells}
 }
 
 /**
- * Draws the README banner.
+ * Draws the README's animated showcase.
  *
- * The banner is a dark chamfered plate on a transparent field, so it sits on GitHub's light and dark
- * pages without a seam. A second, offset plate behind it repeats the layering of the app mark. The left
- * side is the brand lockup — mark, wordmark, promise, facts — and the right side is six engines drawing
- * the same name, which is the product's whole claim in one picture.
+ * The strip cycles through the same name rendered by all fifteen engines using CSS opacity keyframes
+ * (negative delays keep every slide on its phase from the first frame), so GitHub renders it as a
+ * self-contained animated image without scripts or external requests. The left side keeps the brand
+ * lockup and the promise; the right side is the live output rail.
  *
- * @param {object} tone
- * @param {string} tone.back - The offset sheet behind the plate.
- * @param {string} tone.plate - The plate the lockup sits on.
- * @param {string} tone.raised - Cells inside the plate.
- * @param {string} tone.bone - Primary ink on the plate.
- * @param {string} tone.soft - Secondary ink on the plate.
- * @param {string} tone.faint - Tertiary ink on the plate.
  * @returns {string} A standalone SVG document.
  */
-function hero(tone) {
+function demo() {
   const width = 1280
   const height = 440
   const inset = 32
   const plateWidth = width - inset * 2
   const plateHeight = height - inset * 2
+  const bone = '#ece7de'
+  const plate = '#221e1a'
+  const back = '#d9d2c6'
+  const soft = '#b3aba0'
+  const faint = '#7e766b'
 
   const font = FONTS.find(entry => entry.id === 'space-grotesk-bold')
   if (font === undefined) {
     throw new Error('the brain has no space-grotesk-bold typeface to set the banner in')
   }
-  const wordmark = 'SIGILGEN'
-  const capHeight = 78
-  const scale = capHeight / font.metrics.capHeight
-  const tracking = 108
-  const wordPath = textPath(font, wordmark, 80, 196, scale, tracking)
+  const wordmark = textPath(font, 'SIGILGEN', 78, 178, 56 / font.metrics.capHeight, 100)
 
-  const engines = ['monogram', 'lettermark', 'emblem', 'pictogram', 'apparatus', 'abstract']
-  const concepts = engines.map(engine => {
-    const [logo] = generateLogos({ name: 'Vela', engine, variations: 1, size: MARK })
+  const engines = ENGINE_NAMES.map(engine => {
+    const [logo] = generateLogos({
+      name: 'Acme',
+      keywords: 'tech, minimal',
+      engine,
+      variations: 1,
+      size: MARK,
+    })
     if (logo === undefined) {
       throw new Error(`no concept for engine ${engine}`)
     }
-    return logo
+    return { engine, logo }
   })
 
-  const cellSize = 132
-  const cellGap = 10
-  const columns = 3
-  const gridWidth = columns * cellSize + (columns - 1) * cellGap
-  const gridX = plateWidth + inset - 76 - gridWidth
-  const gridY = 96
-  const cells = concepts
-    .map((logo, index) => {
-      const x = gridX + (index % columns) * (cellSize + cellGap)
-      const y = gridY + Math.floor(index / columns) * (cellSize + cellGap)
+  const cellX = 620
+  const cellY = 96
+  const cellSize = 224
+  const slot = 1.8
+  const duration = engines.length * slot
+  const rules = []
+  const slides = engines
+    .map(({ engine, logo }, index) => {
+      const delay = (index * slot).toFixed(2)
+      rules.push(
+        `.slide-${index}{animation-delay:${delay}s}.dot-${index}{animation-delay:${delay}s}`
+      )
       const open = logo.svg.indexOf('>')
       const close = logo.svg.lastIndexOf('</svg>')
-      return `<g>
-<path d="${chamfer(x, y, cellSize, cellSize, 10)}" fill="${tone.bone}"/>
-<g transform="translate(${x + 4} ${y + 4}) scale(${(cellSize - 8) / MARK})">${logo.svg.slice(open + 1, close)}</g>
+      const body = logo.svg.slice(open + 1, close)
+      const scale = (cellSize - 44) / MARK
+      return `<g class="slide slide-${index}">
+<g transform="translate(${cellX + 22} ${cellY + 22}) scale(${scale})">${body}</g>
+<text x="884" y="164" class="engine">${engine}</text>
+<text x="886" y="196" class="meta">ENGINE ${String(index + 1).padStart(2, '0')} / ${String(engines.length).padStart(2, '0')}</text>
 </g>`
     })
     .join('\n')
 
+  const railY = cellY + cellSize + 18
+  const rail = engines
+    .map((_, index) => {
+      const x = cellX + index * 15
+      return `<rect x="${x}" y="${railY}" width="10" height="3" rx="1.5" fill="${bone}" fill-opacity="0.18"/><rect class="dot dot-${index}" x="${x}" y="${railY}" width="10" height="3" rx="1.5" fill="${bone}"/>`
+    })
+    .join('')
+
   const facts = ['0 RUNTIME DEPS', '15 ENGINES', '35 MOODS', 'NO NETWORK']
   let chipX = 80
-  const chips = facts.map(label => {
-    const chipWidth = label.length * 6.2 + 26
-    const svg = `<path d="${chamfer(chipX, 336, chipWidth, 30, 5)}" fill="none" stroke="${tone.bone}" stroke-opacity="0.16"/>
-<text x="${chipX + chipWidth / 2}" y="355.5" text-anchor="middle" font-family="${MONO}" font-size="10.5" letter-spacing="0.9" fill="${tone.soft}">${label}</text>`
-    chipX += chipWidth + 9
-    return svg
-  })
+  const chips = facts
+    .map(label => {
+      const chipWidth = label.length * 6.2 + 26
+      const svg = `<path d="${chamfer(chipX, 344, chipWidth, 30, 5)}" fill="none" stroke="${bone}" stroke-opacity="0.16"/>
+<text x="${chipX + chipWidth / 2}" y="363.5" text-anchor="middle" font-family="${MONO}" font-size="10.5" letter-spacing="0.9" fill="${soft}">${label}</text>`
+      chipX += chipWidth + 9
+      return svg
+    })
+    .join('\n')
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Sigilgen — deterministic flat geometric SVG logos">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Sigilgen — deterministic flat geometric SVG logos, cycling through all fifteen engines">
 <defs>
-<pattern id="hero-dots" width="22" height="22" patternUnits="userSpaceOnUse">
+<style>
+.cursor{animation:blink 1.1s steps(2,start) infinite}
+@keyframes blink{to{visibility:hidden}}
+.slide{opacity:0;animation-name:slide;animation-duration:${duration}s;animation-iteration-count:infinite;animation-timing-function:linear}
+.dot{opacity:0;animation-name:pulse;animation-duration:${duration}s;animation-iteration-count:infinite;animation-timing-function:linear}
+@keyframes slide{0%{opacity:1}6.6%{opacity:1}6.7%{opacity:0}100%{opacity:0}}
+@keyframes pulse{0%{opacity:1}6.6%{opacity:1}6.7%{opacity:0}100%{opacity:0}}
+${rules.join('\n')}
+.engine{font-family:${SANS};font-size:34px;font-weight:600;letter-spacing:-0.6px;fill:${bone}}
+.meta{font-family:${MONO};font-size:10.5px;letter-spacing:1.1px;fill:${faint}}
+</style>
+<pattern id="demo-dots" width="22" height="22" patternUnits="userSpaceOnUse">
 <circle cx="1" cy="1" r="0.8" fill="#ffffff" fill-opacity="0.055"/>
 </pattern>
 </defs>
-<path d="${chamfer(inset + 10, inset - 10, plateWidth, plateHeight, 30)}" fill="${tone.back}"/>
-<path d="${chamfer(inset, inset, plateWidth, plateHeight, 30)}" fill="${tone.plate}"/>
-<path d="${chamfer(inset, inset, plateWidth, plateHeight, 30)}" fill="url(#hero-dots)"/>
-<path d="${chamfer(inset + 0.5, inset + 0.5, plateWidth - 1, plateHeight - 1, 29.5)}" fill="none" stroke="${tone.bone}" stroke-opacity="0.12"/>
-${appMark(80, 74, 92, tone.plate, tone.bone)}
-<path d="${wordPath}" fill="${tone.bone}"/>
-<text x="82" y="300" font-family="${MONO}" font-size="14" letter-spacing="1.15" fill="${tone.soft}">SAME NAME. SAME KEYWORDS. BYTE-IDENTICAL SVG.</text>
-${chips.join('\n')}
-<path d="M 680 88 L 680 360" stroke="${tone.bone}" stroke-opacity="0.1"/>
-<text x="${gridX}" y="76" font-family="${MONO}" font-size="10.5" letter-spacing="1" fill="${tone.faint}">ONE NAME · SIX ENGINES</text>
-${cells}
+<path d="${chamfer(inset + 10, inset - 10, plateWidth, plateHeight, 30)}" fill="${back}"/>
+<path d="${chamfer(inset, inset, plateWidth, plateHeight, 30)}" fill="${plate}"/>
+<path d="${chamfer(inset, inset, plateWidth, plateHeight, 30)}" fill="url(#demo-dots)"/>
+<path d="${chamfer(inset + 0.5, inset + 0.5, plateWidth - 1, plateHeight - 1, 29.5)}" fill="none" stroke="${bone}" stroke-opacity="0.12"/>
+${appMark(78, 74, 84, plate, bone)}
+<path d="${wordmark}" fill="${bone}"/>
+<text x="82" y="276" font-family="${MONO}" font-size="12" letter-spacing="1.5" fill="${soft}">DETERMINISTIC FLAT-GEOMETRIC SVG LOGOS</text>
+<text x="82" y="314" font-family="${MONO}" font-size="12.5" fill="${soft}">$ sigilgen --name ACME --keywords "tech, minimal"</text>
+<rect class="cursor" x="454" y="301" width="7" height="15" fill="${bone}"/>
+${chips}
+<path d="M 590 80 L 590 366" stroke="${bone}" stroke-opacity="0.12"/>
+<text x="620" y="76" font-family="${MONO}" font-size="10.5" letter-spacing="1.2" fill="${faint}">LIVE DEMO · SAME NAME · FIFTEEN ENGINES</text>
+<path d="${chamfer(cellX, cellY, cellSize, cellSize, 16)}" fill="${bone}"/>
+<path d="${chamfer(cellX + 0.5, cellY + 0.5, cellSize - 1, cellSize - 1, 15.5)}" fill="none" stroke="${plate}" stroke-opacity="0.14"/>
+${slides}
+${rail}
+<text x="886" y="246" font-family="${MONO}" font-size="11.5" letter-spacing="0.4" fill="${soft}">One name. One seed.</text>
+<text x="886" y="268" font-family="${MONO}" font-size="11.5" letter-spacing="0.4" fill="${soft}">Fifteen engines.</text>
+<text x="886" y="290" font-family="${MONO}" font-size="11.5" letter-spacing="0.4" fill="${soft}">Byte-identical SVG.</text>
+<path d="${chamfer(884, 310, 250, 28, 5)}" fill="none" stroke="${bone}" stroke-opacity="0.16"/>
+<text x="1009" y="328" text-anchor="middle" font-family="${MONO}" font-size="10" letter-spacing="0.9" fill="${soft}">SAME INPUT → SAME BYTES</text>
 </svg>
 `
 }
 
 mkdirSync(OUT, { recursive: true })
 
-// 0. The banner. Two tones, selected by GitHub's `prefers-color-scheme` in the README.
-write(
-  'hero-light.svg',
-  hero({
-    back: '#d9d2c6',
-    plate: '#221e1a',
-    bone: '#ece7de',
-    soft: '#b3aba0',
-    faint: '#7e766b',
-  })
-)
-write(
-  'hero-dark.svg',
-  hero({
-    back: '#0e0c09',
-    plate: '#26221e',
-    bone: '#ece7de',
-    soft: '#a89f93',
-    faint: '#6d665b',
-  })
-)
+// 0. The animated README showcase: one name cycled through every engine.
+write('demo.svg', demo())
 
 // 1. The product shot: one call, six concepts. Nothing is curated by hand here — this is literally
 //    what `generateLogos({ name: 'Lumen', keywords: 'light, studio', variations: 6 })` returns, which

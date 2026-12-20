@@ -337,7 +337,9 @@ Required test coverage:
 | OpenCode plugin/skill          | `apps/opencode-plugin/README.md`, `integrations/opencode/README.md` and README |
 | AI synthesis or recipe cache   | `docs/design/005-concept-synthesis.md` and MCP README                          |
 | Recipe cache or `extraRecipes` | `docs/design/002-brain-schema.md` and README API section                       |
-| Rendering output               | `pnpm run docs:images`, which redraws the README art                           |
+| Rendering output               | `pnpm run docs:images`, which redraws the README art and animated demo         |
+| Social preview / brand card    | `pnpm run docs:social`, which redraws `docs/images/social-preview.{svg,png}`   |
+| Roadmap or good first issues   | `ROADMAP.md`, the GitHub milestone and the issue bodies in this repository     |
 
 ## Generated Files
 
@@ -347,7 +349,8 @@ Required test coverage:
 | `src/brain/cjk-regular.json`, `cjk-medium.json`, `cjk-bold.json` + `cjk-characters.json` | `pnpm run build:brain` (from `assets/fonts/noto-sans-sc/`) | `pnpm run check:brain`       |
 | `src/brain/icons.json`                                                                   | `pnpm run build:icons`                                     | `pnpm run check:icons`       |
 | `scripts/determinism.manifest.json`                                                      | `node scripts/check-determinism.mjs --update`              | `pnpm run check:determinism` |
-| `docs/images/*.svg`                                                                      | `pnpm run docs:images`                                     | review the diff              |
+| `docs/images/concepts.svg`, `engines.svg`, `demo.svg`                                    | `pnpm run docs:images`                                     | review the diff              |
+| `docs/images/social-preview.svg`, `social-preview.png`                                   | `pnpm run docs:social`                                     | review the image             |
 | `dist/`                                                                                  | `pnpm run build`                                           | `pnpm run check`             |
 | `apps/desktop/build/icon.*`                                                              | `pnpm --dir apps/desktop run icons`                        | review the diff              |
 | `apps/desktop/release/`                                                                  | `pnpm --dir apps/desktop run dist`                         | install and launch it        |

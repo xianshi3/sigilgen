@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Roadmap
+    url: https://github.com/xianshi3/sigilgen/blob/main/ROADMAP.md
+    about: See what is planned for v1.2, v1.3 and beyond.
+  - name: Good first issues
+    url: https://github.com/xianshi3/sigilgen/labels/good%20first%20issue
+    about: Browse scoped starter tasks for new contributors.
+  - name: Contributing guide
+    url: https://github.com/xianshi3/sigilgen/blob/main/CONTRIBUTING.md
+    about: Setup, gates, commit conventions and review expectations.
