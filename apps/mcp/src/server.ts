@@ -465,6 +465,18 @@ async function scenePreview(
   try {
     const lowered = options.previewBackground?.trim().toLowerCase()
     if (options.previewSizes !== undefined && options.previewSizes.length > 0) {
+      if (lowered === 'both') {
+        const light = await rasteriseSizeSheet(svg, options.previewSizes, {
+          tileBackground: '#FFFFFF',
+        })
+        const dark = await rasteriseSizeSheet(svg, options.previewSizes, {
+          tileBackground: '#111318',
+        })
+        return {
+          images: [light.data, dark.data],
+          note: `Multi-size preview sheets: ${light.sizes.join(', ')} px (light, dark).`,
+        }
+      }
       const tileBackground = previewColour(options.previewBackground)
       const sheet = await rasteriseSizeSheet(
         svg,

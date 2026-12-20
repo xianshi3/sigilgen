@@ -552,6 +552,19 @@ describe('scene extensions', () => {
     expect(sheet.isError).toBeFalsy()
     expect(images(sheet)).toHaveLength(1)
     expect(texts(sheet).join(' ')).toContain('16, 32, 128')
+
+    const bothSheet = await client.callTool({
+      name: 'render_scene',
+      arguments: {
+        scene: DEMO_SCENE,
+        format: 'png',
+        previewSizes: [16, 32, 128],
+        previewBackground: 'both',
+      },
+    })
+    expect(bothSheet.isError).toBeFalsy()
+    expect(images(bothSheet)).toHaveLength(2)
+    expect(texts(bothSheet).join(' ')).toContain('16, 32, 128 px (light, dark)')
   })
 
   it('reports a field path for an invalid scene', async () => {
