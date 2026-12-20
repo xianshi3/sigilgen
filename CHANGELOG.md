@@ -92,6 +92,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Monogram initials stay inside their container silhouette.** Letters were fitted against a rough
+  width ratio and the container's bounding box, so a two-letter monogram such as `FO` in a `shield`
+  (or wide pairs in the squircle/hexagon) poked through the tapered flanks. Each line is now centred
+  on its own ink and the completed glyph outline is checked point-by-point against the real circle,
+  squircle, hexagon, shield or seal silhouette and scaled about the container centre with 10% clear
+  space. `tests/monogram-containment.test.ts` checks every container, layout, typeface and letter pair
+  against the painted container path.
 - **Icon, recipe and symbol lockups sit straight and evenly spaced.** Recipe variants are now fitted
   and centred by their measured ink (including strokes) rather than their nominal 0..100 artboard, so
   asymmetric drawings such as a sitting fox or whale body no longer shift off-axis or leave uneven gaps

@@ -330,6 +330,15 @@ and keep the container to at most 84% of the canvas so it cannot overpower the l
 colour is chosen by WCAG contrast ratio against the container, with a neutral fallback, because a
 palette accent is often the one colour that would vanish.
 
+Every line is centred on its own ink (including both lines of a stacked pair), then the completed
+glyph outline is tested point-by-point against the container's **real silhouette** and scaled about
+the container centre when any point approaches an edge: circle/seal use their radius, the squircle
+uses its superellipse equation, and the hexagon and shield use their true polygons (the shield's
+taper starts at the shoulders, not at the bottom of a bounding box). A 10% radial clearance keeps
+the letters inside the badge with breathing room instead of poking through a sloped flank or a cut
+corner. `tests/monogram-containment.test.ts` checks every container × layout × typeface × letter pair
+against the painted container path.
+
 ### Wordmark
 
 Horizontal (pictogram left, name right) or vertical (pictogram above, name below). The name gets the

@@ -206,7 +206,10 @@ These are the invariants the test suite enforces. Breaking one is a bug, not a t
     variant, icon and seed. `recipe` variants are fitted and centred by their measured ink, never by
     their nominal 0..100 artboard; hybrid rings stay concentric with the mark inside. Wordmark,
     emblem, symbol, glyph and the recipe fallback follow the same contract, and
-    `tests/lockup-alignment.test.ts` audits those lockups plus every engine's canvas centring.
+    `tests/lockup-alignment.test.ts` audits those lockups plus every engine's canvas centring. A
+    monogram's glyph outlines are likewise checked against the container's real silhouette (not its
+    bounding box) and scaled to stay inside it with clearance; `tests/monogram-containment.test.ts`
+    covers every container and layout.
 
 ### Studio Layout Contract
 

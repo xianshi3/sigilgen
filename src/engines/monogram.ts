@@ -23,6 +23,8 @@ import {
 } from './shared'
 import { opticalTracking } from './metrics'
 import { contrastFill } from '../resolvers/palette-resolver'
+import { pathBounds, transformPath } from '../path'
+import { flatten } from '../sample'
 import { measureText, textInk, textPath } from '../text'
 import type { Engine, EngineInput, SVGElement } from '../types'
 
@@ -66,6 +68,123 @@ export function innerWidthRatio(kind: string): number {
   return CONTAINER_INNER[kind] ?? 1
 }
 
+/** Superellipse exponent used by the squircle container, mirrored from `superellipsePath`. */
+const SQUIRCLE_EXPONENT = 4.5
+
+/** Fraction of the container radius the letters' ink may reach, leaving clear space inside. */
+const CONTAINER_CLEARANCE = 0.9
+
+/**
+ * Unit-radius polygons for the angular containers, matching {@link containerPath}.
+ *
+ * `shieldPath` starts its taper at 45% of the height from the top, which puts the shoulder at
+ * `y = -0.1r` when the shield is centred on the origin; the hexagon is pointy-topped.
+ */
+const CONTAINER_POLYGONS: Readonly<Record<string, readonly { x: number; y: number }[]>> = {
+  shield: [
+    { x: -1, y: -1 },
+    { x: 1, y: -1 },
+    { x: 1, y: -0.1 },
+    { x: 0, y: 1 },
+    { x: -1, y: -0.1 },
+  ],
+  hexagon: Array.from({ length: 6 }, (_, index) => {
+    const radians = ((-90 + index * 60) * Math.PI) / 180
+    return { x: Math.cos(radians), y: Math.sin(radians) }
+  }),
+}
+
+/**
+ * Largest multiplier `t` for which `t * (px, py)` stays inside a container of the given radius.
+ *
+ * The containers are all convex and centred on the origin, so each point can be scaled radially
+ * against the real silhouette rather than against the container's square bounding box. For the
+ * shield that is the difference between letters poking through the sloped flanks and letters that
+ * sit cleanly inside the badge.
+ *
+ * @param kind - Container name.
+ * @param px - Horizontal offset from the container centre.
+ * @param py - Vertical offset from the container centre.
+ * @param radius - Container radius.
+ * @returns The maximum allowed radial multiplier, or `Infinity` at the centre.
+ */
+function containerRadialLimit(kind: string, px: number, py: number, radius: number): number {
+  const r = Math.max(radius, 0.01)
+  const distance = Math.hypot(px, py)
+  if (distance === 0) {
+    return Number.POSITIVE_INFINITY
+  }
+  if (kind === 'squircle') {
+    return (
+      r /
+      (Math.abs(px) ** SQUIRCLE_EXPONENT + Math.abs(py) ** SQUIRCLE_EXPONENT) **
+        (1 / SQUIRCLE_EXPONENT)
+    )
+  }
+  const polygon = CONTAINER_POLYGONS[kind]
+  if (polygon === undefined) {
+    return r / distance
+  }
+  const qx = px / r
+  const qy = py / r
+  let limit = Number.POSITIVE_INFINITY
+  for (let index = 0; index < polygon.length; index++) {
+    const a = polygon[index] as { x: number; y: number }
+    const b = polygon[(index + 1) % polygon.length] as { x: number; y: number }
+    let nx = -(b.y - a.y)
+    let ny = b.x - a.x
+    // Point the edge normal towards the origin (the interior of every convex container).
+    if (nx * -a.x + ny * -a.y < 0) {
+      nx = -nx
+      ny = -ny
+    }
+    const boundary = nx * a.x + ny * a.y
+    const dot = nx * qx + ny * qy
+    if (dot < 0) {
+      limit = Math.min(limit, boundary / dot)
+    }
+  }
+  return limit
+}
+
+/**
+ * Scales a centred letter path down to stay inside the real container silhouette.
+ *
+ * A width estimate against a square box cannot protect letters in a shield whose flanks slope in
+ * immediately below the shoulders, nor at the corners of a circle or squircle. Every flattened
+ * point of the glyph runs is measured against the container boundary and the whole path is scaled
+ * uniformly about the centre when any point would cross it, keeping 10% clear space inside.
+ *
+ * @param kind - Container name.
+ * @param d - Centred letter path data.
+ * @param centre - Container centre.
+ * @param radius - Container radius.
+ * @returns Path data that fits inside the container.
+ */
+function fitLettersInContainer(kind: string, d: string, centre: number, radius: number): string {
+  let fit = 1
+  for (const edge of flatten(d)) {
+    for (const point of [
+      { x: edge.x1, y: edge.y1 },
+      { x: edge.x2, y: edge.y2 },
+    ]) {
+      const px = point.x - centre
+      const py = point.y - centre
+      if (px === 0 && py === 0) {
+        continue
+      }
+      const limit = containerRadialLimit(kind, px, py, radius) * CONTAINER_CLEARANCE
+      if (limit < fit) {
+        fit = limit
+      }
+    }
+  }
+  if (!Number.isFinite(fit) || fit >= 0.999) {
+    return d
+  }
+  return transformPath(d, fit, centre * (1 - fit), centre * (1 - fit))
+}
+
 /**
  * Draws a monogram.
  *
@@ -102,32 +221,33 @@ export const monogram: Engine = (input: EngineInput): SVGElement[] => {
     const baseScale = singleHeight / font.metrics.capHeight
     const first = letters[0] as string
     const second = letters[1] as string
-    const firstWidth = measureText(font, first, baseScale).width
-    const secondWidth = measureText(font, second, baseScale).width
+    const firstWidth = textInk(font, first, baseScale).width
+    const secondWidth = textInk(font, second, baseScale).width
     // A stacked pair is tall rather than wide, but a hexagon's shoulders can still catch a wide run.
     const available = radius * 2 * innerWidthRatio(kind) * MULTI_LETTER_WIDTH_SAFETY
     const widest = Math.max(firstWidth, secondWidth)
     const fit = widest > available ? available / widest : 1
     const oneScale = baseScale * fit
-    const scaledFirst = measureText(font, first, oneScale).width
-    const scaledSecond = measureText(font, second, oneScale).width
-    // Two cap heights stacked, so the top is one full (scaled) cap above the centre. Subtracting half
-    // a cap put the whole pair half a letter low; the earlier code got this right by accident through
-    // `capHeight / 2`, which is also one half of the *total* two-letter stack.
-    const stackTop = centre - singleHeight * fit
-    elements.push(
-      path(
-        textPath(font, first, centre - scaledFirst / 2, stackTop, oneScale) +
-          textPath(
-            font,
-            second,
-            centre - scaledSecond / 2,
-            stackTop + singleHeight * fit,
-            oneScale
-          ),
-        letterFill
-      )
-    )
+    const step = singleHeight * fit
+    let combined = ''
+    for (const [index, letter] of [first, second].entries()) {
+      const ink = textInk(font, letter, oneScale)
+      // Centre each line on its own ink, not on its advance box, so side bearings cannot make the
+      // upper or lower initial drift off the container axis.
+      const x = -ink.width / 2 - ink.offsetX
+      combined += textPath(font, letter, x, index * step, oneScale)
+    }
+    const bounds = pathBounds(combined)
+    const centred =
+      bounds === null
+        ? combined
+        : transformPath(
+            combined,
+            1,
+            centre - (bounds.minX + bounds.maxX) / 2,
+            centre - (bounds.minY + bounds.maxY) / 2
+          )
+    elements.push(path(fitLettersInContainer(kind, centred, centre, radius), letterFill))
   } else {
     const overlap = layout === 'overlap'
     const natural = measureText(font, letters, scale).width
@@ -155,7 +275,8 @@ export const monogram: Engine = (input: EngineInput): SVGElement[] => {
     const x = centre - ink.width / 2 - ink.offsetX
     // `textPath` takes the top of the caps, so the run is centred by offsetting the cap top.
     const capTop = centre - ink.height / 2 - ink.offsetY
-    elements.push(path(textPath(font, letters, x, capTop, runScale, tracking), letterFill))
+    const raw = textPath(font, letters, x, capTop, runScale, tracking)
+    elements.push(path(fitLettersInContainer(kind, raw, centre, radius), letterFill))
   }
 
   input.mood.notes.push(
