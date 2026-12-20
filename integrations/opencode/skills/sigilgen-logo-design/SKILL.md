@@ -1,0 +1,76 @@
+---
+name: Sigilgen Logo Design
+description: Design deterministic, flat geometric SVG logos and brand kits with the Sigilgen MCP tools.
+---
+
+# Sigilgen Logo Design
+
+Use this skill whenever the user asks for a logo, brand mark, icon mark, wordmark, app icon, brand
+kit or visual identity, or names a concrete object to draw (for example 狐狸/fox, 猫头鹰/owl, 咖啡/coffee).
+
+Sigilgen is a deterministic, offline, flat-geometric SVG generator exposed through the Sigilgen MCP
+server. The MCP server never calls a model or the network. You (the OpenCode model) are the design
+director: you choose the request, inspect previews/QA and, for concepts outside the curated brain,
+author a SymbolRecipe JSON and submit it to the MCP server for validation, preview and caching.
+
+## Tools
+
+In Code Mode the tools live under `tools.sigilgen.*` (for example
+`tools.sigilgen.generate_logo(...)`). Without Code Mode they are exposed as MCP tools named
+`sigilgen_*<tool>`. The tool names are:
+
+- `list_options` — read engines, palettes, fonts, icons, moods, recipes and semantic concepts before
+  pinning an id or choosing a palette.
+- `generate_logo` — generate 1–6 deterministic concepts for a brand name, keywords and optional brief.
+  Returns SVG or a JSON summary.
+- `render_scene`, `render_scenes` — draw explicit flat scenes or edit a generated concept as a
+  `LogoScene`.
+- `measure_scene`, `lint_scene`, `critique_scene` — inspect ink bounds, contrast, centring, balance
+  and geometry issues with field paths.
+- `submit_concept_recipe` — validate, QA-check, preview and cache a new `SymbolRecipe` authored by
+  you when the requested object is not already covered.
+- `export_brand_kit` — build light/dark logos, horizontal/vertical lockups, mono marks, icon mark,
+  icon tile, apple-touch source, maskable icon, safe-area guide, `tokens.css` and `brand-kit.json`.
+- `import_logo` — convert a generated concept into an editable scene document.
+
+## Workflow
+
+1. **Clarify the brief only when needed.** Extract the brand name, keywords, brief and any explicit
+   object to depict. If the user gave a concrete concept (狐狸/fox, 火箭/rocket, 咖啡/coffee), make the
+   literal object visible rather than relying on abstract geometry.
+2. **Browse the brain before pinning.** Call `list_options` for palettes, fonts, icons, moods,
+   recipes or concepts whenever you plan to pass an id. Never invent an id.
+3. **Generate from the curated brain first.** Call `generate_logo` with the name, keywords and brief.
+   Use `variations` (1–6) when the user wants choices and inspect `conceptNotes` and SVG/PNG output.
+   Use `preferences` to hold a chosen palette/font/engine still while other dimensions vary.
+4. **Author a new recipe only when the concept is missing.** Check the concept catalogue first. If
+   the object is novel (for example 猫头鹰/owl):
+   - Write a `SymbolRecipe` JSON with `id` (kebab-case), `title`, bilingual `aliases` including
+     Chinese, `tags`, `paletteIds` and 1–3 `variants`.
+   - Shapes are polygons, circles, ellipses and rectangles on a 0..100 grid, painted with palette
+     roles (`primary`, `secondary`, `accent`, `highlight`, `background`, `none`); optional stroke,
+     strokeWidth and opacity. Use 3–24 shapes per variant, all coordinates 0..100, keep the silhouette
+     centred around (50, 50), and avoid text, gradients, filters or external references.
+   - Call `submit_concept_recipe({ recipe, save: false })` for a draft. If the result is an error,
+     read the JSON `path`, `review` and `feedback`, fix the geometry and resubmit. If a PNG preview is
+     returned and you can view images, inspect whether the silhouette reads as the requested object.
+   - Once deterministic QA passes, call `submit_concept_recipe({ recipe, save: true })` to cache the
+     recipe in `~/.sigilgen/recipes.json` (or `SIGILGEN_RECIPE_CACHE`). Then call `generate_logo` with
+     the concept id or any alias to render it deterministically. Do not shadow curated ids and do not
+     hand-edit the cache file.
+5. **Check the result.** For custom layouts or refinements use `render_scene` plus
+   `critique_scene` / `measure_scene` / `lint_scene`. For a complete identity, call `export_brand_kit`
+   and report the asset files or SVG content.
+6. **Report what was made.** Summarise the final engine, palette, typeface, concept/variant and note
+   whether a recipe was newly cached. Mention that identical input plus the same cache produces
+   byte-identical SVG and that rendering stays offline and deterministic.
+
+## Guardrails
+
+- Never claim Sigilgen called an LLM or the network; model inference happens in OpenCode, not in the
+  MCP server.
+- Never write secrets or API keys into a recipe, scene, brand kit or cache.
+- Keep designed output flat: no gradients, filters, masks, embedded images, scripts or event
+  handlers. Use palette roles instead of arbitrary colours whenever possible.
+- Do not modify curated brain files or commit the local recipe cache; use `submit_concept_recipe` for
+  new recipes.

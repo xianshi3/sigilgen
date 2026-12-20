@@ -59,6 +59,18 @@ is deployed next to the published library rather than inside the bundler. Build 
 (`pnpm build`) after any library change; the package README says so once, here says it again because a
 stale `dist/` is the one failure mode this arrangement has.
 
+`apps/opencode-plugin` is the official OpenCode V2 server plugin package. It registers the
+`sigilgen-logo-design` skill, `/sigilgen` command, `logo-designer` agent and local `sigilgen` MCP
+server automatically. It has its own `package.json`, lockfile and gate, depends on `@opencode/plugin`
+and links to `@sigilgen/mcp` (`link:../mcp`), and never calls a model or network. The copyable skill
+and manual MCP-only OpenCode configuration live in `integrations/opencode/`.
+
+| Task                         | Command                                     |
+| ---------------------------- | ------------------------------------------- |
+| Install OpenCode plugin deps | `pnpm --dir apps/opencode-plugin install`   |
+| OpenCode plugin test         | `pnpm --dir apps/opencode-plugin test`      |
+| OpenCode plugin CI gate      | `pnpm --dir apps/opencode-plugin run check` |
+
 `apps/desktop` is the third separate package: an Electron shell whose renderer **is** `apps/web`. Its
 build points Vite at the studio's source, so the desktop app cannot drift from the browser app. It has
 its own `package.json`, lockfile and gate, and the root gate does not cover it.
@@ -215,33 +227,36 @@ These are enforced by `apps/web` tests, and they are about what a reader sees ra
 
 ## New Code Placement Rules
 
-| Change type             | Directory             |
-| ----------------------- | --------------------- |
-| New rendering engine    | `src/engines/`        |
-| Scene document/renderer | `src/scene.ts`        |
-| New decision resolver   | `src/resolvers/`      |
-| New brain data          | `src/brain/`          |
-| Semantic concept index  | `src/concepts.ts`     |
-| Core pipeline stage     | `src/`                |
-| New test                | `tests/`              |
-| Studio component        | `apps/web/src/`       |
-| Studio test             | `apps/web/tests/`     |
-| MCP server code         | `apps/mcp/src/`       |
-| MCP server test         | `apps/mcp/tests/`     |
-| Desktop main/preload    | `apps/desktop/src/`   |
-| Desktop test            | `apps/desktop/tests/` |
-| Build-time tooling      | `scripts/`            |
-| Vendored font           | `assets/fonts/`       |
+| Change type             | Directory                     |
+| ----------------------- | ----------------------------- |
+| New rendering engine    | `src/engines/`                |
+| Scene document/renderer | `src/scene.ts`                |
+| New decision resolver   | `src/resolvers/`              |
+| New brain data          | `src/brain/`                  |
+| Semantic concept index  | `src/concepts.ts`             |
+| Core pipeline stage     | `src/`                        |
+| New test                | `tests/`                      |
+| Studio component        | `apps/web/src/`               |
+| Studio test             | `apps/web/tests/`             |
+| MCP server code         | `apps/mcp/src/`               |
+| MCP server test         | `apps/mcp/tests/`             |
+| OpenCode plugin code    | `apps/opencode-plugin/src/`   |
+| OpenCode plugin test    | `apps/opencode-plugin/tests/` |
+| OpenCode skill/config   | `integrations/opencode/`      |
+| Desktop main/preload    | `apps/desktop/src/`           |
+| Desktop test            | `apps/desktop/tests/`         |
+| Build-time tooling      | `scripts/`                    |
+| Vendored font           | `assets/fonts/`               |
 
 ## Testing Rules
 
 - Location: `tests/` for the library, `apps/web/tests/` for the studio, `apps/desktop/tests/` for the
-  shell
+  shell, `apps/mcp/tests/` for the MCP server and `apps/opencode-plugin/tests/` for the OpenCode plugin
 - Naming: `<module-name>.test.ts` (mirrors the module under test); `.test.tsx` where JSX is involved
-- Framework: Vitest 3 in all three, pinned to the same major — a second runner version is a trapdoor
+- Framework: Vitest 3 in every package with a test suite — a second runner version is a trapdoor
 - The library suite runs in `node`; the studio suite runs in `jsdom` and covers persistence, clipboard
-  and locale, which are unreachable from the library's environment; the desktop suite runs in `node`
-  and covers the pure geometry, validation and localization rules behind the window
+  and locale, which are unreachable from the library's environment; the desktop, MCP and OpenCode
+  plugin suites run in `node` and cover the pure geometry, validation, cache and transform rules
 - Use `vi.fn()` for spies, `vi.mock()` only when a real mock would be brittle
 
 Required test coverage:
@@ -262,22 +277,23 @@ Required test coverage:
 
 ## Documentation Sync Points
 
-| If you change                  | You must update                                          |
-| ------------------------------ | -------------------------------------------------------- |
-| Engine logic or engine list    | `docs/design/001-logo-engine-architecture.md`            |
-| Public API                     | JSDoc in `src/` **and** the API section of `README.md`   |
-| CLI flags                      | the CLI table in `README.md`                             |
-| Brain schema                   | `docs/design/` and the types in `src/types.ts`           |
-| Scene schema or renderer       | `docs/design/004-scene-document.md` and the scene types  |
-| Icon set or its licence        | `src/brain/icons.README.md`, `CHANGELOG.md`, `README.md` |
-| Architecture decisions         | a new ADR in `docs/architecture/decisions/`              |
-| Dependencies or toolchain      | this file                                                |
-| Studio behaviour or tooling    | `apps/web/README.md` and this file                       |
-| Desktop behaviour or tooling   | `apps/desktop/README.md` and this file                   |
-| MCP tools or resources         | `apps/mcp/README.md` and the MCP section of `README.md`  |
-| AI synthesis or recipe cache   | `docs/design/005-concept-synthesis.md` and MCP README    |
-| Recipe cache or `extraRecipes` | `docs/design/002-brain-schema.md` and README API section |
-| Rendering output               | `pnpm run docs:images`, which redraws the README art     |
+| If you change                  | You must update                                                                |
+| ------------------------------ | ------------------------------------------------------------------------------ |
+| Engine logic or engine list    | `docs/design/001-logo-engine-architecture.md`                                  |
+| Public API                     | JSDoc in `src/` **and** the API section of `README.md`                         |
+| CLI flags                      | the CLI table in `README.md`                                                   |
+| Brain schema                   | `docs/design/` and the types in `src/types.ts`                                 |
+| Scene schema or renderer       | `docs/design/004-scene-document.md` and the scene types                        |
+| Icon set or its licence        | `src/brain/icons.README.md`, `CHANGELOG.md`, `README.md`                       |
+| Architecture decisions         | a new ADR in `docs/architecture/decisions/`                                    |
+| Dependencies or toolchain      | this file                                                                      |
+| Studio behaviour or tooling    | `apps/web/README.md` and this file                                             |
+| Desktop behaviour or tooling   | `apps/desktop/README.md` and this file                                         |
+| MCP tools or resources         | `apps/mcp/README.md` and the MCP section of `README.md`                        |
+| OpenCode plugin/skill          | `apps/opencode-plugin/README.md`, `integrations/opencode/README.md` and README |
+| AI synthesis or recipe cache   | `docs/design/005-concept-synthesis.md` and MCP README                          |
+| Recipe cache or `extraRecipes` | `docs/design/002-brain-schema.md` and README API section                       |
+| Rendering output               | `pnpm run docs:images`, which redraws the README art                           |
 
 ## Generated Files
 

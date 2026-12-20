@@ -16,6 +16,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `preferences.mode`), prefers the recipe's palette pool, and draws the object the brand names instead
   of a generic mood pictogram. A Han-only name with a matching recipe works even when its characters
   sit outside the curated font subset, drawn as a symbol without type.
+- **Official OpenCode integration.** `apps/opencode-plugin` is an OpenCode V2 server plugin that
+  registers the `sigilgen-logo-design` skill, `/sigilgen` command, `logo-designer` primary agent and
+  the local Sigilgen MCP server automatically (skipped if `sigilgen` is already configured). The
+  copyable skill and manual MCP-only configuration live under `integrations/opencode/`. OpenCode
+  uses its own model; Sigilgen stays offline and calls no model or network. See
+  [integrations/opencode/README.md](integrations/opencode/README.md) and
+  [apps/opencode-plugin/README.md](apps/opencode-plugin/README.md).
 - **MCP-native concept synthesis and recipe cache.** The MCP server gains `submit_concept_recipe`
   and the pure helpers in `src/synthesis.ts`: the MCP client's own model authors a flat-geometry
   `SymbolRecipe`, while the offline server validates it with field paths, runs deterministic

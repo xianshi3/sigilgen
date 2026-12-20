@@ -34,12 +34,14 @@ Each ADR records a decision that was not obvious, including the alternatives tha
 
 ## Clients
 
-| Document                                                     | What it covers                                                         |
-| ------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| [../apps/web/README.md](../apps/web/README.md)               | The browser studio: layout contract, panels, tests and dev commands    |
-| [../apps/desktop/README.md](../apps/desktop/README.md)       | The desktop client: window behaviour, native bridge, packaging         |
-| [../apps/desktop/CHANGELOG.md](../apps/desktop/CHANGELOG.md) | Desktop release history                                                |
-| [releases/desktop-0.1.0.md](releases/desktop-0.1.0.md)       | Download, install notes and verification for the first desktop release |
+| Document                                                                 | What it covers                                                           |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| [../apps/web/README.md](../apps/web/README.md)                           | The browser studio: layout contract, panels, tests and dev commands      |
+| [../apps/opencode-plugin/README.md](../apps/opencode-plugin/README.md)   | The official OpenCode plugin: skill, command, agent and MCP registration |
+| [../integrations/opencode/README.md](../integrations/opencode/README.md) | OpenCode install/config examples and the manual MCP + skill setup        |
+| [../apps/desktop/README.md](../apps/desktop/README.md)                   | The desktop client: window behaviour, native bridge, packaging           |
+| [../apps/desktop/CHANGELOG.md](../apps/desktop/CHANGELOG.md)             | Desktop release history                                                  |
+| [releases/desktop-0.1.0.md](releases/desktop-0.1.0.md)                   | Download, install notes and verification for the first desktop release   |
 
 ## Concepts worth understanding
 

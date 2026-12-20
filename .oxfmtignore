@@ -21,3 +21,7 @@ apps/web/node_modules
 # The MCP server is a package of its own, with its own formatter run.
 apps/mcp/dist
 apps/mcp/node_modules
+
+# The OpenCode plugin is a package of its own, with its own formatter run.
+apps/opencode-plugin/dist
+apps/opencode-plugin/node_modules

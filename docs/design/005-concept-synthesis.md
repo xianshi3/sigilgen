@@ -153,7 +153,18 @@ environment variable involved; there are no model or provider variables.
 There are no API keys or provider settings in Sigilgen: model inference belongs to the MCP host that
 the user already runs.
 
-## 8. Limitations and next steps
+## 8. Client packaging
+
+`apps/opencode-plugin` is the official OpenCode V2 server plugin around this pipeline. On setup it
+registers the `sigilgen-logo-design` skill (the same workflow as
+`integrations/opencode/skills/sigilgen-logo-design/SKILL.md`), the `/sigilgen` command, the
+`logo-designer` primary agent and the local `sigilgen` MCP server (unless already configured or
+disabled through plugin option `mcp: false`). It resolves the server from its `@sigilgen/mcp`
+dependency or from `mcpCommand`, performs no network/model calls, and disposes all registrations on
+unload. The copyable skill and manual MCP-only `opencode.jsonc` templates live in
+`integrations/opencode/`.
+
+## 9. Limitations and next steps
 
 - Synthesis is driven by the MCP client model calling `submit_concept_recipe`; the browser Studio's
   automatic generation still uses only the curated brain and, in a later stage, can load the same

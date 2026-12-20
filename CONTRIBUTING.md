@@ -41,6 +41,12 @@ pnpm --dir apps/web dev       # the studio on http://localhost:5173
 pnpm --dir apps/desktop install   # the Electron client
 pnpm --dir apps/desktop run check # its own gate
 pnpm --dir apps/desktop dev       # Electron + studio HMR
+
+pnpm --dir apps/mcp install              # the MCP server
+pnpm --dir apps/mcp run check            # its own gate
+
+pnpm --dir apps/opencode-plugin install  # the OpenCode plugin
+pnpm --dir apps/opencode-plugin run check # its own gate
 ```
 
 `pnpm run links` creates `CLAUDE.md`, `.cursorrules`, `.windsurfrules` and
@@ -53,10 +59,15 @@ root `pnpm run check` does not cover it, so a change that touches the studio has
 source rather than its build output, so a change in the library is a change in the studio with no
 rebuild in between.
 
-`apps/desktop` is the third package and uses the studio source as its renderer. It has its own
+`apps/desktop` is the first-party Electron package and uses the studio source as its renderer. It has its own
 lockfile and gate (`pnpm --dir apps/desktop run check`), and a change to `apps/web` is also a change to
 the desktop app. Packaging and release steps are in
 [apps/desktop/README.md](apps/desktop/README.md#releasing).
+
+`apps/mcp` and `apps/opencode-plugin` are separate packages too. The OpenCode plugin resolves the
+MCP server from its `@sigilgen/mcp` dependency and registers the skill, `/sigilgen` command,
+`logo-designer` agent and local MCP server. See
+[integrations/opencode/README.md](integrations/opencode/README.md).
 
 ## Everyday Commands
 
@@ -97,6 +108,9 @@ the desktop app. Packaging and release steps are in
 | Studio test                | `apps/web/tests/<area>.test.ts`                              |
 | Desktop shell code         | `apps/desktop/src/`                                          |
 | Desktop test               | `apps/desktop/tests/<module-name>.test.ts`                   |
+| OpenCode plugin code       | `apps/opencode-plugin/src/`                                  |
+| OpenCode plugin test       | `apps/opencode-plugin/tests/<module-name>.test.ts`           |
+| OpenCode skill/config      | `integrations/opencode/`                                     |
 | New CLI flag               | `src/cli.ts` plus the README CLI table                       |
 | Public API change          | JSDoc in `src/` plus the README API section                  |
 

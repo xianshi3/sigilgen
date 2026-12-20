@@ -1,0 +1,52 @@
+{
+  "name": "@sigilgen/opencode-plugin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OpenCode plugin for Sigilgen: registers the official logo-design skill, /sigilgen command, agent and Sigilgen MCP server.",
+  "homepage": "https://github.com/xianshi3/sigilgen#readme",
+  "license": "MIT",
+  "author": "xianshi3 <vm1784257751@foxmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xianshi3/sigilgen.git",
+    "directory": "apps/opencode-plugin"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint .",
+    "lint:fix": "oxlint --fix .",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "test": "vitest run",
+    "check": "pnpm run lint && pnpm run format:check && pnpm run typecheck && pnpm run test && pnpm run build"
+  },
+  "dependencies": {
+    "@opencode/plugin": "^2.6.5",
+    "@sigilgen/mcp": "link:../mcp"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "oxfmt": "^0.72.0",
+    "oxlint": "^1.87.0",
+    "typescript": "^5.9.2",
+    "vitest": "^3.2.7"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

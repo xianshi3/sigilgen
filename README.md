@@ -26,6 +26,7 @@
   <a href="#desktop-app">Desktop</a> ·
   <a href="#cli">CLI</a> ·
   <a href="#mcp-server">MCP</a> ·
+  <a href="#opencode">OpenCode</a> —
   <a href="#api">API</a> ·
   <a href="docs/README.md">Docs</a>
 </p>
@@ -84,6 +85,10 @@ every one of them is reported back to you in words.
   runs scene QA, returns SVG/PNG previews for the host model to inspect, and caches the accepted
   recipe. Cached recipes join `generate_logo` and the CLI as ordinary deterministic brain recipes;
   Sigilgen itself never needs an API key or calls a model or the network.
+- **Official OpenCode plugin and skill.** `apps/opencode-plugin` is an OpenCode V2 server plugin
+  that registers the `sigilgen-logo-design` skill, `/sigilgen` command, `logo-designer` agent and
+  local Sigilgen MCP server automatically. OpenCode's own model drives the workflow; Sigilgen stays
+  offline. A copyable skill and manual MCP-only config live in `integrations/opencode/`.
 - **Unicode-safe.** Type, geometry and colour names are all Unicode-aware.
 
 ## Six concepts from one call
@@ -336,6 +341,38 @@ always returns the same bytes.
 See [apps/mcp/README.md](apps/mcp/README.md) for the tool schema, client configuration and the
 package's own commands. The server keeps its dependencies — the official MCP SDK and `zod` — in that
 package; the root library still has none.
+
+## OpenCode
+
+`apps/opencode-plugin` is the official OpenCode V2 plugin, and `integrations/opencode/` carries the
+copyable skill and configuration examples. Build the packages, then add the plugin to `opencode.jsonc`:
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["/absolute/path/to/Sigilgen/apps/opencode-plugin"],
+}
+```
+
+The plugin registers:
+
+| Kind       | Id / name              | Purpose                                                              |
+| ---------- | ---------------------- | -------------------------------------------------------------------- |
+| Skill      | `sigilgen-logo-design` | Design/synthesis workflow: options, generation, QA, export.          |
+| Command    | `/sigilgen`            | Injects the workflow prompt with the typed request into the session. |
+| Agent      | `logo-designer`        | Primary agent focused on Sigilgen logo work.                         |
+| MCP server | `sigilgen`             | Local `apps/mcp` server, skipped if already configured.              |
+
+```text
+/sigilgen 咖啡店 Coffee — warm, artisan, 拿铁色
+```
+
+OpenCode's configured model authors and revises logos; the Sigilgen MCP server validates recipes,
+runs deterministic QA, returns previews and caches accepted results. No API key is needed and
+Sigilgen never calls a model or network. See
+[integrations/opencode/README.md](integrations/opencode/README.md) for plugin options, the manual
+MCP + skill setup and troubleshooting; [apps/opencode-plugin/README.md](apps/opencode-plugin/README.md)
+covers the package's commands and tests.
 
 ## API
 
@@ -673,9 +710,10 @@ pnpm run links    # create the AI tool symlinks
 pnpm run check    # lint, format check, typecheck, tests
 ```
 
-The studio and the desktop shell are separate packages with their own gates, so a change that touches
-`apps/web` also needs `pnpm --dir apps/web run check`, and a change that touches `apps/desktop` also
-needs `pnpm --dir apps/desktop run check`.
+The studio, the MCP server, the OpenCode plugin and the desktop shell are separate packages with
+their own gates, so a change that touches one of them needs its own gate as well:
+`pnpm --dir apps/web run check`, `pnpm --dir apps/mcp run check`,
+`pnpm --dir apps/opencode-plugin run check` and `pnpm --dir apps/desktop run check`.
 
 ## Security
 
