@@ -36,7 +36,9 @@ for installation, configuration examples and the MCP-only alternative.
 
 - `mcp` (`boolean`, default `true`): set `false` to leave OpenCode's MCP configuration untouched.
 - `mcpCommand` (`string[]`): override the local MCP server argv. By default the plugin resolves
-  `@sigilgen/mcp/package.json` and runs `dist/index.js` with the current Node executable.
+  `@sigilgen/mcp/package.json` and runs `dist/index.js` with Node. It uses the current Node binary
+  when the plugin runs under Node, and `node` from `PATH` inside OpenCode's bundled runtime (where
+  `process.execPath` is the OpenCode binary, not Node).
 
 ## Scripts
 

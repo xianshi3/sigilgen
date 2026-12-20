@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
-import plugin, { resolveMcpCommand, type SigilgenPluginOptions } from '../src/index.js'
+import plugin, {
+  resolveMcpCommand,
+  resolveNodeExecutable,
+  type SigilgenPluginOptions,
+} from '../src/index.js'
 import {
   AGENT_ID,
   AGENT_INSTRUCTIONS,
@@ -123,9 +127,20 @@ describe('resolveMcpCommand', () => {
     ])
   })
 
-  it('defaults to the installed @sigilgen/mcp server entry', () => {
-    const command = resolveMcpCommand({ mcpCommand: [''] })
-    expect(command[0]).toBe(process.execPath)
+  it('defaults to the installed @sigilgen/mcp server entry under Node', () => {
+    const command = resolveMcpCommand({ mcpCommand: [''] }, 'C:\\Program Files\\nodejs\\node.exe')
+    expect(command[0]).toBe('C:\\Program Files\\nodejs\\node.exe')
+    expect(command[1]?.replaceAll('\\', '/')).toMatch(/apps\/mcp\/dist\/index\.js$/)
+  })
+
+  it('falls back to node from PATH inside a bundled OpenCode runtime', () => {
+    expect(resolveNodeExecutable('C:\\Program Files\\OpenCode\\opencode.exe')).toBe('node')
+    expect(resolveNodeExecutable('/usr/local/bin/opencode')).toBe('node')
+    expect(resolveNodeExecutable('/usr/local/bin/node')).toBe('/usr/local/bin/node')
+    expect(resolveNodeExecutable('C:\\nodejs\\nodejs.exe')).toBe('C:\\nodejs\\nodejs.exe')
+
+    const command = resolveMcpCommand({}, 'C:\\Program Files\\OpenCode\\opencode.exe')
+    expect(command[0]).toBe('node')
     expect(command[1]?.replaceAll('\\', '/')).toMatch(/apps\/mcp\/dist\/index\.js$/)
   })
 })

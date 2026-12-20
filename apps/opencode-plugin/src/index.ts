@@ -12,7 +12,7 @@
  */
 
 import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { Plugin, Skill, type Mcp } from '@opencode/plugin'
 import {
   AGENT_DESCRIPTION,
@@ -35,12 +35,32 @@ export interface SigilgenPluginOptions {
 }
 
 /**
+ * Chooses the executable that should run the JavaScript MCP server.
+ *
+ * Inside OpenCode's bundled runtime `process.execPath` is the OpenCode binary, not Node, so the
+ * server must be launched through `node` from `PATH` instead.
+ *
+ * @param execPath - Runtime executable to inspect; defaults to `process.execPath`.
+ * @returns The Node executable to place at the head of the MCP command.
+ */
+export function resolveNodeExecutable(execPath: string = process.execPath): string {
+  const name = basename(execPath.replaceAll('\\', '/'))
+    .toLowerCase()
+    .replace(/\.exe$/, '')
+  return name === 'node' || name === 'nodejs' ? execPath : 'node'
+}
+
+/**
  * Resolves the command that launches the local Sigilgen MCP server.
  *
  * @param options - Plugin options from OpenCode.
+ * @param execPath - Runtime executable to inspect; defaults to `process.execPath`.
  * @returns The argv array for the local MCP server process.
  */
-export function resolveMcpCommand(options: SigilgenPluginOptions): string[] {
+export function resolveMcpCommand(
+  options: SigilgenPluginOptions,
+  execPath: string = process.execPath
+): string[] {
   const configured = options.mcpCommand
   if (
     Array.isArray(configured) &&
@@ -52,7 +72,7 @@ export function resolveMcpCommand(options: SigilgenPluginOptions): string[] {
   try {
     const require = createRequire(import.meta.url)
     const manifest = require.resolve('@sigilgen/mcp/package.json')
-    return [process.execPath, join(dirname(manifest), 'dist', 'index.js')]
+    return [resolveNodeExecutable(execPath), join(dirname(manifest), 'dist', 'index.js')]
   } catch {
     return ['sigilgen-mcp']
   }
