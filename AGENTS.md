@@ -240,6 +240,15 @@ These are enforced by `apps/web` tests, and they are about what a reader sees ra
   `saveCurrentDocument`: the document in the draw workspace, the edited SVG in the generator. The
   recent list lives in the store, not in the panel, because all three routes update it. A cancelled
   dialog is not a save.
+- **Open has one validated route.** The File section's Open button and the desktop File > Open menu
+  share `openSceneDocument`/parse and switch to the draw workspace with the same recent-list update;
+  the store holds the last scene-file error so both routes can show it. Do not add a second desktop
+  file reader that skips the shape check.
+- **Brand directions are hypotheses, not assets.** The Directions panel sends only complete rows
+  (title and meaning) to `generateBrandDirections`, applies the shared studio controls to every
+  direction, persists the drafts and the explore switch like the design, and shows each concept's
+  `basis` and QA in the inspector. Concept edits are keyed by `directionId:seed` because two
+  directions can share the generator's seed fingerprint; never key them by raw seed alone.
 
 ### Determinism Rules
 

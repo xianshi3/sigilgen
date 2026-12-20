@@ -150,9 +150,11 @@ npx sigilgen --name "Acme" --keywords "tech, minimal"
 ## Studio
 
 `apps/web` is a bilingual browser interface for the same generator: type a name, pick a concept, hold
-the decisions you like still while the rest vary, and copy or download the SVG. It also has a **Draw**
-workspace: import the generated mark as editable paths, add rectangles, ellipses, stars, rings, text
-and pictograms, move them with alignment guides, and save the scene as JSON or SVG.
+the decisions you like still while the rest vary, and copy or download the SVG. The **Brand directions**
+section lets you write meaning or positioning hypotheses and explores each as labelled algorithmic
+concepts with their basis and QA in the inspector. It also has a **Draw** workspace: import the
+generated mark as editable paths, add rectangles, ellipses, stars, rings, text and pictograms, move
+them with alignment guides, and save the scene as JSON or SVG.
 
 ![The Sigilgen studio](docs/images/studio-v.jpg)
 
@@ -178,8 +180,9 @@ separate package with its own gate — the root `pnpm run check` does not cover 
 ## Desktop app
 
 `apps/desktop` is the desktop client: the same studio, wrapped in an Electron shell with native window
-controls, a localized application menu, a real Save dialog, a clipboard that works outside a secure
-context, and window geometry that survives a restart. It runs on Windows, macOS and Linux.
+controls, a localized application menu, native Open/Save dialogs for scene documents and SVGs, a
+clipboard that works outside a secure context, and window geometry that survives a restart. It runs on
+Windows, macOS and Linux.
 
 ![The Sigilgen desktop client](docs/images/desktop-v.png)
 

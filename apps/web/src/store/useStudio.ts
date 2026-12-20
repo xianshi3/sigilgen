@@ -9,6 +9,8 @@ import {
   type SceneElement,
 } from '@sigilgen/scene'
 import type { StudioConfig } from '../lib/generate'
+import { MAX_DIRECTIONS, type DirectionDraft } from '../lib/directions'
+import type { SceneFileErrorCode } from '../lib/sceneFile'
 import { emptyEdit, type PartEdit } from '../lib/svgParts'
 import {
   applyScenePatch,
@@ -260,6 +262,64 @@ function sanitiseScene(value: unknown): LogoScene | null {
   }
 }
 
+/**
+ * Repairs persisted direction drafts.
+ *
+ * A hand-edited draft list, or one written by an older build, must not crash the first render or send
+ * malformed rows to the library. Invalid ids are dropped, duplicate ids are dropped, and the list is
+ * capped at the library's per-call limit.
+ *
+ * @param value - The persisted drafts value, of unknown shape.
+ * @returns A clean, bounded list of drafts.
+ */
+function sanitiseDirections(value: unknown): DirectionDraft[] {
+  if (!Array.isArray(value)) {
+    return []
+  }
+  const out: DirectionDraft[] = []
+  const seen = new Set<string>()
+  for (const entry of value) {
+    if (typeof entry !== 'object' || entry === null) {
+      continue
+    }
+    const raw = entry as Partial<DirectionDraft>
+    if (
+      typeof raw.id !== 'string' ||
+      !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(raw.id) ||
+      seen.has(raw.id)
+    ) {
+      continue
+    }
+    seen.add(raw.id)
+    out.push({
+      id: raw.id,
+      title: typeof raw.title === 'string' ? raw.title : '',
+      meaning: typeof raw.meaning === 'string' ? raw.meaning : '',
+    })
+    if (out.length === MAX_DIRECTIONS) {
+      break
+    }
+  }
+  return out
+}
+
+/**
+ * Picks the next free direction id from the existing list.
+ *
+ * @param directions - Drafts already in the list.
+ * @returns A kebab-case id that is not in use.
+ */
+function nextDirectionId(directions: readonly DirectionDraft[]): string {
+  let highest = 0
+  for (const direction of directions) {
+    const match = /^direction-(\d+)$/.exec(direction.id)
+    if (match !== null) {
+      highest = Math.max(highest, Number(match[1]))
+    }
+  }
+  return `direction-${highest + 1}`
+}
+
 export interface StudioState extends StudioConfig {
   activeConcept: number
   backdrop: Backdrop
@@ -267,6 +327,11 @@ export interface StudioState extends StudioConfig {
   zoom: Zoom
   leftPanelOpen: boolean
   rightPanelOpen: boolean
+
+  /** The brand directions drafted for algorithmic exploration. */
+  directions: DirectionDraft[]
+  /** Whether the Generate workspace is exploring {@link directions} instead of a single request. */
+  directionsMode: boolean
 
   /**
    * Whether the stage is in edit mode.
@@ -294,6 +359,8 @@ export interface StudioState extends StudioConfig {
   scene: LogoScene | null
   /** The selected scene element's id, or `null`. */
   sceneSelection: string | null
+  /** The last scene file the reader tried to open failed for this reason, or `null`. */
+  sceneFileError: SceneFileErrorCode | null
   /** All selected scene element ids, including group children; `sceneSelection` is the primary. */
   sceneSelectionIds: string[]
   /** The shape tool armed for the next canvas click. */
@@ -308,6 +375,14 @@ export interface StudioState extends StudioConfig {
   recentFiles: RecentFile[]
 
   setField: <K extends keyof StudioConfig>(key: K, value: StudioConfig[K]) => void
+  /** Appends a blank direction draft, up to {@link MAX_DIRECTIONS}. */
+  addDirection: () => void
+  /** Patches one direction draft's title or meaning. */
+  updateDirection: (id: string, patch: Partial<Pick<DirectionDraft, 'title' | 'meaning'>>) => void
+  /** Removes one direction draft. */
+  removeDirection: (id: string) => void
+  /** Turns direction exploration on or off for the Generate workspace. */
+  setDirectionsMode: (on: boolean) => void
   setActiveConcept: (index: number) => void
   setBackdrop: (backdrop: Backdrop) => void
   setTheme: (theme: ThemePreference) => void
@@ -375,6 +450,8 @@ export interface StudioState extends StudioConfig {
   /** Sets the document title, used for file names. */
   setSceneTitle: (title: string) => void
   setSceneTool: (tool: SceneTool) => void
+  /** Records why a scene file could not be opened, or clears it with `null`. */
+  setSceneFileError: (error: SceneFileErrorCode | null) => void
   selectSceneElement: (id: string | null, additive?: boolean) => void
   addSceneElement: (element: SceneElement) => void
   /** Patches one element without touching history; wrap a gesture in {@link beginEdit}. */
@@ -471,6 +548,8 @@ type PersistedStudio = Pick<
   | 'snap'
   | 'mode'
   | 'scene'
+  | 'directions'
+  | 'directionsMode'
 >
 
 /**
@@ -505,6 +584,9 @@ function persisted(state: StudioState): PersistedStudio {
     // A drawing is the reader's work, and the workspace they left it in is part of returning to it.
     mode: state.mode,
     scene: state.scene,
+    // Meaning hypotheses are the reader's own wording, so they survive a reload like the brand name.
+    directions: state.directions,
+    directionsMode: state.directionsMode,
   }
 }
 
@@ -519,6 +601,8 @@ export const useStudio = create<StudioState>()(
       zoom: 'fit',
       leftPanelOpen: INITIAL_PANELS_OPEN,
       rightPanelOpen: INITIAL_PANELS_OPEN,
+      directions: [],
+      directionsMode: false,
 
       editMode: false,
       snap: true,
@@ -532,6 +616,7 @@ export const useStudio = create<StudioState>()(
       sceneSelection: null,
       sceneSelectionIds: [],
       sceneTool: 'select',
+      sceneFileError: null,
       recentFiles: loadRecentFiles(),
 
       setField: (key, value) => {
@@ -553,6 +638,32 @@ export const useStudio = create<StudioState>()(
           }
         }
       },
+
+      addDirection: () =>
+        set(state =>
+          state.directions.length >= MAX_DIRECTIONS
+            ? state
+            : {
+                directions: [
+                  ...state.directions,
+                  { id: nextDirectionId(state.directions), title: '', meaning: '' },
+                ],
+              }
+        ),
+
+      updateDirection: (id, patch) =>
+        set(state => ({
+          directions: state.directions.map(direction =>
+            direction.id === id ? { ...direction, ...patch } : direction
+          ),
+        })),
+
+      removeDirection: id =>
+        set(state => ({
+          directions: state.directions.filter(direction => direction.id !== id),
+        })),
+
+      setDirectionsMode: on => set({ directionsMode: on }),
 
       setActiveConcept: index => set({ activeConcept: index }),
 
@@ -697,6 +808,8 @@ export const useStudio = create<StudioState>()(
 
       setMode: mode => set({ mode }),
 
+      setSceneFileError: sceneFileError => set({ sceneFileError }),
+
       createScene: paletteId => {
         // The first blank canvas is not a gesture: entering the workspace creates it. Replacing an
         // existing drawing is a gesture, and can be undone.
@@ -709,6 +822,7 @@ export const useStudio = create<StudioState>()(
           sceneSelection: null,
           sceneSelectionIds: [],
           sceneTool: 'select',
+          sceneFileError: null,
         })
       },
 
@@ -722,6 +836,7 @@ export const useStudio = create<StudioState>()(
           sceneSelection: null,
           sceneSelectionIds: [],
           sceneTool: 'select',
+          sceneFileError: null,
         })
       },
 
@@ -735,6 +850,7 @@ export const useStudio = create<StudioState>()(
           sceneSelection: null,
           sceneSelectionIds: [],
           sceneTool: 'select',
+          sceneFileError: null,
         })
       },
 
@@ -992,6 +1108,9 @@ export const useStudio = create<StudioState>()(
           mode: state.mode === 'draw' ? 'draw' : 'generate',
           edits: sanitiseEdits(state.edits),
           scene: sanitiseScene(state.scene),
+          directions: sanitiseDirections(state.directions),
+          directionsMode: state.directionsMode === true,
+          sceneFileError: null,
           // Selection and the armed tool are transient; a stale id from another session would point at
           // nothing and an armed shape tool would make the first click create an accidental element.
           sceneSelection: null,

@@ -9,6 +9,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Studio brand directions and grounding.** The Studio's Generate workspace gains a **Brand
+  directions** panel: draft up to 12 meaning/positioning hypotheses (persisted with the design), and
+  when at least one row has a title and meaning, the Explore switch renders them through
+  `generateBrandDirections` with the shared design controls. Concepts are captioned by direction in the
+  strip; the inspector shows every concept's grounding **Basis** plus a **Direction** section with the
+  hypothesis, QA pass/fail, coverage, balance, issues and procedural-fallback note. Edits are keyed by
+  direction-scoped `conceptKey` so directions sharing a generator seed do not collide.
+- **Desktop Open Scene.** The desktop client's File menu gains Open Scene (`Cmd/Ctrl+O`) and the
+  File section's Open button uses the same native Open dialog through the validated IPC bridge; the
+  main process reads and checks the scene shape and size before the studio parses it, switches to Draw
+  and updates the recent list. A refused file is reported in the Draw workspace's File section.
 - **Algorithmic brand directions without per-logo pre-made assets.** `LogoResult.basis` reports whether a
   concept matched a `concept`, a non-neutral `mood`, was driven by explicit `direction` controls or a
   procedural fallback, or is a direct call's `neutral` output. `generateBrandDirections` renders
@@ -81,6 +92,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Scene check issue dots are painted.** The issue severity dots in the Draw inspector referenced
+  undefined `--destructive`, `--warning` and `--muted-foreground` variables; they now use the defined
+  ink tokens so markers are visible in both themes.
 - **Hybrid recipe marks no longer cross their ring.** In the recipe engine's `hybrid` presentation the
   ring was sized from a nominal layout box while icons and recipe variants filled that square, so a
   wide-based mark such as the `coffee-cup` pictogram extended into the ring band on alternating

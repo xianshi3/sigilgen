@@ -10,7 +10,10 @@
 export type DesktopPlatform = 'win32' | 'darwin' | 'linux'
 
 /** Commands the native menu can send to the studio. */
-export type MenuAction = 'save' | 'undo' | 'redo'
+export type MenuAction = 'open' | 'save' | 'undo' | 'redo'
+
+/** Why a scene document could not be opened, when the file was refused rather than cancelled. */
+export type OpenErrorCode = 'json' | 'shape' | 'size'
 
 /** Colours the Windows title-bar overlay should be repainted with. */
 export interface TitlebarTheme {
@@ -27,6 +30,20 @@ export interface SaveResult {
   error?: string
 }
 
+/** The outcome of a native open dialog. */
+export interface OpenResult {
+  /** `true` when a scene document was chosen and read. */
+  opened: boolean
+  /** The document text, when opened. */
+  contents?: string
+  /** The chosen path, when opened. */
+  filePath?: string
+  /** Why the file was refused, when it was not a cancelled dialog. */
+  code?: OpenErrorCode
+  /** A developer-facing failure detail. */
+  error?: string
+}
+
 /**
  * The API the preload script places on `window.sigilgenDesktop`.
  *
@@ -40,6 +57,8 @@ export interface DesktopBridge {
   saveSvg(suggestedName: string, contents: string): Promise<SaveResult>
   /** Opens a native Save dialog and writes a drawing document. */
   saveDocument(suggestedName: string, contents: string): Promise<SaveResult>
+  /** Opens a native Open dialog and reads a validated drawing document. */
+  openDocument(): Promise<OpenResult>
   /** Writes text through Electron's clipboard rather than the web API. */
   copyText(text: string): Promise<boolean>
   /** Subscribes to full-screen transitions; returns the unsubscribe function. */

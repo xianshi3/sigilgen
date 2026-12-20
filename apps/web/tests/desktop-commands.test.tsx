@@ -25,6 +25,7 @@ function menuBridge(): { bridge: DesktopBridge; dispatch: (action: MenuAction) =
     platform: 'win32',
     saveSvg: vi.fn(async () => ({ saved: true, filePath: 'C:/acme.svg' })),
     saveDocument: vi.fn(async () => ({ saved: true, filePath: 'C:/acme.scene.json' })),
+    openDocument: vi.fn(async () => ({ opened: false })),
     copyText: vi.fn(async () => true),
     onFullScreenChange: vi.fn(() => () => {}),
     onMenuAction: vi.fn(callback => {
@@ -101,6 +102,73 @@ describe('useDesktopCommands', () => {
 
     expect(execCommand).toHaveBeenCalledWith('undo')
     input.remove()
+  })
+
+  it('opens a scene through the native dialog and remembers it', async () => {
+    const { bridge, dispatch } = menuBridge()
+    vi.mocked(bridge.openDocument).mockResolvedValue({
+      opened: true,
+      contents: JSON.stringify({ version: 1, title: 'Opened', size: 512, elements: [] }),
+    })
+    window.sigilgenDesktop = bridge
+    act(() => {
+      useStudio.setState({
+        mode: 'generate',
+        scene: null,
+        recentFiles: [],
+        sceneFileError: null,
+      })
+    })
+    mountHarness()
+
+    await act(async () => {
+      dispatch('open')
+    })
+
+    const state = useStudio.getState()
+    expect(state.mode).toBe('draw')
+    expect(state.scene?.title).toBe('Opened')
+    expect(state.recentFiles.map(file => file.title)).toEqual(['Opened'])
+    expect(state.sceneFileError).toBeNull()
+  })
+
+  it('brings up the draw workspace with the reason when a native open fails', async () => {
+    const { bridge, dispatch } = menuBridge()
+    vi.mocked(bridge.openDocument).mockResolvedValue({
+      opened: false,
+      code: 'shape',
+      error: 'Invalid scene document.',
+    })
+    window.sigilgenDesktop = bridge
+    act(() => {
+      useStudio.setState({ mode: 'generate', scene: null, sceneFileError: null })
+    })
+    mountHarness()
+
+    await act(async () => {
+      dispatch('open')
+    })
+
+    expect(useStudio.getState().mode).toBe('draw')
+    expect(useStudio.getState().scene).toBeNull()
+    expect(useStudio.getState().sceneFileError).toBe('shape')
+  })
+
+  it('leaves the workspace alone when the native open dialog is cancelled', async () => {
+    const { bridge, dispatch } = menuBridge()
+    window.sigilgenDesktop = bridge
+    act(() => {
+      useStudio.setState({ mode: 'generate', scene: null, sceneFileError: null, recentFiles: [] })
+    })
+    mountHarness()
+
+    await act(async () => {
+      dispatch('open')
+    })
+
+    expect(useStudio.getState().mode).toBe('generate')
+    expect(useStudio.getState().scene).toBeNull()
+    expect(useStudio.getState().recentFiles).toEqual([])
   })
 })
 

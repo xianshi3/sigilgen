@@ -9,6 +9,7 @@
 /** The localized strings the menu is built from. */
 export interface MenuLabels {
   file: string
+  open: string
   save: string
   close: string
   quit: string
@@ -36,6 +37,7 @@ export interface MenuLabels {
 
 const EN: MenuLabels = {
   file: 'File',
+  open: 'Open Scene…',
   save: 'Save…',
   close: 'Close Window',
   quit: 'Quit',
@@ -63,6 +65,7 @@ const EN: MenuLabels = {
 
 const ZH: MenuLabels = {
   file: '文件',
+  open: '打开场景…',
   save: '保存…',
   close: '关闭窗口',
   quit: '退出',

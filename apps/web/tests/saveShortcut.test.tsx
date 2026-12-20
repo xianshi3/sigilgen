@@ -131,6 +131,7 @@ describe('save shortcut', () => {
       platform: 'win32',
       saveSvg: vi.fn(async () => ({ saved: true })),
       saveDocument: vi.fn(async () => ({ saved: false })),
+      openDocument: vi.fn(async () => ({ opened: false })),
       copyText: vi.fn(async () => true),
       onFullScreenChange: vi.fn(() => () => {}),
       onMenuAction: vi.fn(() => () => {}),

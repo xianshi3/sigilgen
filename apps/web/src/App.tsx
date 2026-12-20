@@ -5,6 +5,7 @@ import { hasCjk } from '@sigilgen/text'
 import { Titlebar } from './components/chrome/Titlebar'
 import { WindowChrome } from './components/chrome/WindowChrome'
 import { DesignPanel } from './components/panels/DesignPanel'
+import { DirectionsPanel } from './components/panels/DirectionsPanel'
 import { InputPanel } from './components/panels/InputPanel'
 import { InspectorPanel } from './components/panels/InspectorPanel'
 import { OptionPanel } from './components/panels/OptionPanel'
@@ -21,6 +22,12 @@ import { useIsNarrow, useReducedMotion } from './hooks/useMediaQuery'
 import { useHotkeys } from './hooks/useHotkeys'
 import { useSaveShortcut } from './hooks/useSaveShortcut'
 import { useThemeEffect } from './hooks/useThemeEffect'
+import {
+  completeDirections,
+  conceptKey,
+  generateDirections,
+  type DirectionContext,
+} from './lib/directions'
 import { generate } from './lib/generate'
 import { PANEL_WIDTH_LEFT, PANEL_WIDTH_RIGHT } from './lib/layout'
 import { DURATION_PANEL, EASE_APPLE, panelTransition } from './lib/motion'
@@ -53,6 +60,8 @@ export default function App() {
   // once and re-renders when they arrive, so the sync generator and scene compiler can stay sync.
   const mode = useStudio(state => state.mode)
   const scene = useStudio(state => state.scene)
+  const directions = useStudio(state => state.directions)
+  const directionsMode = useStudio(state => state.directionsMode)
   const [cjkReady, setCjkReady] = useState(false)
   useEffect(() => {
     const sceneText = scene === null ? '' : JSON.stringify(scene)
@@ -72,13 +81,20 @@ export default function App() {
     }
   }, [name, scene])
 
+  // A direction list with no complete hypothesis (a title and a meaning) is still a draft, so the
+  // generator keeps answering the ordinary single-request fields until at least one row is usable.
+  const exploring = useMemo(
+    () => directionsMode && completeDirections(directions).length > 0,
+    [directionsMode, directions]
+  )
+
   // Generated from the individual fields rather than a config object: a fresh object would be a new
   // reference on every render and the memo would never hit.
-  const { concepts, errorKey, errorDetail } = useMemo(() => {
+  const { concepts, contexts, errorKey, errorDetail } = useMemo(() => {
     if (hasCjk(name) && !cjkReady) {
-      return { concepts: [], errorKey: null, errorDetail: null }
+      return { concepts: [], contexts: [], errorKey: null, errorDetail: null }
     }
-    return generate({
+    const config = {
       name,
       keywords,
       brief,
@@ -91,7 +107,11 @@ export default function App() {
       background,
       seed,
       preferences,
-    })
+    }
+    if (exploring) {
+      return generateDirections(config, directions)
+    }
+    return { ...generate(config), contexts: [] as DirectionContext[] }
   }, [
     name,
     keywords,
@@ -105,10 +125,16 @@ export default function App() {
     background,
     seed,
     preferences,
+    exploring,
+    directions,
     cjkReady,
   ])
 
-  const activeConcept = concepts[studio.activeConcept] ?? concepts[0]
+  const activeIndex = studio.activeConcept < concepts.length ? studio.activeConcept : 0
+  const activeConcept = concepts[activeIndex]
+  const activeContext = contexts[activeIndex]
+  const activeKey =
+    activeConcept === undefined ? undefined : conceptKey(activeConcept, activeContext?.directionId)
   useDesktopCommands(activeConcept, name)
   // The chord and the shell's File menu are the same save; only the surface differs.
   useSaveShortcut(activeConcept, name)
@@ -285,6 +311,7 @@ export default function App() {
                     ) : (
                       <>
                         <InputPanel />
+                        <DirectionsPanel />
                         <DesignPanel />
                         <div className="hairline-t -mx-gutter px-gutter pt-6">
                           <ResourcePanel />
@@ -308,6 +335,7 @@ export default function App() {
             ) : (
               <Stage
                 concept={activeConcept}
+                conceptKey={activeKey}
                 errorKey={errorKey}
                 errorDetail={errorDetail}
                 index={studio.activeConcept}
@@ -317,7 +345,15 @@ export default function App() {
             <StageBar />
             {mode === 'draw' ? null : (
               <div className="hairline-t bg-[var(--stage)]">
-                <ConceptStrip concepts={concepts} />
+                <ConceptStrip
+                  concepts={concepts}
+                  annotations={contexts.map(context => ({
+                    key: context.key,
+                    label: context.title,
+                    basis: context.basis,
+                    qaOk: context.qaOk,
+                  }))}
+                />
               </div>
             )}
 
@@ -363,7 +399,11 @@ export default function App() {
                     {mode === 'draw' ? (
                       <SceneInspector />
                     ) : (
-                      <InspectorPanel concept={activeConcept} />
+                      <InspectorPanel
+                        concept={activeConcept}
+                        context={activeContext}
+                        conceptKey={activeKey}
+                      />
                     )}
                   </div>
                 </div>

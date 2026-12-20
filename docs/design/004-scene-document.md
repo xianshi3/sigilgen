@@ -197,6 +197,11 @@ breakpoint, sheet, zoom, backdrops and alignment guides as the generated stage.
   first findings with field paths, mirroring `lint_scene`/`critique_scene`.
 - **Import current logo**: `sceneFromLogo` turns the generated concept into editable paths, so a reader
   can start from the curated mark rather than a blank page.
+- **Open**: the File section opens the same `.scene.json` the MCP tools accept (bare or wrapped under a
+  `scene` key) and keeps the last five titles. In the desktop shell both the panel's Open button and
+  File → Open Scene… (`Cmd/Ctrl+O`) use the native Open dialog; the main process checks the sender,
+  file size and scene shape before the renderer parses the text, and a refused file is shown as an
+  error in the File section.
 - **Export**: SVG, scene JSON, clipboard, PNG, WebP, multi-size favicon ICO, a batch icon set
   (favicon PNGs, apple touch 180, 192 icon, maskable 512, WebP and ICO values) and a light/dark preview
   sheet rendered in the browser; trim, export padding and bleed controls adjust the exported viewBox.

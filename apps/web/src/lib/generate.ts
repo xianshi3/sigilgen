@@ -43,7 +43,7 @@ export interface GenerationResult {
  * wrong thing to show a reader. Matching on the stable part of each message keeps the interface
  * translatable; anything unrecognised falls through to the raw text rather than being swallowed.
  */
-function classify(message: string): MessageKey | null {
+export function classifyGenerationError(message: string): MessageKey | null {
   if (/at least one letter/.test(message)) {
     return 'error.noLetters'
   }
@@ -96,7 +96,7 @@ export function generate(config: StudioConfig): GenerationResult {
     return { concepts, errorKey: null, errorDetail: null }
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error)
-    return { concepts: [], errorKey: classify(detail), errorDetail: detail }
+    return { concepts: [], errorKey: classifyGenerationError(detail), errorDetail: detail }
   }
 }
 

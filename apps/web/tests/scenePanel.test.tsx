@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as exportModule from '../src/lib/export'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { normaliseScene, type LogoScene } from '@sigilgen/scene'
 import { I18nProvider } from '../src/i18n/I18nProvider'
+import type { DesktopBridge } from '../src/lib/desktop'
 import { downloadJson } from '../src/lib/export'
 import { loadRecentFiles } from '../src/lib/recentFiles'
 import { ScenePanel } from '../src/components/panels/ScenePanel'
@@ -226,4 +227,37 @@ describe('ScenePanel', () => {
     expect(useStudio.getState().recentFiles).toEqual([])
     expect(loadRecentFiles()).toEqual([])
   })
+
+  it('opens through the desktop native dialog when the shell is present', async () => {
+    const bridge: DesktopBridge = {
+      platform: 'win32',
+      saveSvg: vi.fn(async () => ({ saved: false })),
+      saveDocument: vi.fn(async () => ({ saved: false })),
+      openDocument: vi.fn(async () => ({
+        opened: true,
+        contents: JSON.stringify({ version: 1, title: 'Native', size: 512, elements: [] }),
+      })),
+      copyText: vi.fn(async () => true),
+      onFullScreenChange: vi.fn(() => () => {}),
+      onMenuAction: vi.fn(() => () => {}),
+      setTitlebarTheme: vi.fn(),
+    }
+    window.sigilgenDesktop = bridge
+    try {
+      renderPanel()
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Open…' }))
+      })
+      expect(bridge.openDocument).toHaveBeenCalledTimes(1)
+      expect(useStudio.getState().scene?.title).toBe('Native')
+      expect(useStudio.getState().mode).toBe('draw')
+      expect(useStudio.getState().recentFiles.map(entry => entry.title)).toEqual(['Native'])
+    } finally {
+      delete window.sigilgenDesktop
+    }
+  })
+})
+
+afterEach(() => {
+  delete window.sigilgenDesktop
 })

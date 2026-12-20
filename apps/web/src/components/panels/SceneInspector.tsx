@@ -1083,10 +1083,10 @@ export function SceneInspector() {
                         aria-hidden="true"
                         className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${
                           issue.severity === 'error'
-                            ? 'bg-[var(--destructive)]'
+                            ? 'bg-[var(--ink)]'
                             : issue.severity === 'warning'
-                              ? 'bg-[var(--warning)]'
-                              : 'bg-[var(--muted-foreground)]'
+                              ? 'bg-[var(--ink-soft)]'
+                              : 'bg-[var(--ink-faint)]'
                         }`}
                       />
                       <div className="min-w-0">

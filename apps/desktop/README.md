@@ -1,10 +1,11 @@
 # Sigilgen Desktop
 
 The native desktop client for Sigilgen. It is a shell around the studio in [`apps/web`](../web), not
-a second interface: the same React components, the same generator bundle and the same tests. Both
-studio workspaces — the curated generator and the freeform Draw scene editor — are available inside the
-shell. The shell adds what a browser cannot give it — a real window, a native menu, a native Save
-dialog, a clipboard that works outside a secure context, and a place to remember the window geometry.
+a second interface: the same React components, the same generator bundle and the same tests. The
+generator workspace (including brand-direction exploration) and the freeform Draw scene editor are
+both available inside the shell. The shell adds what a browser cannot give it — a real window, a native
+menu, native Open and Save dialogs, a clipboard that works outside a secure context, and a place to
+remember the window geometry.
 
 ## Download
 
@@ -112,13 +113,14 @@ strip behind them is ours.
 
 ## Native integration
 
-| Surface   | Behaviour                                                                          |
-| --------- | ---------------------------------------------------------------------------------- |
-| Menu      | Localized from the OS locale; Save, Undo/Redo, edit roles, zoom, full screen, help |
-| Save      | Native Save dialog: `.svg` in the generator, `.scene.json` in the draw workspace   |
-| Clipboard | Electron's clipboard, with the web path kept as a fallback                         |
-| Links     | `http`/`https` only, opened in the default browser                                 |
-| Undo/Redo | Routed through the studio, so a field undo stays a field undo                      |
+| Surface   | Behaviour                                                                                         |
+| --------- | ------------------------------------------------------------------------------------------------- |
+| Menu      | Localized from the OS locale; Open Scene, Save, Undo/Redo, edit roles, zoom, full screen, help    |
+| Open      | Native Open dialog for `.scene.json`; size- and shape-checked in the main process, opened in Draw |
+| Save      | Native Save dialog: `.svg` in the generator, `.scene.json` in the draw workspace                  |
+| Clipboard | Electron's clipboard, with the web path kept as a fallback                                        |
+| Links     | `http`/`https` only, opened in the default browser                                                |
+| Undo/Redo | Routed through the studio, so a field undo stays a field undo                                     |
 
 ## Security
 
@@ -127,8 +129,9 @@ The renderer is treated as a hostile page:
 - `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`, `webviewTag: false`
 - a preload bridge with named verbs, never `ipcRenderer` or a filesystem path
 - every IPC handler checks the sender and validates the payload; SVG writes are capped at 8 MB and
-  must start with `<svg`, and scene document writes are capped at 8 MB and must parse as a version-1
-  scene with an `elements` array
+  must start with `<svg`, scene document writes are capped at 8 MB and must parse as a version-1
+  scene with an `elements` array, and an Open result is stat-checked, size-capped and shape-checked
+  before its text crosses IPC
 - external navigation is denied and only http(s) URLs reach `shell.openExternal`
 - camera, microphone, location and notification permissions are denied
 - the production page carries a CSP; `object-src`, `base-uri` and form submissions are disabled
@@ -141,8 +144,9 @@ pnpm --dir apps/desktop run check   # lint, format, typecheck, tests, build
 ```
 
 `tests/` covers the parts that are easy to get wrong without a window: restoring geometry across
-monitors, sanitizing a suggested file name, the URL allowlist and menu localization. The studio's own
-suite covers the desktop bridge and the custom strip in jsdom (`apps/web/tests/desktop.test.tsx`).
+monitors, sanitizing a suggested file name, the URL allowlist, scene shape validation and menu
+localization. The studio's own suite covers the desktop bridge (including native Open), the File > Open
+command and the custom strip in jsdom (`apps/web/tests/desktop.test.tsx`, `desktop-commands.test.tsx`).
 
 ## Layout
 

@@ -1,8 +1,8 @@
 import { app, clipboard, dialog, ipcMain, type BrowserWindow, type WebContents } from 'electron'
-import { writeFile } from 'node:fs/promises'
+import { readFile, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { SaveResult, TitlebarTheme } from '../../../web/src/lib/desktop'
-import { isSceneDocument, safeDocumentName, safeSvgName } from './validation'
+import type { OpenResult, SaveResult, TitlebarTheme } from '../../../web/src/lib/desktop'
+import { isSceneDocument, MAX_DOCUMENT_BYTES, safeDocumentName, safeSvgName } from './validation'
 
 /**
  * The main-process half of the desktop bridge.
@@ -124,6 +124,46 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
       }
     }
   )
+
+  /**
+   * Opens a drawing document through the native dialog.
+   *
+   * The main process checks the file size before reading and validates the JSON shape before handing
+   * the text to the renderer, so the File > Open command and the studio's Open button share one
+   * validated route. Only the trusted window's request is answered.
+   */
+  ipcMain.handle('desktop:open-document', async (event): Promise<OpenResult> => {
+    const window = getWindow()
+    if (!isTrusted(event.sender, window)) {
+      return { opened: false, error: 'Untrusted sender.' }
+    }
+    const result = await dialog.showOpenDialog(window, {
+      title: 'Open scene',
+      defaultPath: app.getPath('documents'),
+      filters: [{ name: 'Sigilgen scene', extensions: ['json'] }],
+      properties: ['openFile'],
+    })
+    const filePath = result.filePaths[0]
+    if (result.canceled || filePath === undefined) {
+      return { opened: false }
+    }
+    try {
+      const info = await stat(filePath)
+      if (!info.isFile() || info.size > MAX_DOCUMENT_BYTES) {
+        return { opened: false, code: 'size', error: 'File is too large to open.' }
+      }
+      const contents = await readFile(filePath, 'utf8')
+      if (!isSceneDocument(contents)) {
+        return { opened: false, code: 'shape', error: 'Invalid scene document.' }
+      }
+      return { opened: true, contents, filePath }
+    } catch (error) {
+      return {
+        opened: false,
+        error: error instanceof Error ? error.message : String(error),
+      }
+    }
+  })
 
   ipcMain.handle('desktop:copy-text', (event, text: unknown): boolean => {
     if (!isTrusted(event.sender, getWindow()) || typeof text !== 'string') {

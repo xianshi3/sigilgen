@@ -53,8 +53,14 @@ export function parseSceneFile(text: string): LogoScene {
   }
 }
 
+/** The outcome of asking the desktop shell for a scene document. */
+export type SceneOpenResult =
+  | { status: 'opened'; scene: LogoScene }
+  | { status: 'cancelled' }
+  | { status: 'error'; code: SceneFileErrorCode }
+
 /**
- * Reads a scene from a file the reader picked.
+ * Reads a file the reader picked.
  *
  * The size check happens before `text()`: a multi-megabyte file is parsed on the main thread, and a
  * document the reader did not mean to open should be refused rather than frozen on.
@@ -68,6 +74,39 @@ export async function readSceneFile(file: File): Promise<LogoScene> {
     throw new SceneFileError('size')
   }
   return parseSceneFile(await file.text())
+}
+
+/**
+ * Opens and parses a scene through the desktop shell's native Open dialog.
+ *
+ * In a browser there is no native dialog, so the caller should keep using the file picker; this returns
+ * `cancelled` when no bridge is present. A cancelled dialog is not an error, while a refused or
+ * malformed document carries the same code the browser picker reports.
+ *
+ * @returns The opened scene, a cancellation, or the failure code.
+ */
+export async function openSceneDocument(): Promise<SceneOpenResult> {
+  const bridge = desktopBridge()
+  if (bridge === null) {
+    return { status: 'cancelled' }
+  }
+  try {
+    const result = await bridge.openDocument()
+    if (!result.opened) {
+      if (result.code !== undefined) {
+        return { status: 'error', code: result.code }
+      }
+      return result.error === undefined
+        ? { status: 'cancelled' }
+        : { status: 'error', code: 'shape' }
+    }
+    return { status: 'opened', scene: parseSceneFile(result.contents ?? '') }
+  } catch (error) {
+    return {
+      status: 'error',
+      code: error instanceof SceneFileError ? error.code : 'shape',
+    }
+  }
 }
 
 /**

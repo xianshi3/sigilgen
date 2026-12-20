@@ -100,7 +100,14 @@ export function isSceneDocument(value: unknown): value is string {
     if (typeof parsed !== 'object' || parsed === null) {
       return false
     }
-    const scene = parsed as { version?: unknown; size?: unknown; elements?: unknown }
+    // A bare scene is what the studio writes; a wrapper carrying a `scene` key is accepted too, the
+    // same shape `parseSceneFile` in the studio opens.
+    const candidate =
+      'scene' in parsed ? (parsed as { scene?: unknown }).scene : (parsed as unknown)
+    if (typeof candidate !== 'object' || candidate === null) {
+      return false
+    }
+    const scene = candidate as { version?: unknown; size?: unknown; elements?: unknown }
     return scene.version === 1 && typeof scene.size === 'number' && Array.isArray(scene.elements)
   } catch {
     return false

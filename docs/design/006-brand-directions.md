@@ -140,11 +140,39 @@ The bundled skill (`integrations/opencode/skills/sigilgen-logo-design/SKILL.md` 
 
 `/sigilgen` and the agent instructions carry the same meaning-first, algorithmic-generation contract.
 
-## 5. Tests and documentation
+## 5. Studio directions workspace
+
+`apps/web` exposes the same layer in the Generate workspace:
+
+- **`DirectionsPanel`** drafts up to 12 directions (`title` + `meaning`) and persists them with an
+  Explore switch. Only complete rows reach the generator; incomplete drafts stay visible and are left
+  out. `completeDirections()` trims values and deterministically repairs invalid or duplicate ids.
+- **`generateDirections()`** merges the shared studio controls (keywords, brief, engine, palette, font,
+  icon, preferences, size, background, seed and variation count) into every direction, calls
+  `generateBrandDirections`, and flattens concepts with their direction context (`title`, `meaning`,
+  `basis`, `procedural`, per-concept QA report).
+- **Concept strip and inspector** caption each direction concept with its direction title; the
+  inspector shows the grounding `Basis` for every concept and a Direction section with the hypothesis,
+  QA pass/fail, coverage, balance, issues and the procedural-fallback note.
+- **Direction-scoped keys** (`conceptKey`, `directionId:seed`) keep edits and React rows independent:
+  the generator seed fingerprint hashes the request and index but not the direction, so two
+  directions sharing keywords can report the same fingerprint.
+- **Desktop open** shares the studio's validated route: File → Open Scene… (`Cmd/Ctrl+O`) and the
+  File section's Open button both parse through `openSceneDocument`/`parseSceneFile`, switch to the
+  draw workspace and update the recent list. The main process bounds the read and checks the same
+  scene shape before handing the text across IPC; a cancelled dialog is not an error, and a refused
+  file lands as a message in the draw workspace's File section.
+
+## 6. Tests and documentation
 
 - `tests/directions.test.ts`: `LogoResult.basis` values, concept/mood/explicit-control/procedural
   directions, uncurated directions with no pre-made recipe, per-direction overrides, deterministic
   output and validation errors.
+- `apps/web/tests/directions.test.ts` and `directionsPanel.test.tsx`: draft completion, shared
+  controls, prose exclusion, flattened context keys, QA, persistence/sanitising, the panel controls
+  and the workspace/inspector integration.
+- `apps/web/tests/desktop.test.tsx`, `desktop-commands.test.tsx` and `scenePanel.test.tsx`: native
+  open parsing/refusals, menu routing, recent-list updates and the shared Open button.
 - `apps/mcp/tests/mcp.test.ts`: `explore_brand` tool listing/handshake, labelled SVG and summary
   outputs, deterministic repeat, algorithmic synthesis without recipes, cached recipe use and schema
   errors; `generate_logo` exposes `basis`.

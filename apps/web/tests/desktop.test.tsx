@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WindowChrome } from '../src/components/chrome/WindowChrome'
 import type { DesktopBridge } from '../src/lib/desktop'
 import { copyText, downloadSvg } from '../src/lib/export'
-import { saveSceneDocument } from '../src/lib/sceneFile'
+import { openSceneDocument, saveSceneDocument } from '../src/lib/sceneFile'
 
 /**
  * The desktop contract as the studio sees it.
@@ -26,6 +26,7 @@ function createBridge(overrides: Partial<DesktopBridge> = {}): DesktopBridge {
     platform: 'win32',
     saveSvg: vi.fn(async () => ({ saved: true, filePath: 'C:/acme.svg' })),
     saveDocument: vi.fn(async () => ({ saved: true, filePath: 'C:/acme.scene.json' })),
+    openDocument: vi.fn(async () => ({ opened: false })),
     copyText: vi.fn(async () => true),
     onFullScreenChange: vi.fn(() => () => {}),
     onMenuAction: vi.fn(() => () => {}),
@@ -133,5 +134,48 @@ describe('native export', () => {
 
     await expect(copyText('<svg/>')).resolves.toBe(true)
     expect(bridge.copyText).toHaveBeenCalledWith('<svg/>')
+  })
+})
+
+describe('native open', () => {
+  const SCENE = { version: 1, title: 'Loaded', size: 512, elements: [] }
+
+  it('reads and normalises a scene chosen through the bridge', async () => {
+    const bridge = createBridge({
+      openDocument: vi.fn(async () => ({
+        opened: true,
+        filePath: 'C:/Loaded.scene.json',
+        contents: JSON.stringify(SCENE),
+      })),
+    })
+    window.sigilgenDesktop = bridge
+
+    await expect(openSceneDocument()).resolves.toEqual({
+      status: 'opened',
+      scene: expect.objectContaining({ title: 'Loaded', size: 512 }),
+    })
+    expect(bridge.openDocument).toHaveBeenCalledTimes(1)
+  })
+
+  it('treats a cancelled dialog as a cancellation, not an error', async () => {
+    window.sigilgenDesktop = createBridge()
+    await expect(openSceneDocument()).resolves.toEqual({ status: 'cancelled' })
+  })
+
+  it('passes a refusal code through and reports malformed contents', async () => {
+    window.sigilgenDesktop = createBridge({
+      openDocument: vi.fn(async () => ({ opened: false, code: 'size', error: 'Too large.' })),
+    })
+    await expect(openSceneDocument()).resolves.toEqual({ status: 'error', code: 'size' })
+
+    window.sigilgenDesktop = createBridge({
+      openDocument: vi.fn(async () => ({ opened: true, contents: '{ not json' })),
+    })
+    await expect(openSceneDocument()).resolves.toEqual({ status: 'error', code: 'json' })
+  })
+
+  it('is absent-safe in a browser with no bridge', async () => {
+    delete window.sigilgenDesktop
+    await expect(openSceneDocument()).resolves.toEqual({ status: 'cancelled' })
   })
 })

@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import type { SceneElement } from '@sigilgen/scene'
 import { useI18n } from '../../i18n/I18nProvider'
-import { readSceneFile, saveSceneDocument, SceneFileError, sceneTitle } from '../../lib/sceneFile'
+import { desktopBridge } from '../../lib/desktop'
+import {
+  openSceneDocument,
+  readSceneFile,
+  saveSceneDocument,
+  SceneFileError,
+  sceneTitle,
+} from '../../lib/sceneFile'
 import { SCENE_TOOLS } from '../../lib/sceneEdit'
 import { SCENE_TOOL_KEYS, SCENE_TYPE_KEYS } from '../../lib/sceneLabels'
 import { useStudio } from '../../store/useStudio'
@@ -81,9 +88,11 @@ export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
   const recent = useStudio(state => state.recentFiles)
   const rememberRecent = useStudio(state => state.rememberRecent)
   const forgetRecent = useStudio(state => state.forgetRecent)
-  const [error, setError] = useState<'json' | 'shape' | 'size' | null>(null)
+  const error = useStudio(state => state.sceneFileError)
+  const setSceneFileError = useStudio(state => state.setSceneFileError)
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
+  const desktop = desktopBridge() !== null
 
   const elements = scene === null ? [] : [...scene.elements].toReversed()
   const layerRows = scene === null ? [] : flattenLayers(scene.elements)
@@ -159,11 +168,27 @@ export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
       .then(next => {
         openScene(next)
         rememberRecent(next, sceneTitle(next, t('file.untitled')))
-        setError(null)
       })
       .catch((cause: unknown) => {
-        setError(cause instanceof SceneFileError ? cause.code : 'shape')
+        setSceneFileError(cause instanceof SceneFileError ? cause.code : 'shape')
       })
+  }
+
+  /**
+   * Opens through the desktop shell's native dialog.
+   *
+   * The menu command and the panel's Open button share `openSceneDocument`, so opening a scene has
+   * one validated route and one recent-list update in the desktop client.
+   */
+  const openFromDialog = (): void => {
+    void openSceneDocument().then(result => {
+      if (result.status === 'opened') {
+        openScene(result.scene)
+        rememberRecent(result.scene, sceneTitle(result.scene, t('file.untitled')))
+      } else if (result.status === 'error') {
+        setSceneFileError(result.code)
+      }
+    })
   }
 
   return (
@@ -180,7 +205,13 @@ export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
             size="sm"
             variant="secondary"
             className="flex-1"
-            onClick={() => fileInput.current?.click()}
+            onClick={() => {
+              if (desktop) {
+                openFromDialog()
+              } else {
+                fileInput.current?.click()
+              }
+            }}
           >
             {t('file.open')}
           </Button>
@@ -225,7 +256,6 @@ export function ScenePanel({ onImport, onNew }: ScenePanelProps) {
                     onClick={() => {
                       openScene(entry.scene)
                       rememberRecent(entry.scene, entry.title)
-                      setError(null)
                     }}
                     className="flex min-w-0 flex-1 flex-col items-start rounded-control px-2 py-1.5
                       text-left transition-colors hover:bg-[var(--surface-sunken)]"

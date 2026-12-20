@@ -7,6 +7,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Native Open Scene.** File → Open Scene… (`Cmd/Ctrl+O`) opens a `.scene.json` through a native
+  Open dialog, size- and shape-checked in the main process before crossing IPC, switches the studio to
+  the Draw workspace and adds the document to the recent list. The File section's Open button uses
+  the same validated bridge in the shell and keeps the browser file picker in a browser. A refused
+  file lands as an error in the Draw workspace's File section.
+
 ### Changed
 
 - **A new application mark, with a transparent tile.** The orange single-letter tile is replaced by

@@ -39,6 +39,7 @@ const bridge: DesktopBridge = {
     ipcRenderer.invoke('desktop:save-svg', suggestedName, contents),
   saveDocument: (suggestedName, contents) =>
     ipcRenderer.invoke('desktop:save-document', suggestedName, contents),
+  openDocument: () => ipcRenderer.invoke('desktop:open-document'),
   copyText: text => ipcRenderer.invoke('desktop:copy-text', text),
   onFullScreenChange: listener => subscribe('desktop:full-screen', listener),
   onMenuAction: listener => subscribe<MenuAction>('desktop:menu-action', listener),

@@ -3,6 +3,7 @@ import type { LogoResult } from '@sigilgen/types'
 import { useI18n } from '../i18n/I18nProvider'
 import { desktopBridge } from '../lib/desktop'
 import { saveCurrentDocument } from '../lib/documentActions'
+import { openSceneDocument, sceneTitle } from '../lib/sceneFile'
 import { isTypingTarget } from '../lib/typing'
 import { useStudio } from '../store/useStudio'
 
@@ -31,6 +32,21 @@ export function useDesktopCommands(concept: LogoResult | undefined, name: string
       const state = useStudio.getState()
       if (action === 'save') {
         void saveCurrentDocument(concept, name, t('file.untitled'))
+        return
+      }
+      if (action === 'open') {
+        void openSceneDocument().then(result => {
+          const current = useStudio.getState()
+          if (result.status === 'opened') {
+            current.openScene(result.scene)
+            current.rememberRecent(result.scene, sceneTitle(result.scene, t('file.untitled')))
+          } else if (result.status === 'error') {
+            // A failed open belongs where the reader can read why: bring the drawing workspace up with
+            // the reason in its File section instead of leaving the command silent.
+            current.setMode('draw')
+            current.setSceneFileError(result.code)
+          }
+        })
         return
       }
 

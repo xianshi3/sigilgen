@@ -14,6 +14,8 @@ import { ReadabilityNotice } from './ReadabilityNotice'
 
 export interface StageProps {
   concept: LogoResult | undefined
+  /** Stable edit key; defaults to the concept's own seed fingerprint. */
+  conceptKey?: string
   /** Set when generation failed; the stage explains it instead of showing a mark. */
   errorKey: MessageKey | null
   errorDetail: string | null
@@ -85,7 +87,14 @@ export const BACKDROP_PAPER: Record<Backdrop, 'light' | 'dark'> = {
  * The generator forbids script and event handlers in its output, so putting that markup in the DOM is
  * safe by construction rather than by sanitising it on the way in.
  */
-export function Stage({ concept, errorKey, errorDetail, index = 0, total = 1 }: StageProps) {
+export function Stage({
+  concept,
+  conceptKey: conceptKeyProp,
+  errorKey,
+  errorDetail,
+  index = 0,
+  total = 1,
+}: StageProps) {
   const { t } = useI18n()
   const backdrop = useStudio(state => state.backdrop)
   const zoom = useStudio(state => state.zoom)
@@ -101,7 +110,7 @@ export function Stage({ concept, errorKey, errorDetail, index = 0, total = 1 }: 
   const svgRef = useRef<SVGSVGElement>(null)
   // Selection is not an edit and does not travel between concepts: part 2 in one concept is a different
   // shape in the next. A lingering highlight would point at the wrong part after a switch or a reroll.
-  const activeSeed = concept?.seed
+  const activeSeed = concept === undefined ? undefined : (conceptKeyProp ?? concept.seed)
   useEffect(() => {
     if (activeSeed === undefined) {
       return
@@ -134,7 +143,10 @@ export function Stage({ concept, errorKey, errorDetail, index = 0, total = 1 }: 
     () => (concept === undefined ? null : parseSvgParts(concept.svg)),
     [concept]
   )
-  const edits = useStudio(state => (concept === undefined ? undefined : state.edits[concept.seed]))
+  const edits = useStudio(state =>
+    concept === undefined ? undefined : state.edits[conceptKeyProp ?? concept.seed]
+  )
+  const conceptKey = conceptKeyProp ?? concept?.seed ?? ''
 
   // Whether the mark can be seen where it has been put.
   //
@@ -301,7 +313,7 @@ export function Stage({ concept, errorKey, errorDetail, index = 0, total = 1 }: 
       // the part was in before it moved, not one pixel into it, and clicks produce no step at all.
       beginEdit()
     }
-    updatePart(concept.seed, selectedPart, { dx: nextDx, dy: nextDy })
+    updatePart(conceptKey, selectedPart, { dx: nextDx, dy: nextDy })
   }
 
   const endDrag = (): void => {
@@ -360,7 +372,7 @@ export function Stage({ concept, errorKey, errorDetail, index = 0, total = 1 }: 
           <motion.div
             // Keyed by the concept's own seed fingerprint, so switching concepts cross-fades while
             // retyping the name swaps the image without a flash.
-            key={concept.seed}
+            key={conceptKey || concept.seed}
             // Opacity only, no scale: a scale transform on the wrapper shrinks the SVG's rendered box
             // below the size its viewBox expects, so the content letterboxes instead of filling the
             // sheet. The image this replaced never scaled, and the cross-fade reads fine without it.

@@ -77,6 +77,8 @@ describe('isSceneDocument', () => {
 
   it('accepts a scene-shaped document', () => {
     expect(isSceneDocument(scene)).toBe(true)
+    // The studio also opens a wrapped document; the desktop dialog validates the same shape.
+    expect(isSceneDocument(JSON.stringify({ scene: JSON.parse(scene) }))).toBe(true)
   })
 
   it('refuses text that is not a scene, or not JSON at all', () => {

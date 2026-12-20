@@ -85,6 +85,48 @@ describe('Stage', () => {
     expect(stage?.className).toMatch(/p-5/)
   })
 
+  it('reads edits under a direction-scoped concept key when one is supplied', () => {
+    const concept = aConcept()
+    if (concept === undefined) {
+      throw new Error('fixture produced no concept')
+    }
+    act(() => {
+      useStudio.setState({
+        edits: {
+          'direction-1:shared': [
+            { dx: 0, dy: 0, rotate: 0, scale: 1, fill: '#ff0000', hidden: false },
+          ],
+        },
+      })
+    })
+    const { container, rerender } = render(
+      <I18nProvider initialLocale="en">
+        <Stage
+          concept={concept}
+          conceptKey="direction-1:shared"
+          errorKey={null}
+          errorDetail={null}
+        />
+      </I18nProvider>
+    )
+    expect(container.querySelector('path[data-part-index="0"]')?.getAttribute('fill')).toBe(
+      '#ff0000'
+    )
+    rerender(
+      <I18nProvider initialLocale="en">
+        <Stage
+          concept={concept}
+          conceptKey="direction-2:shared"
+          errorKey={null}
+          errorDetail={null}
+        />
+      </I18nProvider>
+    )
+    expect(container.querySelector('path[data-part-index="0"]')?.getAttribute('fill')).not.toBe(
+      '#ff0000'
+    )
+  })
+
   it('carries the backdrop onto the sheet, not the stage', () => {
     // The backdrop is the surface the palette's colours were chosen against, so it belongs on the paper
     // rather than on the desk behind it. `data-paper` is the second half of the same claim: the sheet's
@@ -289,6 +331,40 @@ describe('ConceptStrip', () => {
       </I18nProvider>
     )
     expect(container.firstElementChild?.className).toContain('overflow-x-auto')
+  })
+
+  it('captions direction concepts with their title, basis and QA state', () => {
+    const concepts = generate({
+      name: 'Northwind',
+      keywords: 'tech',
+      variations: 2,
+      seed: 1,
+    }).concepts
+    render(
+      <I18nProvider initialLocale="en">
+        <ConceptStrip
+          concepts={concepts}
+          annotations={[
+            {
+              key: 'direction-1:shared',
+              label: 'Sharp',
+              basis: 'direction',
+              qaOk: true,
+            },
+            {
+              key: 'direction-2:shared',
+              label: 'Warm',
+              basis: 'mood',
+              qaOk: false,
+            },
+          ]}
+        />
+      </I18nProvider>
+    )
+    expect(screen.getByRole('button', { name: /1 of 2 — Sharp, Direction/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /2 of 2 — Warm, Mood/ })).toBeInTheDocument()
+    expect(screen.getByText('Sharp')).toBeInTheDocument()
+    expect(screen.getByText('Warm')).toBeInTheDocument()
   })
 })
 

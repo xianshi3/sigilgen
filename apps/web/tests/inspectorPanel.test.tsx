@@ -74,4 +74,65 @@ describe('InspectorPanel brand kit', () => {
     expect(screen.getByText('Recognised')).toBeInTheDocument()
     expect(screen.getByText('Coffee')).toBeInTheDocument()
   })
+
+  it('reports the grounding basis and the direction QA with its issues', () => {
+    const concept = generate(useStudio.getState()).concepts[0]
+    if (concept === undefined) {
+      throw new Error('fixture produced no concept')
+    }
+    render(
+      <I18nProvider initialLocale="en">
+        <InspectorPanel
+          concept={{ ...concept, basis: 'direction' }}
+          conceptKey="direction-1:seed"
+          context={{
+            key: 'direction-1:seed',
+            directionId: 'direction-1',
+            title: 'Sharp',
+            meaning: 'A precise angular studio',
+            basis: 'direction',
+            procedural: true,
+            qaOk: false,
+            qa: {
+              ok: false,
+              balanced: false,
+              errors: 1,
+              warnings: 0,
+              issues: ['balance: Ink centre is off the canvas centre'],
+              coverage: 0.125,
+            },
+          }}
+        />
+      </I18nProvider>
+    )
+    expect(screen.getByText('Basis')).toBeInTheDocument()
+    expect(screen.getAllByText('Direction').length).toBeGreaterThan(0)
+    expect(screen.getByText('Quality check')).toBeInTheDocument()
+    expect(screen.getByText('Needs review')).toBeInTheDocument()
+    expect(screen.getByText('12.5%')).toBeInTheDocument()
+    expect(screen.getByText('A precise angular studio')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'No built-in concept or mood matched, so a procedural engine synthesised this mark.'
+      )
+    ).toBeInTheDocument()
+    expect(screen.getByText('balance: Ink centre is off the canvas centre')).toBeInTheDocument()
+  })
+
+  it('keys part edits by the supplied concept key rather than the raw seed', () => {
+    const concept = generate(useStudio.getState()).concepts[0]
+    if (concept === undefined) {
+      throw new Error('fixture produced no concept')
+    }
+    useStudio.setState({ editMode: true, selectedPart: 0, edits: {} })
+    render(
+      <I18nProvider initialLocale="en">
+        <InspectorPanel concept={concept} conceptKey="direction-1:shared-seed" />
+      </I18nProvider>
+    )
+    const rotate = screen.getByRole('slider', { name: /Rotate/ })
+    fireEvent.change(rotate, { target: { value: '15' } })
+    expect(useStudio.getState().edits['direction-1:shared-seed']?.[0]?.rotate).toBe(15)
+    expect(useStudio.getState().edits[concept.seed]).toBeUndefined()
+  })
 })

@@ -4,7 +4,9 @@ A browser interface for the [Sigilgen](../../README.md) generator. Type a brand 
 deterministic flat-SVG marks, and see the reasoning behind each one. Inputs that name a curated
 semantic concept (`咖啡`/`coffee`, `火箭`/`rocket`, `狐狸`/`fox`, `猫`/`cat`, `鲸`/`whale`) route to the
 literal `recipe` engine automatically, the concept inspector shows what was recognised, and the engine
-picker exposes the `literal`, `hybrid` and `abstract` presentation modes.
+picker exposes the `literal`, `hybrid` and `abstract` presentation modes. The **Brand directions**
+section turns one or more reader-authored meaning hypotheses into labelled, algorithmically generated
+concepts with their grounding basis and QA visible.
 
 This app is a **first-party client**, not a third-party integration: it imports the generator's source
 directly, so there is no published package to install and no API to keep in sync.
@@ -39,21 +41,23 @@ Other scripts:
 `tests/` runs in `jsdom`, which is the only way the browser-only surface is testable at all: persistence
 and its rehydration, the clipboard fallbacks, locale detection and switching.
 
-| File                      | What it holds                                                                  |
-| ------------------------- | ------------------------------------------------------------------------------ |
-| `dimensions.test.ts`      | the dictionaries agree, and every offered value is real                        |
-| `studio.test.ts`          | the store, persistence, generation and file naming                             |
-| `sceneStore.test.ts`      | the draw document, its history and persistence                                 |
-| `sceneStage.test.tsx`     | placing and dragging scene elements with guides                                |
-| `scenePanel.test.tsx`     | draw tools, history controls and layer selection                               |
-| `sceneInspector.test.tsx` | draw inspector order, check panel, stroke controls, groups and export controls |
-| `sceneExport.test.ts`     | browser-side ICO container encoding                                            |
-| `inspectorPanel.test.tsx` | generated export actions and brand-kit download panel                          |
-| `snapping.test.ts`        | alignment capture distances, targets and thresholds                            |
-| `i18n.test.tsx`           | the provider, rendered rather than merely imported                             |
-| `desktop.test.tsx`        | the shell bridge, native save and the window strip                             |
-| `layout.test.tsx`         | wide/narrow branches, panel symmetry and drawer rules                          |
-| `tokens.test.ts`          | contrast contract and scrollbar-gutter placement                               |
+| File                       | What it holds                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------ |
+| `dimensions.test.ts`       | the dictionaries agree, and every offered value is real                        |
+| `studio.test.ts`           | the store, persistence, generation and file naming                             |
+| `directions.test.ts`       | draft completion, direction generation, shared controls, QA context, store     |
+| `directionsPanel.test.tsx` | the panel controls, workspace exploration and direction captions               |
+| `sceneStore.test.ts`       | the draw document, its history and persistence                                 |
+| `sceneStage.test.tsx`      | placing and dragging scene elements with guides                                |
+| `scenePanel.test.tsx`      | draw tools, history controls and layer selection                               |
+| `sceneInspector.test.tsx`  | draw inspector order, check panel, stroke controls, groups and export controls |
+| `sceneExport.test.ts`      | browser-side ICO container encoding                                            |
+| `inspectorPanel.test.tsx`  | generated export actions and brand-kit download panel                          |
+| `snapping.test.ts`         | alignment capture distances, targets and thresholds                            |
+| `i18n.test.tsx`            | the provider, rendered rather than merely imported                             |
+| `desktop.test.tsx`         | the shell bridge, native open/save and the window strip                        |
+| `layout.test.tsx`          | wide/narrow branches, panel symmetry and drawer rules                          |
+| `tokens.test.ts`           | contrast contract and scrollbar-gutter placement                               |
 
 Three assertions are worth keeping an eye on, because each catches a way this app can quietly break:
 
@@ -107,17 +111,28 @@ The three columns are built from one panel width:
 
 The left sidebar answers, in order: _what is it called_, _what shape_, _what colours_, _what details_.
 
-| Panel            | Control                                                             |
-| ---------------- | ------------------------------------------------------------------- |
-| `InputPanel`     | Brand name, keywords, brief                                         |
-| `DesignPanel`    | Engine, concept count, canvas size, opaque background               |
-| `ResourcePanel`  | Palette swatches and a custom colour list, typefaces, pictograms    |
-| `OptionPanel`    | Tri-state pins for the dimensions the active engine actually reads  |
-| `InspectorPanel` | What was chosen, and how to export it                               |
-| `ScenePanel`     | File open/save and recents, draw tools, layer list (Draw workspace) |
-| `SceneInspector` | Canvas, palette, selected element and SVG export (Draw workspace)   |
+| Panel             | Control                                                             |
+| ----------------- | ------------------------------------------------------------------- |
+| `InputPanel`      | Brand name, keywords, brief                                         |
+| `DirectionsPanel` | Meaning hypotheses and the Explore directions switch                |
+| `DesignPanel`     | Engine, concept count, canvas size, opaque background               |
+| `ResourcePanel`   | Palette swatches and a custom colour list, typefaces, pictograms    |
+| `OptionPanel`     | Tri-state pins for the dimensions the active engine actually reads  |
+| `InspectorPanel`  | What was chosen, and how to export it                               |
+| `ScenePanel`      | File open/save and recents, draw tools, layer list (Draw workspace) |
+| `SceneInspector`  | Canvas, palette, selected element and SVG export (Draw workspace)   |
 
 A few details are worth knowing before changing them.
+
+**Brand directions are meaning hypotheses, not per-logo assets.** `DirectionsPanel` keeps up to 12
+reader-authored drafts; only rows with both a title and a meaning reach `generateDirections` (and from
+there the library's `generateBrandDirections`). The shared design controls apply to every direction,
+incomplete drafts never trigger generation, and drafts plus the Explore switch persist with the design.
+Each resulting concept carries its direction title in the strip, its grounding **Basis** row in the
+inspector, and a **Direction** section with the meaning, QA pass/fail, coverage, balance, issues and a
+procedural-fallback note. Edits and React keys are scoped by `directionId:seed` (`conceptKey`) because
+the generator's seed fingerprint does not contain the direction, so two directions sharing keywords can
+otherwise collide. When exploration is off, generation is the ordinary single request.
 
 **Resources fold away; their value stays in the heading.** Palette, typeface and pictogram hold 116
 items between them. Rendered at once they push the brand name out of the sidebar, so each group is a
@@ -200,9 +215,14 @@ backdrops and snapping as the generated stage.
   chord and the desktop shell's File menu all go through `saveCurrentDocument`: the drawing document in
   the draw workspace, the edited concept's SVG in the generator. In the shell both ask through the
   native Save dialog (`bridge.saveDocument` writes `.scene.json`, `bridge.saveSvg` writes SVG); in a
-  browser the download is the file. A cancelled dialog is not a save — the recent list is not touched
-  and the button does not flash "saved". The scene and the active workspace persist with the design, and
-  an invalid stored scene is dropped rather than crashing the first render.
+  browser the download is the file. **Open has the same shared route**: the File section's Open button
+  and the desktop File → Open Scene… item (`Cmd/Ctrl+O`) both use `openSceneDocument`; in the shell the
+  main process reads and validates the file through the native Open dialog before the renderer parses
+  it and switches to Draw with the document in the recent list. A refused file is stored as the draw
+  workspace's scene-file error so both routes show the same message. A cancelled dialog is not an error
+  or a save — the recent list is not touched and the button does not flash "saved". The scene and the
+  active workspace persist with the design, and an invalid stored scene is dropped rather than crashing
+  the first render.
 
 The document schema and the MCP tools are in
 [docs/design/004-scene-document.md](../../docs/design/004-scene-document.md).
