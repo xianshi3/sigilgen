@@ -32,7 +32,6 @@ export function useDesktopCommands(concept: LogoResult | undefined, name: string
       const state = useStudio.getState()
       if (action === 'new') {
         state.createScene(state.scene?.palette ?? concept?.palette.id ?? 'ink-monolith')
-        state.setMode('draw')
         return
       }
       if (action === 'save') {
