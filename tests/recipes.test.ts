@@ -25,6 +25,25 @@ const FORBIDDEN: readonly RegExp[] = [
   /xlink:href/i,
 ]
 
+/** Union of every drawn path's bounds, for the recipe-variant fit test. */
+function unionOf(elements: ReturnType<typeof drawRecipeVariant>) {
+  let minX = Number.POSITIVE_INFINITY
+  let minY = Number.POSITIVE_INFINITY
+  let maxX = Number.NEGATIVE_INFINITY
+  let maxY = Number.NEGATIVE_INFINITY
+  for (const element of elements) {
+    const bounds = pathBounds(String(element.attrs['d'] ?? ''))
+    if (bounds === null) {
+      continue
+    }
+    minX = Math.min(minX, bounds.minX)
+    minY = Math.min(minY, bounds.minY)
+    maxX = Math.max(maxX, bounds.maxX)
+    maxY = Math.max(maxY, bounds.maxY)
+  }
+  return Number.isFinite(minX) ? { minX, minY, maxX, maxY } : null
+}
+
 /** Fails when a document breaks the flat-SVG contract. */
 function expectFlat(svg: string): void {
   for (const pattern of FORBIDDEN) {
@@ -136,6 +155,30 @@ describe('drawRecipeVariant', () => {
       expect(bounds!.minY).toBeGreaterThanOrEqual(20)
       expect(bounds!.maxY).toBeLessThanOrEqual(120)
       expect(allowed.has(element.attrs['fill'] as string)).toBe(true)
+    }
+  })
+
+  it('centres every recipe variant in the box it is given', () => {
+    for (const recipe of RECIPES) {
+      for (const variant of recipe.variants) {
+        const recipePalette = findPalette(recipe.paletteIds[0] ?? '')!
+        const elements = drawRecipeVariant(variant, recipePalette, {
+          left: 50,
+          top: 60,
+          box: 200,
+        })
+        const bounds = unionOf(elements)
+        expect(bounds, `${recipe.id}/${variant.id}`).not.toBeNull()
+        if (bounds === null) {
+          continue
+        }
+        expect((bounds.minX + bounds.maxX) / 2, `${recipe.id}/${variant.id} x`).toBeCloseTo(150, 0)
+        expect((bounds.minY + bounds.maxY) / 2, `${recipe.id}/${variant.id} y`).toBeCloseTo(160, 0)
+        expect(
+          Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY),
+          `${recipe.id}/${variant.id} extent`
+        ).toBeCloseTo(200, 0)
+      }
     }
   })
 

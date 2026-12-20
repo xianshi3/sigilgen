@@ -247,12 +247,17 @@ ones it has candidates for:
 Recipe presentation modes change the lockup grammar: `literal` sets the recipe mark above the brand
 name, `hybrid` encloses it in a ring above the name, and `abstract` draws the mark alone without type.
 A variant id instead pins that specific drawing (for example `fox-head`, `fox-sitting` or `fox-badge`).
-In `hybrid` mode the mark is fitted inside the ring's inner circle from its measured radial ink reach —
-`iconInkSize` for icons and the furthest painted shape vertex or edge (including stroke half-width) for
-recipe shapes — keeping at least 8% of the inner radius as clear space around the mark. Sizing the mark
-from its nominal square box let wide-based marks such as `coffee-cup` cross the ring band;
-`tests/recipe-hybrid.test.ts` now checks every icon-backed concept and recipe variant across seeds and
-both wordmark and mark-only lockups.
+Every variant is fitted and centred on its **measured ink** (including visible strokes), not on the
+nominal 0..100 artboard: asymmetric silhouettes such as a sitting fox's tail no longer shift the mark
+or its name off-axis, and every variant fills the same optical box. The wordmark ink is centred on the
+same axis and set a constant gap below the mark's measured bottom; the whole lockup is then centred on
+the canvas. In `hybrid` mode the mark is fitted inside the ring's inner circle from its measured radial
+ink reach — `iconInkSize` for icons and the furthest painted point (including stroke half-width) for
+recipe shapes — keeping at least 8% of the inner radius as clear space and keeping the mark concentric
+with the ring. `tests/recipe-hybrid.test.ts` checks containment for every icon-backed concept and recipe
+variant across seeds and both wordmark and mark-only lockups; `tests/lockup-alignment.test.ts` checks
+shared centres, concentric rings and the constant gap, plus symbol, glyph, wordmark, emblem, the
+recipe fallback and every engine's canvas centring.
 
 Three rules keep it safe, and all three are enforced by tests:
 
@@ -498,17 +503,19 @@ unless the run is empty, in which case the symbol stands alone.
 A literal semantic mark drawn from `src/brain/concepts.json` and `src/brain/recipes.json`. Recipe-backed
 concepts carry bilingual aliases, a palette pool and one or more variants authored on a 0..100 grid as
 polygons, circles, ellipses and rounded rectangles painted through palette roles; icon-backed concepts
-carry aliases and palette hints for one of the 73 local vector pictograms. The engine maps recipe
-geometry to flat paths or places the concept pictogram with `placeIcon`, then builds the `literal`
-(mark over the name), `hybrid` (ring around the mark, over the name) or `abstract` (mark alone) lockup
-and centres the whole composition on measured ink. When the palette background collides with a recipe
-role (such as `deep-ocean`'s background equalling its primary), the primary role falls back to
-`highlight` so the mark never disappears on an opaque canvas. Recipe concepts can carry several
-variants: `fox` ships a head, a sitting silhouette and a badge; `cat` ships head and badge variants;
-`whale` ships tail and body. Icon-backed concepts cycle literal, hybrid and abstract presentations by
-concept index unless `preferences.mode` pins one. Forcing `recipe` on a request that matches nothing
-draws a seeded geometric fallback with the same type lockup, so the engine contract holds on every
-input.
+carry aliases and palette hints for one of the 73 local vector pictograms. `drawRecipeVariant` measures
+each variant's painted ink and fits it centred into the requested box, `placeIcon` centres the concept
+pictogram on its own ink, and the engine builds the `literal` (mark over the name), `hybrid` (ring
+around the mark, over the name) or `abstract` (mark alone) lockup with the mark and name on one axis
+and a constant ink-to-ink gap, then centres the whole composition on measured ink. The seeded fallback
+shifts its mark onto that same axis and hangs the name off the mark's measured bottom too. When the
+palette background collides with a recipe role (such as `deep-ocean`'s background equalling its
+primary), the primary role falls back to `highlight` so the mark never disappears on an opaque canvas.
+Recipe concepts can carry several variants: `fox` ships a head, a sitting silhouette and a badge; `cat`
+ships head and badge variants; `whale` ships tail and body. Icon-backed concepts cycle literal, hybrid
+and abstract presentations by concept index unless `preferences.mode` pins one. Forcing `recipe` on a
+request that matches nothing draws a seeded geometric fallback with the same type lockup, so the engine
+contract holds on every input.
 
 ## 6. Flatness and safety
 

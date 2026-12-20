@@ -19,9 +19,16 @@ import {
   ringPath,
 } from '../geometry'
 import { contrastFill, readableOn } from '../resolvers/palette-resolver'
-import { textPath } from '../text'
-import { fitText, opticalTracking } from './metrics'
-import { centreOnInk, path, pick, wordmarkLetters } from './shared'
+import { opticalTracking } from './metrics'
+import {
+  centreOnInk,
+  inkBounds,
+  path,
+  pick,
+  translateElements,
+  wordmarkAtInkTop,
+  wordmarkLetters,
+} from './shared'
 import type { Engine, EngineInput, SVGElement } from '../types'
 
 /** Symbol compositions available to the engine. */
@@ -30,14 +37,17 @@ export const SYMBOL_MODES: readonly string[] = ['orbit', 'prism', 'interlock', '
 /** Symbol radius as a fraction of the canvas side. */
 const RADIUS = 0.25
 
-/** Vertical offset of the symbol above the name band, as a fraction of the side. */
+/** Vertical offset of the symbol construction above the canvas centre, as a fraction of the side. */
 const SYMBOL_LIFT = 0.09
 
-/** Fraction of canvas height between symbol and name band. */
-const NAME_TOP = 0.19
+/** Vertical gap between the symbol's ink and the wordmark's ink, as a fraction of the side. */
+const SYMBOL_GAP = 0.07
 
 /** Wordmark band height as a fraction of the canvas side. */
 const NAME_HEIGHT = 0.13
+
+/** Maximum wordmark width as a fraction of the canvas side. */
+const NAME_WIDTH = 0.78
 
 /**
  * Draws a composed symbol over a wordmark.
@@ -111,19 +121,31 @@ export const symbol: Engine = (input: EngineInput): SVGElement[] => {
     }
   }
 
+  // Several modes build asymmetric ink around their construction centre (a shifted prism, an arc
+  // and its satellites). Move the mark so its measured ink sits on the canvas axis, then set the
+  // name on that same axis with a constant gap below the mark's measured bottom; the whole lockup
+  // is centred vertically at the end.
+  const rawInk = inkBounds(elements)
+  if (rawInk !== null) {
+    const dx = centre - (rawInk.minX + rawInk.maxX) / 2
+    if (dx !== 0) {
+      elements.splice(0, elements.length, ...translateElements(elements, dx, 0))
+    }
+  }
   if (letters !== '') {
+    const markInk = inkBounds(elements)
     const tracking = opticalTracking(font, 0.024)
-    const fitted = fitText(
-      font,
-      letters,
-      centre,
-      centre + size * NAME_TOP,
-      size * 0.78,
-      size * NAME_HEIGHT,
-      tracking
-    )
     elements.push(
-      path(textPath(font, letters, fitted.left, fitted.top, fitted.scale, tracking), lead)
+      wordmarkAtInkTop(
+        font,
+        letters,
+        centre,
+        (markInk?.maxY ?? centre) + size * SYMBOL_GAP,
+        size * NAME_WIDTH,
+        size * NAME_HEIGHT,
+        tracking,
+        lead
+      )
     )
   }
 

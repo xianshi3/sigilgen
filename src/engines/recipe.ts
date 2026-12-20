@@ -14,40 +14,38 @@
  */
 
 import { arcBandPath, discPath, ellipsePath, regularPolygonPath, ringPath } from '../geometry'
-import { drawRecipeVariant, pickRecipeVariant } from '../recipes'
+import { drawRecipeVariant, measureRecipeVariant, pickRecipeVariant } from '../recipes'
 import { contrastFill, readableOn } from '../resolvers/palette-resolver'
-import { textPath } from '../text'
-import { fitText, opticalTracking } from './metrics'
-import { centreOnInk, iconInkSize, path, placeIcon, wordmarkLetters } from './shared'
-import type {
-  Engine,
-  EngineInput,
-  IconEntry,
-  RecipeShape,
-  RecipeVariant,
-  SVGElement,
-} from '../types'
+import { opticalTracking } from './metrics'
+import {
+  centreOnInk,
+  iconInkSize,
+  inkBounds,
+  path,
+  placeIcon,
+  translateElements,
+  wordmarkAtInkTop,
+  wordmarkLetters,
+} from './shared'
+import type { Engine, EngineInput, IconEntry, RecipeVariant, SVGElement } from '../types'
 
 /** Presentation modes accepted through `preferences.mode`. */
 export const RECIPE_MODES: readonly string[] = ['literal', 'hybrid', 'abstract']
 
-/** Fraction of the canvas side the mark occupies in the literal lockup. */
-const MARK_BOX = 0.58
+/** Fraction of the canvas side the fitted mark occupies in the literal lockup. */
+const MARK_BOX = 0.5
 
-/** Fraction of the canvas side the mark occupies in the hybrid lockup. */
+/** Fraction of the canvas side the ring-sizing box occupies in the hybrid lockup. */
 const HYBRID_BOX = 0.48
 
-/** Fraction of the canvas side the mark occupies on its own. */
-const SOLO_BOX = 0.66
+/** Fraction of the canvas side the fitted mark occupies on its own. */
+const SOLO_BOX = 0.58
 
-/** Top of the mark artboard in the named lockups, as a fraction of the side. */
-const LOCKUP_TOP = 0.11
+/** Vertical gap between the mark's ink and the wordmark's ink in the literal lockup. */
+const LOCKUP_GAP = 0.07
 
-/** Vertical centre of the hybrid ring, as a fraction of the side. */
-const HYBRID_CENTRE = 0.37
-
-/** Top of the wordmark band, as a fraction of the side. */
-const NAME_TOP = 0.735
+/** Vertical gap between the ring's outer edge and the wordmark's ink in the hybrid lockup. */
+const HYBRID_GAP = 0.06
 
 /** Height of the wordmark band, as a fraction of the side. */
 const NAME_HEIGHT = 0.12
@@ -68,58 +66,23 @@ const RING_WEIGHT = 0.11
 const HYBRID_CLEARANCE = 0.08
 
 /**
- * Measures how far a recipe shape's painted ink can reach from the 0..100 artboard centre.
+ * Measures the radial reach of a recipe variant once its ink has been fitted into a unit box.
  *
- * Stroke half-width is included because a centred stroke extends beyond its path. Ellipses use the
- * triangle-inequality bound so off-centre samples cannot be underestimated.
- *
- * @param shape - The recipe shape to measure.
- * @returns Radial reach in recipe grid units.
- */
-function recipeShapeReach(shape: RecipeShape): number {
-  const filled = (shape.fill ?? 'primary') !== 'none'
-  const strokeWidth = shape.strokeWidth ?? 2
-  const stroked = shape.stroke !== undefined && shape.stroke !== 'none' && strokeWidth > 0
-  const stroke = stroked ? strokeWidth / 2 : 0
-  if (!filled && !stroked) {
-    return 0
-  }
-  switch (shape.type) {
-    case 'polygon': {
-      let reach = 0
-      for (const [x, y] of shape.points) {
-        reach = Math.max(reach, Math.hypot(x - 50, y - 50))
-      }
-      return reach + stroke
-    }
-    case 'circle':
-      return Math.hypot(shape.cx - 50, shape.cy - 50) + shape.r + stroke
-    case 'ellipse':
-      return Math.hypot(shape.cx - 50, shape.cy - 50) + Math.max(shape.rx, shape.ry) + stroke
-    case 'rect': {
-      const cx = shape.x + shape.width / 2
-      const cy = shape.y + shape.height / 2
-      const halfDiagonal = Math.hypot(
-        Math.abs(cx - 50) + shape.width / 2,
-        Math.abs(cy - 50) + shape.height / 2
-      )
-      return halfDiagonal + stroke
-    }
-  }
-}
-
-/**
- * Measures the radial reach of a recipe variant when its 0..100 artboard is mapped onto a unit box.
+ * The variant is centred on its measured ink and scaled so its larger dimension fills the box, so
+ * the largest distance any painted point reaches from the box centre is its measured reach divided
+ * by that larger ink dimension.
  *
  * @param variant - The recipe variant.
+ * @param palette - The palette it will be painted with.
  * @returns Fraction of the mark box the variant's painted ink can reach from its centre.
  */
-function recipeVariantReach(variant: RecipeVariant): number {
-  let reach = 0
-  for (const shape of variant.shapes) {
-    reach = Math.max(reach, recipeShapeReach(shape))
+function recipeVariantReach(variant: RecipeVariant, palette: EngineInput['palette']): number {
+  const ink = measureRecipeVariant(variant, palette)
+  if (ink === null) {
+    return 0
   }
-  return reach / 100
+  const extent = Math.max(ink.width, ink.height)
+  return extent > 0 ? ink.reach / extent : 0
 }
 
 /**
@@ -134,6 +97,38 @@ function recipeVariantReach(variant: RecipeVariant): number {
 function iconReach(icon: IconEntry): number {
   const { width, height } = iconInkSize(icon, 1)
   return Math.hypot(width, height) / 2
+}
+
+/**
+ * Builds the wordmark path for a lockup, centred on an axis with its ink top at a chosen row.
+ *
+ * @param font - Typeface.
+ * @param letters - Uppercase wordmark letters.
+ * @param centre - Horizontal axis.
+ * @param inkTop - Top edge of the wordmark ink.
+ * @param size - Canvas side.
+ * @param fill - Fill colour.
+ * @returns The wordmark path element.
+ */
+function recipeName(
+  font: EngineInput['font'],
+  letters: string,
+  centre: number,
+  inkTop: number,
+  size: number,
+  fill: string
+): SVGElement {
+  const tracking = opticalTracking(font, NAME_TRACKING)
+  return wordmarkAtInkTop(
+    font,
+    letters,
+    centre,
+    inkTop,
+    size * NAME_WIDTH,
+    size * NAME_HEIGHT,
+    tracking,
+    fill
+  )
 }
 
 /**
@@ -242,55 +237,49 @@ function drawRecipe(input: EngineInput): SVGElement[] {
   const showName = presentation !== 'abstract' && letters !== ''
   const centre = size / 2
   const canvas = palette.background ?? '#ffffff'
+  const fill = contrastFill(palette, canvas)
   const elements: SVGElement[] = []
   const wobble = seed.range(0.95, 1)
 
   if (presentation === 'abstract') {
     const box = size * SOLO_BOX * wobble
-    const left = centre - box / 2
-    const top = centre - box / 2
-    elements.push(...drawRecipeVariant(variant, palette, { left, top, box }))
+    elements.push(
+      ...drawRecipeVariant(variant, palette, { left: centre - box / 2, top: centre - box / 2, box })
+    )
   } else if (presentation === 'hybrid') {
     const nominalBox = size * (showName ? HYBRID_BOX : 0.54) * wobble
-    const markCentre = showName ? size * HYBRID_CENTRE : centre
-    const { ringRadius, markBox } = hybridLayout(nominalBox, recipeVariantReach(variant))
-    const left = centre - markBox / 2
-    const top = markCentre - markBox / 2
-    elements.push(
-      path(
-        ringPath(centre, markCentre, ringRadius, ringRadius, ringRadius * RING_WEIGHT),
-        secondaryColour(palette)
-      ),
-      ...drawRecipeVariant(variant, palette, { left, top, box: markBox })
+    const { ringRadius, markBox } = hybridLayout(nominalBox, recipeVariantReach(variant, palette))
+    const ring = path(
+      ringPath(centre, centre, ringRadius, ringRadius, ringRadius * RING_WEIGHT),
+      secondaryColour(palette)
     )
+    const markElements = drawRecipeVariant(variant, palette, {
+      left: centre - markBox / 2,
+      top: centre - markBox / 2,
+      box: markBox,
+    })
+    elements.push(ring, ...markElements)
+    if (showName) {
+      const markInk = inkBounds([ring, ...markElements])
+      const markBottom = markInk?.maxY ?? centre + ringRadius
+      elements.push(recipeName(font, letters, centre, markBottom + size * HYBRID_GAP, size, fill))
+    }
   } else if (showName) {
     const box = size * MARK_BOX * wobble
-    const left = centre - box / 2
-    const top = size * LOCKUP_TOP
-    elements.push(...drawRecipeVariant(variant, palette, { left, top, box }))
+    const markElements = drawRecipeVariant(variant, palette, {
+      left: centre - box / 2,
+      top: centre - box / 2,
+      box,
+    })
+    const markInk = inkBounds(markElements)
+    elements.push(...markElements)
+    if (markInk !== null) {
+      elements.push(recipeName(font, letters, centre, markInk.maxY + size * LOCKUP_GAP, size, fill))
+    }
   } else {
     const box = size * SOLO_BOX * wobble
-    const left = centre - box / 2
-    const top = centre - box / 2
-    elements.push(...drawRecipeVariant(variant, palette, { left, top, box }))
-  }
-
-  if (showName) {
-    const tracking = opticalTracking(font, NAME_TRACKING)
-    const fitted = fitText(
-      font,
-      letters,
-      centre,
-      size * NAME_TOP,
-      size * NAME_WIDTH,
-      size * NAME_HEIGHT,
-      tracking
-    )
     elements.push(
-      path(
-        textPath(font, letters, fitted.left, fitted.top, fitted.scale, tracking),
-        contrastFill(palette, canvas)
-      )
+      ...drawRecipeVariant(variant, palette, { left: centre - box / 2, top: centre - box / 2, box })
     )
   }
 
@@ -321,51 +310,47 @@ function drawIconConcept(input: EngineInput): SVGElement[] {
   const fill = contrastFill(palette, canvas)
   const elements: SVGElement[] = []
   const wobble = seed.range(0.94, 1)
-  let box = size * SOLO_BOX * wobble
-  let left = centre - box / 2
-  let top = centre - box / 2
 
-  if (presentation === 'hybrid') {
+  if (presentation === 'abstract') {
+    const box = size * SOLO_BOX * wobble
+    elements.push(placeIcon(icon, centre - box / 2, centre - box / 2, box, fill))
+  } else if (presentation === 'hybrid') {
     const nominalBox = size * (showName ? HYBRID_BOX : 0.54) * wobble
-    const markCentre = showName ? size * HYBRID_CENTRE : centre
     const layout = hybridLayout(nominalBox, iconReach(icon))
-    box = layout.markBox
-    left = centre - box / 2
-    top = markCentre - box / 2
-    elements.push(
-      path(
-        ringPath(
-          centre,
-          markCentre,
-          layout.ringRadius,
-          layout.ringRadius,
-          layout.ringRadius * RING_WEIGHT
-        ),
-        secondaryColour(palette)
-      )
+    const ring = path(
+      ringPath(
+        centre,
+        centre,
+        layout.ringRadius,
+        layout.ringRadius,
+        layout.ringRadius * RING_WEIGHT
+      ),
+      secondaryColour(palette)
     )
+    const mark = placeIcon(
+      icon,
+      centre - layout.markBox / 2,
+      centre - layout.markBox / 2,
+      layout.markBox,
+      fill
+    )
+    elements.push(ring, mark)
+    if (showName) {
+      const markInk = inkBounds([ring, mark])
+      const markBottom = markInk?.maxY ?? centre + layout.ringRadius
+      elements.push(recipeName(font, letters, centre, markBottom + size * HYBRID_GAP, size, fill))
+    }
   } else if (showName) {
-    box = size * MARK_BOX * wobble
-    left = centre - box / 2
-    top = size * LOCKUP_TOP
-  }
-
-  elements.push(placeIcon(icon, left, top, box, fill))
-
-  if (showName) {
-    const tracking = opticalTracking(font, NAME_TRACKING)
-    const fitted = fitText(
-      font,
-      letters,
-      centre,
-      size * NAME_TOP,
-      size * NAME_WIDTH,
-      size * NAME_HEIGHT,
-      tracking
-    )
-    elements.push(
-      path(textPath(font, letters, fitted.left, fitted.top, fitted.scale, tracking), fill)
-    )
+    const box = size * MARK_BOX * wobble
+    const mark = placeIcon(icon, centre - box / 2, centre - box / 2, box, fill)
+    const markInk = inkBounds([mark])
+    elements.push(mark)
+    if (markInk !== null) {
+      elements.push(recipeName(font, letters, centre, markInk.maxY + size * LOCKUP_GAP, size, fill))
+    }
+  } else {
+    const box = size * SOLO_BOX * wobble
+    elements.push(placeIcon(icon, centre - box / 2, centre - box / 2, box, fill))
   }
 
   const label = concept?.title ?? icon.key
@@ -445,20 +430,19 @@ function drawFallback(input: EngineInput): SVGElement[] {
     )
   }
 
-  if (letters !== '') {
-    const tracking = opticalTracking(font, NAME_TRACKING)
-    const fitted = fitText(
-      font,
-      letters,
-      centre,
-      size * NAME_TOP,
-      size * NAME_WIDTH,
-      size * NAME_HEIGHT,
-      tracking
-    )
-    elements.push(
-      path(textPath(font, letters, fitted.left, fitted.top, fitted.scale, tracking), lead)
-    )
+  // The mark's own ink can sit to one side of the construction centre (an arc band, an off-centre
+  // lens). Put the mark's ink centre on the axis first, then hang the name off its measured bottom.
+  const rawInk = inkBounds(elements)
+  if (rawInk !== null) {
+    const dx = centre - (rawInk.minX + rawInk.maxX) / 2
+    if (dx !== 0) {
+      elements.splice(0, elements.length, ...translateElements(elements, dx, 0))
+    }
+  }
+  const markInk = inkBounds(elements)
+
+  if (letters !== '' && markInk !== null) {
+    elements.push(recipeName(font, letters, centre, markInk.maxY + size * LOCKUP_GAP, size, lead))
   }
 
   input.mood.notes.push(

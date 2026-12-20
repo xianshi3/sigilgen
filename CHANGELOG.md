@@ -92,6 +92,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Icon, recipe and symbol lockups sit straight and evenly spaced.** Recipe variants are now fitted
+  and centred by their measured ink (including strokes) rather than their nominal 0..100 artboard, so
+  asymmetric drawings such as a sitting fox or whale body no longer shift off-axis or leave uneven gaps
+  over the name. Every literal/hybrid recipe variant, icon-backed concept, recipe fallback, symbol mode
+  and glyph treatment now shares one horizontal axis between mark and wordmark with a constant ink gap;
+  hybrid rings stay concentric with the mark inside them. The glyph alphabet measures each constructed
+  run's actual stroke bounds so terminal letters no longer drift off the tile or underline.
+  `tests/lockup-alignment.test.ts` audits the lockups and every engine's canvas centring.
 - **Scene check issue dots are painted.** The issue severity dots in the Draw inspector referenced
   undefined `--destructive`, `--warning` and `--muted-foreground` variables; they now use the defined
   ink tokens so markers are visible in both themes.

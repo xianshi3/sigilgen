@@ -12,7 +12,7 @@
  * alphabet cannot construct Chinese glyphs.
  */
 
-import { transformPath } from '../path'
+import { pathBounds, transformPath } from '../path'
 import { contrastFill, readableOn } from '../resolvers/palette-resolver'
 import { chamferedRectPath, roundedRectPath, segmentPath } from '../geometry'
 import { hasCjk, textPath } from '../text'
@@ -28,9 +28,6 @@ const STROKE = 0.86
 
 /** Width of one glyph cell, in grid units. */
 const CELL = 4
-
-/** Height of one glyph cell, in grid units. */
-const GLYPH_HEIGHT = 6
 
 /** Gap between adjacent glyphs, in grid units. */
 const GAP = 1.15
@@ -522,17 +519,17 @@ function strokeGlyph(letter: string): string | null {
   return d
 }
 
-/** A constructed run in grid units. */
+/** A constructed run in grid units, measured from its drawn ink. */
 interface GlyphRun {
-  /** Combined path data, with ink from about `-STROKE/2` to `cursor`. */
+  /** Combined path data. */
   path: string
-  /** Ink width in grid units. */
+  /** Measured ink width in grid units. */
   width: number
-  /** Ink height in grid units. */
+  /** Measured ink height in grid units. */
   height: number
-  /** Local x of the ink centre. */
+  /** Measured horizontal centre of the ink. */
   centreX: number
-  /** Local y of the ink centre. */
+  /** Measured vertical centre of the ink. */
   centreY: number
 }
 
@@ -561,12 +558,21 @@ function customGlyphRun(letters: string): GlyphRun | null {
   if (parts.length === 0) {
     return null
   }
+  const data = parts.join(' ')
+  // Measure the strokes themselves. Butt-ended segments do not extend past the last glyph's right
+  // cell edge, and different glyphs carry different outer bounds, so the nominal cursor box is not
+  // the ink box: placing on the cursor left short and terminal-letter runs visibly off the tile,
+  // the underline and the axis beneath them.
+  const bounds = pathBounds(data)
+  if (bounds === null) {
+    return null
+  }
   return {
-    path: parts.join(' '),
-    width: cursor + STROKE,
-    height: GLYPH_HEIGHT + STROKE,
-    centreX: cursor / 2,
-    centreY: GLYPH_HEIGHT / 2,
+    path: data,
+    width: bounds.maxX - bounds.minX,
+    height: bounds.maxY - bounds.minY,
+    centreX: (bounds.minX + bounds.maxX) / 2,
+    centreY: (bounds.minY + bounds.maxY) / 2,
   }
 }
 

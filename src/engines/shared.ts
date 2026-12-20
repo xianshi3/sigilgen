@@ -6,7 +6,7 @@
  * engine needs has already been resolved for it.
  */
 
-import { normaliseBrandLetters } from '../text'
+import { normaliseBrandLetters, textPath } from '../text'
 import { transformPath, pathBounds } from '../path'
 import {
   capsulePath,
@@ -16,7 +16,8 @@ import {
   shieldPath,
   superellipsePath,
 } from '../geometry'
-import type { EngineInput, IconEntry, SVGElement } from '../types'
+import { fitText } from './metrics'
+import type { EngineInput, FontEntry, IconEntry, SVGElement } from '../types'
 import type { SeedResolver } from '../seed-resolver'
 
 /** Container shapes available to the monogram engine. */
@@ -228,6 +229,105 @@ export function pick<T>(items: readonly T[], seed: SeedResolver, forced?: string
   return seed.choice(items)
 }
 
+/** The union of every path element's ink bounds. */
+export interface InkBox {
+  /** Left edge. */
+  minX: number
+  /** Top edge. */
+  minY: number
+  /** Right edge. */
+  maxX: number
+  /** Bottom edge. */
+  maxY: number
+}
+
+/**
+ * Measures the union of the ink drawn by a list of elements.
+ *
+ * @param elements - Elements to measure.
+ * @returns The enclosing bounds, or `null` when no element encloses ink.
+ */
+export function inkBounds(elements: readonly SVGElement[]): InkBox | null {
+  let minX = Number.POSITIVE_INFINITY
+  let minY = Number.POSITIVE_INFINITY
+  let maxX = Number.NEGATIVE_INFINITY
+  let maxY = Number.NEGATIVE_INFINITY
+  for (const element of elements) {
+    const { d } = element.attrs
+    if (typeof d !== 'string') {
+      continue
+    }
+    const bounds = pathBounds(d)
+    if (bounds === null) {
+      continue
+    }
+    minX = Math.min(minX, bounds.minX)
+    minY = Math.min(minY, bounds.minY)
+    maxX = Math.max(maxX, bounds.maxX)
+    maxY = Math.max(maxY, bounds.maxY)
+  }
+  return Number.isFinite(minX) && Number.isFinite(minY) ? { minX, minY, maxX, maxY } : null
+}
+
+/**
+ * Translates every path element by the same offset.
+ *
+ * @param elements - Elements to move.
+ * @param dx - Horizontal offset in user units.
+ * @param dy - Vertical offset in user units.
+ * @returns New elements, or the same elements when the offset is zero.
+ */
+export function translateElements(
+  elements: readonly SVGElement[],
+  dx: number,
+  dy: number
+): SVGElement[] {
+  if (dx === 0 && dy === 0) {
+    return [...elements]
+  }
+  return elements.map(element => {
+    const { d } = element.attrs
+    if (typeof d !== 'string') {
+      return element
+    }
+    return { ...element, attrs: { ...element.attrs, d: transformPath(d, 1, dx, dy) } }
+  })
+}
+
+/**
+ * Sets a fitted wordmark run with its measured ink centred on `centreX` and its ink top at `inkTop`.
+ *
+ * The engines lay out around real ink rather than reserved bands: a short word is bound by width
+ * and shorter than its band, so the only way to keep a constant visual gap under the mark and place
+ * the wordmark on the same axis is to position the ink itself.
+ *
+ * @param font - Typeface.
+ * @param letters - Uppercase letters to draw.
+ * @param centreX - Axis to centre the run's ink on.
+ * @param inkTop - Top edge of the run's ink.
+ * @param maxWidth - Width budget.
+ * @param bandHeight - Height budget used to scale the run.
+ * @param tracking - Extra tracking in font units.
+ * @param fill - Fill colour.
+ * @returns The text path element.
+ */
+export function wordmarkAtInkTop(
+  font: FontEntry,
+  letters: string,
+  centreX: number,
+  inkTop: number,
+  maxWidth: number,
+  bandHeight: number,
+  tracking: number,
+  fill: string
+): SVGElement {
+  const fitted = fitText(font, letters, centreX, 0, maxWidth, bandHeight, tracking)
+  return path(
+    textPath(font, letters, fitted.left, inkTop - fitted.ink.offsetY, fitted.scale, tracking),
+    fill
+  )
+}
+
 /**
  * Measures a group of elements and translates them so their ink is centred on the canvas.
  *
@@ -245,39 +345,16 @@ export function pick<T>(items: readonly T[], seed: SeedResolver, forced?: string
  * @returns The elements, shifted so the ink box is centred.
  */
 export function centreOnInk(elements: SVGElement[], size: number): SVGElement[] {
-  let minX = Infinity
-  let minY = Infinity
-  let maxX = -Infinity
-  let maxY = -Infinity
-  for (const element of elements) {
-    const { d } = element.attrs
-    if (typeof d !== 'string') {
-      continue
-    }
-    const bounds = pathBounds(d)
-    if (bounds === null) {
-      continue
-    }
-    minX = Math.min(minX, bounds.minX)
-    minY = Math.min(minY, bounds.minY)
-    maxX = Math.max(maxX, bounds.maxX)
-    maxY = Math.max(maxY, bounds.maxY)
-  }
-  if (!Number.isFinite(minX) || !Number.isFinite(minY)) {
+  const bounds = inkBounds(elements)
+  if (bounds === null) {
     return elements
   }
-  const dx = size / 2 - (minX + maxX) / 2
-  const dy = size / 2 - (minY + maxY) / 2
+  const dx = size / 2 - (bounds.minX + bounds.maxX) / 2
+  const dy = size / 2 - (bounds.minY + bounds.maxY) / 2
   if (dx === 0 && dy === 0) {
     return elements
   }
-  return elements.map(element => {
-    const { d } = element.attrs
-    if (typeof d !== 'string') {
-      return element
-    }
-    return { ...element, attrs: { ...element.attrs, d: transformPath(d, 1, dx, dy) } }
-  })
+  return translateElements(elements, dx, dy)
 }
 
 /**

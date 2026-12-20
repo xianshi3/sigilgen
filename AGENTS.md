@@ -200,6 +200,13 @@ These are the invariants the test suite enforces. Breaking one is a bug, not a t
     idea; the skill, agent and `/sigilgen` command require understanding/hypotheses and preview
     validation before showing a logo. Never hardcode a specific brand name in product code, schemas,
     plugin text or docs — tests use generic fixtures only.
+11. **Lockup parts share one axis and one rhythm.** Marks with a name are laid out on measured ink: the
+    mark's ink (recipe variant, pictogram or symbol) is centred on the canvas/ring axis, the wordmark
+    ink is centred on that same axis, and the vertical gap between mark and name is constant for every
+    variant, icon and seed. `recipe` variants are fitted and centred by their measured ink, never by
+    their nominal 0..100 artboard; hybrid rings stay concentric with the mark inside. Wordmark,
+    emblem, symbol, glyph and the recipe fallback follow the same contract, and
+    `tests/lockup-alignment.test.ts` audits those lockups plus every engine's canvas centring.
 
 ### Studio Layout Contract
 

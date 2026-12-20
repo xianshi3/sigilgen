@@ -11,6 +11,8 @@ import { RECIPES } from './brain/index'
 import { scoreConceptTerm } from './concepts'
 import { fmt } from './format'
 import { discPath, ellipsePath, polygonPath, roundedRectPath } from './geometry'
+import { pathBounds } from './path'
+import { flatten } from './sample'
 import type {
   PaletteEntry,
   RecipeColourRole,
@@ -32,12 +34,30 @@ export interface RecipeCue {
 
 /** Optional placement for drawing a recipe variant onto a canvas. */
 export interface RecipeDrawOptions {
-  /** Left edge of the 0..100 artboard in user units. */
+  /** Left edge of the box the variant's measured ink is fitted into, in user units. */
   left: number
-  /** Top edge of the 0..100 artboard in user units. */
+  /** Top edge of the box the variant's measured ink is fitted into, in user units. */
   top: number
-  /** Side length of the artboard in user units. */
+  /** Side length of that box. The variant is scaled to fill its larger dimension and centred. */
   box: number
+}
+
+/** Measured painted ink of one recipe variant, in the recipe's 0..100 grid units. */
+export interface RecipeVariantInk {
+  /** Left edge of the ink, including stroke half-width. */
+  minX: number
+  /** Top edge of the ink, including stroke half-width. */
+  minY: number
+  /** Right edge of the ink, including stroke half-width. */
+  maxX: number
+  /** Bottom edge of the ink, including stroke half-width. */
+  maxY: number
+  /** Ink width in grid units. */
+  width: number
+  /** Ink height in grid units. */
+  height: number
+  /** Largest distance from the ink centre to a painted point, including stroke. */
+  reach: number
 }
 
 /**
@@ -203,14 +223,85 @@ function shapeElement(
 }
 
 /**
- * Draws one recipe variant onto a square artboard area.
+ * Measures a recipe variant's painted ink on the 0..100 grid.
+ *
+ * The grid is an authoring aid, not a bounding box: a fox with a tail or a whale with a fluke
+ * occupies only part of it, and often not symmetrically. Lockup layout needs the actual painted
+ * extent — including visible strokes — to centre the mark on its ink, fit it into a ring and keep
+ * the gap to the wordmark identical from one variant to the next.
+ *
+ * @param variant - The variant to measure.
+ * @param palette - The palette it will be painted with, because a background role resolves to `none` on a transparent palette.
+ * @returns The ink box and radial reach in grid units, or `null` when no shape paints.
+ */
+export function measureRecipeVariant(
+  variant: RecipeVariant,
+  palette: PaletteEntry
+): RecipeVariantInk | null {
+  let minX = Number.POSITIVE_INFINITY
+  let minY = Number.POSITIVE_INFINITY
+  let maxX = Number.NEGATIVE_INFINITY
+  let maxY = Number.NEGATIVE_INFINITY
+  const points: { x: number; y: number; pad: number }[] = []
+  for (const shape of variant.shapes) {
+    const element = shapeElement(shape, palette, 0, 0, 1)
+    const { d, fill, stroke, 'stroke-width': rawStrokeWidth } = element.attrs
+    if (typeof d !== 'string') {
+      continue
+    }
+    const strokeWidth = typeof stroke === 'string' && stroke !== 'none' ? Number(rawStrokeWidth) : 0
+    const hasFill = typeof fill === 'string' && fill !== 'none'
+    const hasStroke = typeof stroke === 'string' && stroke !== 'none' && strokeWidth > 0
+    if (!hasFill && !hasStroke) {
+      continue
+    }
+    const bounds = pathBounds(d)
+    if (bounds === null) {
+      continue
+    }
+    const pad = hasStroke && Number.isFinite(strokeWidth) ? strokeWidth / 2 : 0
+    minX = Math.min(minX, bounds.minX - pad)
+    minY = Math.min(minY, bounds.minY - pad)
+    maxX = Math.max(maxX, bounds.maxX + pad)
+    maxY = Math.max(maxY, bounds.maxY + pad)
+    for (const edge of flatten(d)) {
+      points.push({ x: edge.x1, y: edge.y1, pad }, { x: edge.x2, y: edge.y2, pad })
+    }
+  }
+  if (!Number.isFinite(minX) || !Number.isFinite(minY)) {
+    return null
+  }
+  const centreX = (minX + maxX) / 2
+  const centreY = (minY + maxY) / 2
+  let reach = 0
+  for (const point of points) {
+    reach = Math.max(reach, Math.hypot(point.x - centreX, point.y - centreY) + point.pad)
+  }
+  return {
+    minX,
+    minY,
+    maxX,
+    maxY,
+    width: maxX - minX,
+    height: maxY - minY,
+    reach,
+  }
+}
+
+/**
+ * Draws one recipe variant onto a square box.
+ *
+ * The variant's measured ink — not its nominal 0..100 artboard — is placed in the box: scaled to
+ * fill the box's larger dimension while preserving the drawing's proportions, and centred on the
+ * box's centre on both axes. This makes variants with different authoring margins and asymmetric
+ * silhouettes sit on the same axis as the wordmark and inside the same ring.
  *
  * The shapes are emitted as individual flat paths in paint order. All coordinates are mapped through
  * `fmt`, so the result is byte-stable at any canvas size.
  *
  * @param variant - The variant to draw.
  * @param palette - The palette to paint from.
- * @param options - Artboard placement and size in user units.
+ * @param options - Box placement and size in user units.
  * @returns The SVG elements for the variant.
  */
 export function drawRecipeVariant(
@@ -218,6 +309,16 @@ export function drawRecipeVariant(
   palette: PaletteEntry,
   options: RecipeDrawOptions
 ): SVGElement[] {
-  const scale = options.box / 100
-  return variant.shapes.map(shape => shapeElement(shape, palette, options.left, options.top, scale))
+  const { left: boxLeft, top: boxTop, box } = options
+  const ink = measureRecipeVariant(variant, palette)
+  let scale = box / 100
+  let left = boxLeft
+  let top = boxTop
+  if (ink !== null && ink.width > 0 && ink.height > 0) {
+    const extent = Math.max(ink.width, ink.height)
+    scale = box / extent
+    left = boxLeft + (box - ink.width * scale) / 2 - ink.minX * scale
+    top = boxTop + (box - ink.height * scale) / 2 - ink.minY * scale
+  }
+  return variant.shapes.map(shape => shapeElement(shape, palette, left, top, scale))
 }

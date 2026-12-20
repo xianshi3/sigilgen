@@ -1,23 +1,23 @@
 {
   "cases": {
     "lettermark|graphite-signal|inter-light|-|fd5182a780c9": "bb114dfcf377fcbf78dd39814851dcb5e635fd319f2efe0ce6c0d490d49034a9",
-    "recipe|carbon-transit|inter-semibold|terminal-window|45c95219ae0d": "66d01c1290138f5e6e3b315a553797375a1d6faba6af873a30480c5df010f888",
-    "recipe|terracotta-kiln|plex-serif-regular|coffee-cup|17567241434e": "26cac8d8c3b9f0d8d1a275e5b6b66eaa44fa8b4bf2201255984381c48f6bdece",
-    "symbol|gold-atelier|plex-serif-regular|-|ce0c746da272": "4d0e0792cde802c7ba22b753d06b0e0539ebfb03e04b61dc560e414307fd0245",
-    "recipe|signal-amber|plex-serif-regular|coffee-cup|2f05a12f3174": "9ed9eea5467f0c7dfa93e55feb534fd2d69c4653a245ce18b2896f1870226226",
-    "recipe|cobalt-forge|noto-sans-sc-bold|blueprint-draft|52a6d74210d1": "04962e624f7dbc0a5ef0366b11e97ef842cce203b1555c28b5dade8ec10e40dc",
-    "plate|azure-current|space-grotesk-medium|ship-wheel|eb5e61c8085d, pictogram|signal-amber|space-grotesk-bold|hot-air-balloon|037d32adf0d4, symbol|signal-amber|space-grotesk-medium|-|b912c417a1d8, plate|citrus-pop|archivo-regular|compass-draft|f38c0962789f, wordmark|turquoise-tide|inter-regular|compass-draft|35817d964746, symbol|citrus-pop|space-grotesk-bold|-|2a83bf4edf6e": "efa6b4ac6bb7398a0246f47ed52ce2c4450a0eb9796cf764c4d9596f70d7740f",
-    "recipe|carbon-transit|inter-semibold|hard-hat|966b431d42b7, recipe|carbon-transit|inter-semibold|hard-hat|d83d90363bf9, recipe|carbon-transit|inter-bold|hard-hat|98fdce69fbe8, recipe|signal-amber|inter-bold|hard-hat|bfb7e6fbb7fc, recipe|steel-forge|plex-serif-semibold|hard-hat|b0ec8c7f443f, recipe|signal-amber|inter-bold|hard-hat|d5519ec8984f": "521c83e26a1000371f666fa6f2bf23d0aa9f80b97def2e15c4ddd448ace31bfe",
+    "recipe|carbon-transit|inter-semibold|terminal-window|45c95219ae0d": "36ddb1c7974f47db1ebaf08a57db56fbe7a0a021bc11308cbb7067d2abe44e87",
+    "recipe|terracotta-kiln|plex-serif-regular|coffee-cup|17567241434e": "146ee36a71f438f0bc23a42ae0e49b27ffe367bf760dc33cb9fadca037614a31",
+    "symbol|gold-atelier|plex-serif-regular|-|ce0c746da272": "5662b21267dd2f20e935f545f0f04fb63d55a22d598d2bf0c0e3dbb69ff5f6b0",
+    "recipe|signal-amber|plex-serif-regular|coffee-cup|2f05a12f3174": "49f6427b387890766399e8126d8f1a798138c8eebd02dd05ea668b6039c83a93",
+    "recipe|cobalt-forge|noto-sans-sc-bold|blueprint-draft|52a6d74210d1": "003429c43aaca330e33cb88e31ad6a9c6c40ea8955b5ef60c5fe8b97a8aa75a3",
+    "plate|azure-current|space-grotesk-medium|ship-wheel|eb5e61c8085d, pictogram|signal-amber|space-grotesk-bold|hot-air-balloon|037d32adf0d4, symbol|signal-amber|space-grotesk-medium|-|b912c417a1d8, plate|citrus-pop|archivo-regular|compass-draft|f38c0962789f, wordmark|turquoise-tide|inter-regular|compass-draft|35817d964746, symbol|citrus-pop|space-grotesk-bold|-|2a83bf4edf6e": "18f3465ce65288c7b6d28fe690a3de93061ad1da6368a9a2fc04a9c7cff6d2ca",
+    "recipe|carbon-transit|inter-semibold|hard-hat|966b431d42b7, recipe|carbon-transit|inter-semibold|hard-hat|d83d90363bf9, recipe|carbon-transit|inter-bold|hard-hat|98fdce69fbe8, recipe|signal-amber|inter-bold|hard-hat|bfb7e6fbb7fc, recipe|steel-forge|plex-serif-semibold|hard-hat|b0ec8c7f443f, recipe|signal-amber|inter-bold|hard-hat|d5519ec8984f": "2c7e93a9b6122febeb27c1f23a7a244830aa7831e2efdd5b6643ae35b4f076d3",
     "construct|signal-amber|inter-semibold|-|e41075845eaf, construct|carbon-transit|inter-bold|-|60130c1aaa89, construct|carbon-transit|inter-bold|-|1f0930574fca, construct|signal-amber|inter-bold|-|e0bd2cd5edec, construct|signal-amber|inter-bold|-|57dbb732e8c8, construct|signal-amber|inter-semibold|-|dee99c40fc7a": "0559fe378328ad3ef5eb34033d50de22e30953a1bd2d8eef5def1a423983d4aa",
-    "recipe|custom-coffee|archivo-regular|flame-kitchen|280972664eb4": "4ab35935f55ead0ccc63b3963665219256e608e73e275ac7d31c6c6e0802b113",
+    "recipe|custom-coffee|archivo-regular|flame-kitchen|280972664eb4": "9328f2ebe2bf77e2348754c77fcfbc6c26aa99d6a94ac01edfe2bff676b9b03e",
     "glyph|plum-editorial|inter-bold|-|8257d4277461, glyph|plum-editorial|inter-bold|-|e3c27a7c5f80, glyph|paper-ledger|inter-regular|-|1f2894f4b3ad, glyph|crimson-pulse|inter-regular|-|5c0ba3a5652d": "89feb8e188f5911c9850524cc3a49011722d3ff0a2308248a3ebb4a202908136",
-    "symbol|ink-monolith|plex-mono-regular|-|455e8e1914a4, symbol|electric-signal|plex-mono-regular|-|693b802ea087, symbol|ink-monolith|inter-semibold|-|1dd259b99810, symbol|graphite-signal|plex-mono-regular|-|0832460f66a7": "5c8182d16cfbe32b8020f5314f92aa66ff0fa349b65d46dcc89e737c5a179d7d",
+    "symbol|ink-monolith|plex-mono-regular|-|455e8e1914a4, symbol|electric-signal|plex-mono-regular|-|693b802ea087, symbol|ink-monolith|inter-semibold|-|1dd259b99810, symbol|graphite-signal|plex-mono-regular|-|0832460f66a7": "5b66a63f3b7ad43a9ed76b6ee2d057828459ed1e8a789ead22a25a85bc952475",
     "abstract|neon-synth|inter-bold|-|e4e4505adedb": "ac91e1ccf2d19f6f2f5b3b83156497328364720589807d56b53346732a86ec71",
     "emblem|cobalt-forge|work-sans-medium|shield-lock|014f24674f0b": "24cb1120a813c4735cc9faac3ad0ac179e9d3f1bfe95f85558e74c151af159f8",
     "lettermark|violet-studio|inter-bold|-|0e395306aed0, lettermark|ink-monolith|inter-bold|-|5734cc883028, lettermark|ink-monolith|inter-bold|-|7ea7e023681e, lettermark|cobalt-forge|inter-bold|-|572d5b1232e7, lettermark|violet-studio|inter-bold|-|8076f511c5e6, lettermark|violet-studio|inter-bold|-|f48064f6c0d7": "20ed31742bd7a9d5d0bb8c5165c8e69e5d468fee6c6125abd0cd396ffbf4f471",
-    "recipe|signal-amber|inter-semibold|-|840cc978ad8c": "94f020740b397e5728633ffb1d6ab963d82670513b8e66112bc233d778cb643e",
-    "recipe|terracotta-kiln|plex-serif-regular|coffee-cup|3157afadb777": "7f2785a8c5eb35f42b743b040b5241516539aedcbcef74096032d9e23052c79d",
-    "recipe|cocoa-roast|archivo-bold|coffee-cup|5e563fd552c3": "f93e82e1ce888bf74e7f3ef8cc7a0edb551b77ac19df8e7eee86911a0a4017c5"
+    "recipe|signal-amber|inter-semibold|-|840cc978ad8c": "c44ef9482fc9e6bab2863c37f6b19b5b925c8e48e4cb93dbdfb6c095dba32ed4",
+    "recipe|terracotta-kiln|plex-serif-regular|coffee-cup|3157afadb777": "7234477fbfd8a8b9d6d5e64b1107258fafc73ca3d00591d917e0ab2e2bb4ca3e",
+    "recipe|cocoa-roast|archivo-bold|coffee-cup|5e563fd552c3": "8a60dd57227504594794f92317f6641905e4be22c3ca953c541fd55703fa7d93"
   },
-  "combined": "c3475cca245bed78d225a42ba6d40135723cc81ec2416efd63cb54809bbea0f7"
+  "combined": "e9d2ddc8a079c64ca21b4368256a064184c131257e2630afbef7bacdc4284001"
 }
