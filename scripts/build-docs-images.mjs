@@ -17,7 +17,7 @@
  */
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { ENGINE_NAMES, FONTS, generateLogos, textPath } from '../dist/index.js'
+import { ENGINE_NAMES, FONTS, generateLogos, measureScene, textPath } from '../dist/index.js'
 
 const OUT = new URL('../docs/images/', import.meta.url)
 
@@ -71,6 +71,21 @@ if (iconPaths.length !== 9) {
   throw new Error(`expected 9 paths in the app mark, found ${iconPaths.length}`)
 }
 
+// Read the ink bounds from the scene of record in `icon-source.md`, so resizing the mark never
+// leaves the banner placing it by stale numbers.
+const iconNotes = readFileSync(
+  new URL('../apps/desktop/build/icon-source.md', import.meta.url),
+  'utf8'
+)
+const iconSceneMatch = /```json\n([\s\S]*?)\n```/.exec(iconNotes)
+if (iconSceneMatch === null) {
+  throw new Error('icon-source.md has no scene JSON block')
+}
+const iconInk = measureScene(JSON.parse(iconSceneMatch[1]).scene).ink
+if (iconInk === null) {
+  throw new Error('the app mark scene draws no ink')
+}
+
 /**
  * Places the app mark by its measured ink, not by its 1024-unit box.
  *
@@ -82,11 +97,11 @@ if (iconPaths.length !== 9) {
  * @returns {string} SVG markup.
  */
 function appMark(x, y, size, edge, body) {
-  const scale = size / 764
+  const scale = size / iconInk.width
   const paths = iconPaths
     .map(path => `<path d="${path.d}" fill="${path.white ? edge : body}"/>`)
     .join('\n')
-  return `<g transform="translate(${x - 130 * scale} ${y - 130 * scale}) scale(${scale})">${paths}</g>`
+  return `<g transform="translate(${x - iconInk.x * scale} ${y - iconInk.y * scale}) scale(${scale})">${paths}</g>`
 }
 
 /**

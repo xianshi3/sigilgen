@@ -96,6 +96,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   server's `render_scene` tool. The front sheet carries the two long 45° facets, and a white seam
   separates every layer. No type and no background: the previous black square is gone, and a widened
   outer edge keeps the silhouette readable on a dark wallpaper while staying invisible on a pale page.
+  A later MCP pass enlarged the ink to 83.6% of the canvas, balanced the 24-unit seams against the
+  36-unit halo, and aligned the front sheet's long bottom-right facet with the sheet behind so the
+  dark-mode outline has no protruding tab; `measure_scene`/`critique_scene` report ink offset zero and
+  a 100 score, and the strip mark in `WindowChrome` now uses the same stacked silhouette.
 
 ### Fixed
 

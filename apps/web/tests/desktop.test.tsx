@@ -62,6 +62,15 @@ describe('WindowChrome', () => {
     expect(screen.getByTestId('window-chrome')).toBeInTheDocument()
   })
 
+  it('draws the three-sheet brand mark in the strip', () => {
+    window.sigilgenDesktop = createBridge()
+    render(<WindowChrome />)
+
+    const paths = [...document.querySelectorAll('[data-testid="window-chrome"] svg path')]
+    expect(paths).toHaveLength(3)
+    expect(paths.every(path => path.getAttribute('fill') === 'currentColor')).toBe(true)
+  })
+
   it('renders nothing on Linux, which keeps its ordinary window frame', () => {
     window.sigilgenDesktop = createBridge({ platform: 'linux' })
     render(<WindowChrome />)

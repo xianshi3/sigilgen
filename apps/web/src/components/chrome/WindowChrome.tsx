@@ -108,9 +108,23 @@ export function WindowChrome() {
       data-testid="window-chrome"
     >
       <span aria-hidden="true" className="mr-2 text-ink">
-        <svg viewBox="0 0 16 16" width="14" height="14" fill="none">
-          <path d="M8 1.4 14.6 8 8 14.6 1.4 8Z" fill="currentColor" />
-          <path d="M8 5.15 10.85 8 8 10.85 5.15 8Z" fill="var(--stage)" />
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none">
+          <path
+            d="M 5.3 2.4 L 13.9 2.4 L 16.8 5.3 L 16.8 13.9 L 13.9 16.8 L 5.3 16.8 L 2.4 13.9 L 2.4 5.3 Z"
+            fill="currentColor"
+          />
+          <path
+            d="M 7.7 4.8 L 16.3 4.8 L 19.2 7.7 L 19.2 16.3 L 16.3 19.2 L 7.7 19.2 L 4.8 16.3 L 4.8 7.7 Z"
+            fill="currentColor"
+            stroke="var(--stage)"
+            strokeWidth="1.1"
+          />
+          <path
+            d="M 12.8 7.2 L 18.7 7.2 L 21.6 10.1 L 21.6 15.4 L 15.4 21.6 L 10.1 21.6 L 7.2 18.7 L 7.2 12.8 Z"
+            fill="currentColor"
+            stroke="var(--stage)"
+            strokeWidth="1.1"
+          />
         </svg>
       </span>
       <span className="text-[0.75rem] leading-none font-semibold tracking-[0.01em] text-ink">

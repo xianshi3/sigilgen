@@ -22,9 +22,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   which is what the app does. The front sheet takes the two long 45° facets; every layer is separated
   by a white seam. The mark is drawn through the MCP server's `render_scene` tool with a null
   background, so the tile no longer paints the black square that showed on the desktop, and the outer
-  edge is widened to stay legible on a dark wallpaper without showing on a pale page. The exact source
-  SVG and scene are in `build/icon-source.svg` and `build/icon-source.md`; the browser favicon uses the
-  same artwork. This will ship in the next desktop version.
+  edge is widened to stay legible on a dark wallpaper without showing on a pale page. A second MCP
+  pass enlarged the ink to 83.6% of the canvas, balanced 24-unit seams with a 36-unit halo and aligned
+  the front sheet's long bottom-right facet with the sheet behind so the dark outline has no protruding
+  tab; the desktop strip uses the same stacked silhouette. The exact source SVG and scene are in
+  `build/icon-source.svg` and `build/icon-source.md`; the browser favicon uses the same artwork. This
+  will ship in the next desktop version.
 
 - **The Draw workspace.** The shell inherits the studio's scene editor, including import of the
   generated concept, shapes, text, pictograms, layers, the scene inspector, SVG/scene-JSON export and
