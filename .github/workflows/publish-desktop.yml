@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: 'Desktop workflow run whose artifacts should be published'
+        description: 'Build workflow run whose artifacts should be published'
         required: true
       tag:
         description: 'Release tag, e.g. desktop-v0.1.0'
@@ -27,7 +27,7 @@ jobs:
           mkdir -p release-assets/raw
           gh run download "${{ inputs.run_id }}" \
             --repo "$GITHUB_REPOSITORY" \
-            --pattern 'sigilgen-desktop-*' \
+            --pattern 'sigilgen-*' \
             --dir release-assets/raw
           find release-assets/raw -type f -exec mv {} release-assets/ \;
           rm -rf release-assets/raw
@@ -46,12 +46,14 @@ jobs:
         run: |
           tag="${{ inputs.tag }}"
           version="${tag#desktop-v}"
+          plugin_version="$(jq -r .version apps/opencode-plugin/package.json)"
+          release_name="Sigilgen Desktop ${version} + OpenCode Plugin ${plugin_version}"
           release_id="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
             --jq ".[] | select(.tag_name == \"${tag}\") | .id" | head -n 1)"
           if [ -z "$release_id" ]; then
             release_id="$(gh api -X POST "repos/${GITHUB_REPOSITORY}/releases" \
               -f tag_name="$tag" \
-              -f name="Sigilgen Desktop ${version}" \
+              -f name="$release_name" \
               -F draft=true \
               --jq .id)"
           fi
@@ -68,7 +70,7 @@ jobs:
           for file in release-assets/*; do
             name="$(basename "$file")"
             state="$(gh api "$assets_url" --jq ".[] | select(.name == \"${name}\") | .state" | head -n 1)"
-            if [ "$state" = "uploaded" ]; then
+            if [ "$state" = "uploaded" ] && [ "$name" != "SHA256SUMS.txt" ]; then
               echo "already uploaded: $name"
               continue
             fi
@@ -97,6 +99,8 @@ jobs:
         run: |
           tag="${{ inputs.tag }}"
           version="${tag#desktop-v}"
+          plugin_version="$(jq -r .version apps/opencode-plugin/package.json)"
+          release_name="Sigilgen Desktop ${version} + OpenCode Plugin ${plugin_version}"
           notes="docs/releases/desktop-${version}.md"
           release_id="${{ steps.release.outputs.id }}"
           if [ -f "$notes" ]; then
@@ -105,7 +109,7 @@ jobs:
             body="Sigilgen Desktop ${version}"
           fi
           gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/${release_id}" \
-            -f name="Sigilgen Desktop ${version}" \
+            -f name="$release_name" \
             -F draft=false \
             -F make_latest=true \
             -f body="$body"

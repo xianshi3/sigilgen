@@ -3,6 +3,7 @@ dist/
 coverage/
 out/
 apps/desktop/release/
+apps/opencode-plugin/release/
 .openchamber/
 *.log
 

@@ -13,6 +13,26 @@ Two setup options are provided:
 
 ## 1. Official plugin
 
+### Install from the release bundle (no build)
+
+Download `Sigilgen-OpenCode-Plugin-0.1.0.zip` from
+[GitHub Releases](https://github.com/xianshi3/sigilgen/releases/tag/desktop-v0.1.1), unzip it, and
+point `opencode.jsonc` at the extracted folder (absolute path; forward slashes work on Windows):
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["/absolute/path/to/sigilgen-opencode-plugin-0.1.0"],
+}
+```
+
+The bundle is cross-platform (Windows, macOS, Linux) on Node.js 22.12+ and OpenCode V2. It includes
+the compiled plugin, the local Sigilgen MCP server, the `sigilgen` library and all runtime
+dependencies except OpenCode's host runtime and the optional `sharp` PNG backend. No build or
+`npm install` step is needed; verify the download against `SHA256SUMS.txt` on the release.
+
+### Build from a checkout
+
 Build the local packages once:
 
 ```bash

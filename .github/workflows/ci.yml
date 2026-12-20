@@ -142,6 +142,44 @@ jobs:
       - name: MCP gate
         run: pnpm --dir apps/mcp run check
 
+  plugin:
+    name: opencode plugin gate
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            apps/mcp/pnpm-lock.yaml
+            apps/opencode-plugin/pnpm-lock.yaml
+
+      - name: Install the library
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the library
+        run: pnpm build
+
+      - name: Install the MCP server
+        run: pnpm --dir apps/mcp install --frozen-lockfile
+
+      - name: Install the OpenCode plugin
+        run: pnpm --dir apps/opencode-plugin install --frozen-lockfile
+
+      - name: OpenCode plugin gate
+        run: pnpm --dir apps/opencode-plugin run check
+
+      # The release zip is built from a temporary npm install of the MCP dependencies, so exercise it
+      # on every plugin change instead of only at tag time.
+      - name: Build the self-contained release bundle
+        run: pnpm run release:opencode
+
   determinism:
     name: byte-identical output across platforms
     runs-on: ${{ matrix.os }}

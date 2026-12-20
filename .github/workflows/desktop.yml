@@ -89,3 +89,42 @@ jobs:
             apps/desktop/release/*.deb
             apps/desktop/release/*.blockmap
             apps/desktop/release/*.yml
+
+  plugin:
+    name: opencode plugin bundle
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install the library
+        run: pnpm install --frozen-lockfile
+
+      - name: Install the MCP server
+        run: pnpm --dir apps/mcp install --frozen-lockfile
+
+      - name: Install the OpenCode plugin
+        run: pnpm --dir apps/opencode-plugin install --frozen-lockfile
+
+      - name: MCP gate
+        run: pnpm --dir apps/mcp run check
+
+      - name: OpenCode plugin gate
+        run: pnpm --dir apps/opencode-plugin run check
+
+      - name: Build the self-contained plugin zip
+        run: pnpm run release:opencode
+
+      - name: Upload the plugin bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: sigilgen-opencode-plugin
+          if-no-files-found: error
+          path: apps/opencode-plugin/release/*.zip

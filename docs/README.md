@@ -45,7 +45,8 @@ Each ADR records a decision that was not obvious, including the alternatives tha
 | [../integrations/opencode/README.md](../integrations/opencode/README.md) | OpenCode install/config examples and the manual MCP + skill setup        |
 | [../apps/desktop/README.md](../apps/desktop/README.md)                   | The desktop client: window behaviour, native bridge, packaging           |
 | [../apps/desktop/CHANGELOG.md](../apps/desktop/CHANGELOG.md)             | Desktop release history                                                  |
-| [releases/desktop-0.1.1.md](releases/desktop-0.1.1.md)                   | Download, install notes and changes for the current desktop release      |
+| [releases/desktop-0.1.1.md](releases/desktop-0.1.1.md)                   | Combined release notes: Desktop 0.1.1 and OpenCode Plugin 0.1.0          |
+| [releases/opencode-plugin-0.1.0.md](releases/opencode-plugin-0.1.0.md)   | Download, install notes and changes for the OpenCode plugin release      |
 | [releases/desktop-0.1.0.md](releases/desktop-0.1.0.md)                   | First desktop release notes                                              |
 
 ## Concepts worth understanding

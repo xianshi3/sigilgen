@@ -70,6 +70,7 @@ and manual MCP-only OpenCode configuration live in `integrations/opencode/`.
 | Install OpenCode plugin deps | `pnpm --dir apps/opencode-plugin install`   |
 | OpenCode plugin test         | `pnpm --dir apps/opencode-plugin test`      |
 | OpenCode plugin CI gate      | `pnpm --dir apps/opencode-plugin run check` |
+| Build plugin release zip     | `pnpm run release:opencode`                 |
 
 `apps/desktop` is the third separate package: an Electron shell whose renderer **is** `apps/web`. Its
 build points Vite at the studio's source, so the desktop app cannot drift from the browser app. It has

@@ -55,6 +55,7 @@
     "build:icons": "node scripts/build-icons.mjs",
     "docs:images": "pnpm run build && node scripts/build-docs-images.mjs",
     "docs:social": "pnpm run build && node scripts/build-social-preview.mjs",
+    "release:opencode": "pnpm run build && pnpm --dir apps/mcp run build && pnpm --dir apps/opencode-plugin run build && node scripts/build-opencode-release.mjs",
     "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
     "dev": "tsup --watch",
     "fmt": "oxfmt . --ignore-path .oxfmtignore",

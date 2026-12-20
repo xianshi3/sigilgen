@@ -46,9 +46,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   registers the `sigilgen-logo-design` skill, `/sigilgen` command, `logo-designer` primary agent and
   the local Sigilgen MCP server automatically (skipped if `sigilgen` is already configured). The
   copyable skill and manual MCP-only configuration live under `integrations/opencode/`. OpenCode
-  uses its own model; Sigilgen stays offline and calls no model or network. See
-  [integrations/opencode/README.md](integrations/opencode/README.md) and
-  [apps/opencode-plugin/README.md](apps/opencode-plugin/README.md).
+  uses its own model; Sigilgen stays offline and calls no model or network. `pnpm run release:opencode`
+  packages the compiled plugin, local MCP server, library and Node dependencies into the
+  self-contained, cross-platform `Sigilgen-OpenCode-Plugin-0.1.0.zip` attached to the GitHub Release
+  alongside the desktop installers. See [integrations/opencode/README.md](integrations/opencode/README.md)
+  and [apps/opencode-plugin/README.md](apps/opencode-plugin/README.md).
 - **MCP-native concept synthesis and recipe cache.** The MCP server gains `submit_concept_recipe`
   and the pure helpers in `src/synthesis.ts`: the MCP client's own model authors a flat-geometry
   `SymbolRecipe`, while the offline server validates it with field paths, runs deterministic

@@ -119,7 +119,11 @@
   },
   "overrides": [
     {
-      "files": ["src/sha256.ts"],
+      "files": [
+        "src/sha256.ts",
+        "scripts/build-opencode-release.mjs",
+        "tests/opencode-release.test.ts"
+      ],
       "rules": {
         "unicorn/number-literal-case": "off"
       }

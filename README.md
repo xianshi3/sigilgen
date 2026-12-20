@@ -10,10 +10,11 @@
   <a href="https://github.com/xianshi3/sigilgen/releases/tag/desktop-v0.1.1"><img src="https://img.shields.io/badge/Download-Windows%20x64-1d1a16?style=for-the-badge&logo=windows&logoColor=white" alt="Download Sigilgen Desktop for Windows"></a>
   <a href="https://github.com/xianshi3/sigilgen/releases/tag/desktop-v0.1.1"><img src="https://img.shields.io/badge/Download-macOS%20x64%20%7C%20arm64-1d1a16?style=for-the-badge&logo=apple&logoColor=white" alt="Download Sigilgen Desktop for macOS"></a>
   <a href="https://github.com/xianshi3/sigilgen/releases/tag/desktop-v0.1.1"><img src="https://img.shields.io/badge/Download-Linux%20x64-1d1a16?style=for-the-badge&logo=linux&logoColor=white" alt="Download Sigilgen Desktop for Linux"></a>
+  <a href="https://github.com/xianshi3/sigilgen/releases/tag/desktop-v0.1.1"><img src="https://img.shields.io/badge/Download-OpenCode%20Plugin-1d1a16?style=for-the-badge" alt="Download Sigilgen for OpenCode"></a>
 </p>
 
 <p align="center">
-  <sub>Desktop 0.1.1 · Windows x64 · macOS Intel &amp; Apple silicon · Linux x64 — or run the CLI, Studio or MCP server below.</sub>
+  <sub>Desktop 0.1.1 · Windows x64 · macOS Intel &amp; Apple silicon · Linux x64 · OpenCode Plugin 0.1.0 (cross-platform) — or run the CLI, Studio or MCP server below.</sub>
 </p>
 
 <p align="center">
@@ -344,14 +345,23 @@ package; the root library still has none.
 ## OpenCode
 
 `apps/opencode-plugin` is the official OpenCode V2 plugin, and `integrations/opencode/` carries the
-copyable skill and configuration examples. Build the packages, then add the plugin to `opencode.jsonc`:
+copyable skill and configuration examples. Download
+`Sigilgen-OpenCode-Plugin-0.1.0.zip` from
+[GitHub Releases](https://github.com/xianshi3/sigilgen/releases/tag/desktop-v0.1.1) — one
+cross-platform bundle for Windows, macOS and Linux with the compiled plugin, local MCP server,
+library and Node dependencies — unzip it, then add the extracted folder to `opencode.jsonc`:
 
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugins": ["/absolute/path/to/Sigilgen/apps/opencode-plugin"],
+  "plugins": ["/absolute/path/to/sigilgen-opencode-plugin-0.1.0"],
 }
 ```
+
+To build from a checkout instead, run `pnpm install`, `pnpm build`, `pnpm --dir apps/mcp install`,
+`pnpm --dir apps/mcp run build`, `pnpm --dir apps/opencode-plugin install` and
+`pnpm --dir apps/opencode-plugin run build`, then point `plugins` at
+`/absolute/path/to/Sigilgen/apps/opencode-plugin`.
 
 The plugin registers:
 
