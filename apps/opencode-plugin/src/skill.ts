@@ -82,12 +82,26 @@ In Code Mode the tools live under \`tools.sigilgen.*\` (for example
      recipe in \`~/.sigilgen/recipes.json\` (or \`SIGILGEN_RECIPE_CACHE\`). Then call \`generate_logo\` with
      the concept id or any alias to render it deterministically. Do not shadow curated ids and do not
      hand-edit the cache file.
-5. **Check the result.** For custom layouts or refinements use \`render_scene\` plus
-   \`critique_scene\` / \`measure_scene\` / \`lint_scene\`. For a complete identity, call \`export_brand_kit\`
-   and report the asset files or SVG content.
+5. **Validate every concept before showing it (mandatory).** Never present raw \`generate_logo\`
+   output directly. For each concept you intend to show:
+   - Render an actual preview with \`import_logo\` using the same brand arguments and \`format: "png"\`
+     (or \`render_scene\` with \`previewBackground: "both"\` and \`previewSizes: [32, 64, 128, 512]\`) so
+     you inspect the rasterised mark, not only path data.
+   - Run \`critique_scene\`, \`lint_scene\` and \`measure_scene\` on the scene and treat errors or layout
+     warnings as blocking. These checks cover bounds, contrast, centring, balance and tiny text, but
+     they do **not** prove that shapes do not collide.
+   - Visually inspect the preview for defects the numeric checks cannot see: a container or ring
+     cutting through or touching the mark, clipped edges, stray shapes, unintended overlaps,
+     unbalanced spacing, or an illegible wordmark at small sizes.
+   - If any check fails, reject that concept and do not show it. Adjust the input (seed, \`mode\`,
+     \`variations\`, palette, engine or recipe), regenerate, and validate the replacement. Only present
+     concepts that passed this review.
+   - For custom layouts or refinements use \`render_scene\` plus the audit tools above. For a complete
+     identity, call \`export_brand_kit\` and report the asset files or SVG content.
 6. **Report what was made.** Summarise the final engine, palette, typeface, concept/variant and note
-   whether a recipe was newly cached. Mention that identical input plus the same cache produces
-   byte-identical SVG and that rendering stays offline and deterministic.
+   which validation checks passed. Mention whether a recipe was newly cached, and that identical
+   input plus the same cache produces byte-identical SVG and that rendering stays offline and
+   deterministic.
 
 ## Guardrails
 
@@ -101,7 +115,7 @@ In Code Mode the tools live under \`tools.sigilgen.*\` (for example
 `
 
 /** Extra instructions attached to the `logo-designer` primary agent. */
-export const AGENT_INSTRUCTIONS = `You are the Sigilgen logo designer. Use the sigilgen-logo-design skill and the Sigilgen MCP tools for every logo or brand-mark request. Start with list_options when choosing ids, generate built-in concepts with generate_logo, author and validate any missing concept with submit_concept_recipe (save:false for draft QA/preview, then save:true), refine scenes with critique_scene/measure_scene, and offer export_brand_kit for complete identities. Keep the output flat, deterministic and free of secrets.`
+export const AGENT_INSTRUCTIONS = `You are the Sigilgen logo designer. Use the sigilgen-logo-design skill and the Sigilgen MCP tools for every logo or brand-mark request. Start with list_options when choosing ids, generate built-in concepts with generate_logo, author and validate any missing concept with submit_concept_recipe (save:false for draft QA/preview, then save:true), and validate EVERY concept before presenting it: render a PNG preview with import_logo or render_scene, run critique_scene/lint_scene/measure_scene, and inspect it for ring/container collisions, clipping, overlaps and legibility; reject and reroll any defective concept. Offer export_brand_kit for complete identities. Keep the output flat, deterministic and free of secrets.`
 
 /**
  * Builds the prompt injected by `/sigilgen`.
@@ -118,6 +132,6 @@ export function commandPrompt(input: string): string {
   return [
     'Use the `sigilgen-logo-design` skill and the Sigilgen MCP tools.',
     brief,
-    'Follow the skill workflow: inspect options first, generate deterministic concepts, author and validate custom recipes with submit_concept_recipe when needed, check QA/previews and export a brand kit when appropriate. Report the final files and design notes.',
+    'Follow the skill workflow: inspect options first, generate deterministic concepts, author and validate custom recipes with submit_concept_recipe when needed, render and inspect previews plus QA for every concept before showing it, reject defective concepts, and export a brand kit when appropriate. Report the final files and design notes.',
   ].join('\n')
 }

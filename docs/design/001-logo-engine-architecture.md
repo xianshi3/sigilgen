@@ -247,6 +247,12 @@ ones it has candidates for:
 Recipe presentation modes change the lockup grammar: `literal` sets the recipe mark above the brand
 name, `hybrid` encloses it in a ring above the name, and `abstract` draws the mark alone without type.
 A variant id instead pins that specific drawing (for example `fox-head`, `fox-sitting` or `fox-badge`).
+In `hybrid` mode the mark is fitted inside the ring's inner circle from its measured radial ink reach —
+`iconInkSize` for icons and the furthest painted shape vertex or edge (including stroke half-width) for
+recipe shapes — keeping at least 8% of the inner radius as clear space around the mark. Sizing the mark
+from its nominal square box let wide-based marks such as `coffee-cup` cross the ring band;
+`tests/recipe-hybrid.test.ts` now checks every icon-backed concept and recipe variant across seeds and
+both wordmark and mark-only lockups.
 
 Three rules keep it safe, and all three are enforced by tests:
 

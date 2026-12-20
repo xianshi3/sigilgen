@@ -18,8 +18,15 @@ import { drawRecipeVariant, pickRecipeVariant } from '../recipes'
 import { contrastFill, readableOn } from '../resolvers/palette-resolver'
 import { textPath } from '../text'
 import { fitText, opticalTracking } from './metrics'
-import { centreOnInk, path, placeIcon, wordmarkLetters } from './shared'
-import type { Engine, EngineInput, SVGElement } from '../types'
+import { centreOnInk, iconInkSize, path, placeIcon, wordmarkLetters } from './shared'
+import type {
+  Engine,
+  EngineInput,
+  IconEntry,
+  RecipeShape,
+  RecipeVariant,
+  SVGElement,
+} from '../types'
 
 /** Presentation modes accepted through `preferences.mode`. */
 export const RECIPE_MODES: readonly string[] = ['literal', 'hybrid', 'abstract']
@@ -56,6 +63,100 @@ const RING_RADIUS = 0.62
 
 /** Fraction of the ring radius used as the ring stroke. */
 const RING_WEIGHT = 0.11
+
+/** Clear space kept between a hybrid mark's ink and the ring's inner edge, as a fraction of it. */
+const HYBRID_CLEARANCE = 0.08
+
+/**
+ * Measures how far a recipe shape's painted ink can reach from the 0..100 artboard centre.
+ *
+ * Stroke half-width is included because a centred stroke extends beyond its path. Ellipses use the
+ * triangle-inequality bound so off-centre samples cannot be underestimated.
+ *
+ * @param shape - The recipe shape to measure.
+ * @returns Radial reach in recipe grid units.
+ */
+function recipeShapeReach(shape: RecipeShape): number {
+  const filled = (shape.fill ?? 'primary') !== 'none'
+  const strokeWidth = shape.strokeWidth ?? 2
+  const stroked = shape.stroke !== undefined && shape.stroke !== 'none' && strokeWidth > 0
+  const stroke = stroked ? strokeWidth / 2 : 0
+  if (!filled && !stroked) {
+    return 0
+  }
+  switch (shape.type) {
+    case 'polygon': {
+      let reach = 0
+      for (const [x, y] of shape.points) {
+        reach = Math.max(reach, Math.hypot(x - 50, y - 50))
+      }
+      return reach + stroke
+    }
+    case 'circle':
+      return Math.hypot(shape.cx - 50, shape.cy - 50) + shape.r + stroke
+    case 'ellipse':
+      return Math.hypot(shape.cx - 50, shape.cy - 50) + Math.max(shape.rx, shape.ry) + stroke
+    case 'rect': {
+      const cx = shape.x + shape.width / 2
+      const cy = shape.y + shape.height / 2
+      const halfDiagonal = Math.hypot(
+        Math.abs(cx - 50) + shape.width / 2,
+        Math.abs(cy - 50) + shape.height / 2
+      )
+      return halfDiagonal + stroke
+    }
+  }
+}
+
+/**
+ * Measures the radial reach of a recipe variant when its 0..100 artboard is mapped onto a unit box.
+ *
+ * @param variant - The recipe variant.
+ * @returns Fraction of the mark box the variant's painted ink can reach from its centre.
+ */
+function recipeVariantReach(variant: RecipeVariant): number {
+  let reach = 0
+  for (const shape of variant.shapes) {
+    reach = Math.max(reach, recipeShapeReach(shape))
+  }
+  return reach / 100
+}
+
+/**
+ * Measures the radial reach of an icon when its ink fills a unit box.
+ *
+ * `placeIcon` centres the icon's measured ink box in the box it is given, so the farthest any ink
+ * can sit from the box centre is half that box's diagonal.
+ *
+ * @param icon - The icon to measure.
+ * @returns Fraction of the icon box the ink can reach from its centre.
+ */
+function iconReach(icon: IconEntry): number {
+  const { width, height } = iconInkSize(icon, 1)
+  return Math.hypot(width, height) / 2
+}
+
+/**
+ * Fits a hybrid mark inside its ring while preserving the ring's existing footprint.
+ *
+ * A mark placed in a square box can reach its corners, which lie outside a circle sized from the
+ * box's side alone. Measuring the mark's real radial reach and fitting the inner circle around it
+ * keeps the ring concentric and clear of the mark instead of letting a wide pictogram or recipe
+ * cross the band.
+ *
+ * @param nominalBox - Ring-sizing box from the lockup layout, including seed wobble.
+ * @param inkReach - Fraction of the mark box the ink can reach from its centre.
+ * @returns The ring's outer radius and the mark box that fits inside it with clearance.
+ */
+function hybridLayout(
+  nominalBox: number,
+  inkReach: number
+): { ringRadius: number; markBox: number } {
+  const ringRadius = nominalBox * RING_RADIUS
+  const innerRadius = ringRadius * (1 - RING_WEIGHT)
+  const fitted = inkReach > 0 ? (innerRadius * (1 - HYBRID_CLEARANCE)) / inkReach : nominalBox
+  return { ringRadius, markBox: Math.min(nominalBox, fitted) }
+}
 
 /**
  * Resolves a filled colour that would not vanish into an opaque background.
@@ -150,17 +251,17 @@ function drawRecipe(input: EngineInput): SVGElement[] {
     const top = centre - box / 2
     elements.push(...drawRecipeVariant(variant, palette, { left, top, box }))
   } else if (presentation === 'hybrid') {
-    const box = size * (showName ? HYBRID_BOX : 0.54) * wobble
+    const nominalBox = size * (showName ? HYBRID_BOX : 0.54) * wobble
     const markCentre = showName ? size * HYBRID_CENTRE : centre
-    const left = centre - box / 2
-    const top = markCentre - box / 2
-    const ringRadius = box * RING_RADIUS
+    const { ringRadius, markBox } = hybridLayout(nominalBox, recipeVariantReach(variant))
+    const left = centre - markBox / 2
+    const top = markCentre - markBox / 2
     elements.push(
       path(
         ringPath(centre, markCentre, ringRadius, ringRadius, ringRadius * RING_WEIGHT),
         secondaryColour(palette)
       ),
-      ...drawRecipeVariant(variant, palette, { left, top, box })
+      ...drawRecipeVariant(variant, palette, { left, top, box: markBox })
     )
   } else if (showName) {
     const box = size * MARK_BOX * wobble
@@ -225,14 +326,21 @@ function drawIconConcept(input: EngineInput): SVGElement[] {
   let top = centre - box / 2
 
   if (presentation === 'hybrid') {
-    box = size * (showName ? HYBRID_BOX : 0.54) * wobble
+    const nominalBox = size * (showName ? HYBRID_BOX : 0.54) * wobble
     const markCentre = showName ? size * HYBRID_CENTRE : centre
+    const layout = hybridLayout(nominalBox, iconReach(icon))
+    box = layout.markBox
     left = centre - box / 2
     top = markCentre - box / 2
-    const ringRadius = box * RING_RADIUS
     elements.push(
       path(
-        ringPath(centre, markCentre, ringRadius, ringRadius, ringRadius * RING_WEIGHT),
+        ringPath(
+          centre,
+          markCentre,
+          layout.ringRadius,
+          layout.ringRadius,
+          layout.ringRadius * RING_WEIGHT
+        ),
         secondaryColour(palette)
       )
     )

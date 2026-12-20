@@ -110,6 +110,12 @@ Lint warnings such as a low-contrast accent are kept in the report and lower the
 returns `{ ok: false, stage: "qa", review, feedback }` (with concrete instructions such as the shift
 needed to centre the ink) and does not write the cache.
 
+These numeric checks enforce bounds, contrast, coverage and centring; they do not prove that two
+shapes never collide (for example, a ring cutting through the mark). That is why the OpenCode
+skill, agent and `/sigilgen` command require a rendered preview plus visual inspection of every
+concept before it is shown to a user, and why the generator's own hybrid lockups are checked for
+clearance across every concept and recipe variant in `tests/recipe-hybrid.test.ts`.
+
 ## 5. Draft preview and visual review by the client model
 
 `submit_concept_recipe` supports `save: false` for a draft pass. On a passing draft it returns:

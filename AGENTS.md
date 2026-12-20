@@ -176,6 +176,11 @@ These are the invariants the test suite enforces. Breaking one is a bug, not a t
    built it. All three differ, and only the first is what a reader sees. Centring on the box leaves a
    bearing's width of slack on one side; centring on the construction leaves an orbit whose satellites
    happen to fall one way pushed off to one side.
+9. **A hybrid ring encloses measured ink, not a nominal box.** In the recipe engine's `hybrid`
+   presentation the ring is sized from the lockup box, while the mark (icon or recipe variant) must be
+   scaled to its real radial ink reach (including stroke) and fitted inside the ring's inner circle with
+   8% clear space. `tests/recipe-hybrid.test.ts` checks every icon-backed concept and recipe variant
+   across seeds, palettes and mark-only/wordmark lockups; path-count assertions alone are not enough.
 
 ### Studio Layout Contract
 
@@ -331,6 +336,9 @@ A change is done when all of the following hold:
 
 - `pnpm run check` passes locally.
 - New behaviour has a test; changed behaviour has an updated test.
+- Geometry/layout changes include a containment or collision check (not just a path count), and every
+  logo shown to a user has first been rendered, visually inspected and QA-checked per the OpenCode
+  skill workflow.
 - Determinism, flatness and escaping tests still pass untouched.
 - Public API or CLI changes are reflected in `README.md` and JSDoc.
 - Commits follow Conventional Commits; the PR description states _why_, not just _what_.

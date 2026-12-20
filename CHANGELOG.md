@@ -66,6 +66,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Hybrid recipe marks no longer cross their ring.** In the recipe engine's `hybrid` presentation the
+  ring was sized from a nominal layout box while icons and recipe variants filled that square, so a
+  wide-based mark such as the `coffee-cup` pictogram extended into the ring band on alternating
+  concepts. Marks are now measured on their actual ink reach (including recipe stroke half-width) and
+  fitted concentrically inside the inner ring with 8% clear space; all 73 icon-backed concepts and
+  every recipe variant, seed, and mark-only/wordmark lockup are checked by `tests/recipe-hybrid.test.ts`.
+  The OpenCode skill, agent and command now require rendering and inspecting a preview plus QA for
+  every concept before presenting it.
 - **Native pickers follow the chosen theme.** `color-scheme` is declared per theme instead of
   `light dark`, and every `<select>`'s option rows are painted on the app surface. Choosing the dark
   theme on a light system no longer produced a white option list with near-white text on it.
