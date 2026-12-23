@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { main, parseArgs, slugify } from '../src/cli'
 import { hasRasterSupport } from '../src/rasterize'
+import { ENGINE_NAMES } from '../src/types'
 
 /** Captured stdout writes. */
 let out = ''
@@ -208,6 +209,11 @@ describe('parseArgs', () => {
     expect(parseArgs(['--version']).version).toBe(true)
     expect(parseArgs(['-v']).version).toBe(true)
   })
+
+  it('recognises --list-engines', () => {
+    expect(parseArgs([]).listEngines).toBe(false)
+    expect(parseArgs(['--list-engines']).listEngines).toBe(true)
+  })
 })
 
 describe('slugify', () => {
@@ -245,6 +251,18 @@ describe('main', () => {
   it('prints the version for --version', async () => {
     expect(await run('--version')).toBe(0)
     expect(out.trim()).toMatch(/^\d+\.\d+\.\d+$/)
+  })
+
+  it('prints engine IDs in canonical order for --list-engines without a brand name', async () => {
+    expect(await run('--list-engines')).toBe(0)
+    expect(out).toBe(`${ENGINE_NAMES.join('\n')}\n`)
+    expect(err).toBe('')
+  })
+
+  it('prints only engine IDs when --list-engines is combined with generation options', async () => {
+    expect(await run('--list-engines', '--name', 'Acme', '--engine', 'monogram', '--json')).toBe(0)
+    expect(out).toBe(`${ENGINE_NAMES.join('\n')}\n`)
+    expect(err).toBe('')
   })
 
   it('requires a name', async () => {

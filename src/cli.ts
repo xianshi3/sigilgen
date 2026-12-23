@@ -154,6 +154,7 @@ interface Options {
   quiet: boolean
   help: boolean
   version: boolean
+  listEngines: boolean
 }
 
 /** Thrown for user-facing argument errors, which are printed without a stack trace. */
@@ -187,6 +188,7 @@ INPUT
   -k, --keywords <list>     Comma or space separated keywords, e.g. "tech, minimal".
   -b, --brief <text>        Free-text brief; keywords are extracted from it too.
   -e, --engine <id>         Force an engine: ${ENGINE_NAMES.join(' | ')}.
+      --list-engines        Print engine IDs, one per line, and exit.
   -c, --palette <spec>      Palette id, or a colour list, e.g. "#2B1B12,cream,rust".
       --font <id>           Force a typeface id.
       --icon <key>          Force a pictogram key.
@@ -339,6 +341,7 @@ export function parseArgs(argv: readonly string[]): Options {
     quiet: false,
     help: false,
     version: false,
+    listEngines: false,
   }
 
   for (let index = 0; index < argv.length; index++) {
@@ -523,6 +526,10 @@ export function parseArgs(argv: readonly string[]): Options {
       case '-v':
       case '--version': {
         options.version = true
+        break
+      }
+      case '--list-engines': {
+        options.listEngines = true
         break
       }
       default: {
@@ -1002,6 +1009,10 @@ export async function main(argv: readonly string[]): Promise<number> {
   }
   if (options.version) {
     process.stdout.write(`${VERSION}\n`)
+    return 0
+  }
+  if (options.listEngines) {
+    process.stdout.write(`${ENGINE_NAMES.join('\n')}\n`)
     return 0
   }
   if (options.name === null && options.scenes.length === 0) {
