@@ -1068,6 +1068,22 @@ export function SceneInspector() {
                   {critique.balanced ? t('scene.balanced') : t('scene.unbalanced')}
                 </dd>
               </div>
+              {critique.measure.ink !== null && (
+                <>
+                  <div className="flex items-baseline justify-between gap-3 border-b border-[var(--hairline)] py-1">
+                    <dt className="type-caps shrink-0 text-ink-faint">{t('scene.inkBounds')}</dt>
+                    <dd className="type-caption text-right tabular-nums text-ink">
+                      {t('scene.inkBoundsValue', { ...critique.measure.ink })}
+                    </dd>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-3 py-1">
+                    <dt className="type-caps shrink-0 text-ink-faint">{t('scene.centreOffset')}</dt>
+                    <dd className="type-caption text-right tabular-nums text-ink">
+                      X {critique.measure.offset.x}, Y {critique.measure.offset.y}
+                    </dd>
+                  </div>
+                </>
+              )}
             </dl>
             {critique.lint.issues.length === 0 ? (
               <p className="type-caption text-ink-faint">{t('scene.clear')}</p>

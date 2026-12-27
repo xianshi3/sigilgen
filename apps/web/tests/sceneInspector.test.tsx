@@ -71,6 +71,24 @@ describe('SceneInspector', () => {
     expect(screen.getByText('Balance')).toBeInTheDocument()
   })
 
+  it('shows the measured ink bounds and centre offset', () => {
+    renderInspector()
+    expect(screen.getByText('Ink bounds')).toBeInTheDocument()
+    expect(screen.getByText('X 100, Y 100 · W 100 × H 80')).toBeInTheDocument()
+    expect(screen.getByText('Centre offset')).toBeInTheDocument()
+    expect(screen.getByText('X -106, Y -116')).toBeInTheDocument()
+  })
+
+  it('omits the ink bounds and offset when no elements paint', () => {
+    act(() => {
+      useStudio.setState({ scene: normaliseScene({ version: 1, size: 512, elements: [] }) })
+    })
+    renderInspector()
+    expect(screen.getByText('Ink coverage')).toBeInTheDocument()
+    expect(screen.queryByText('Ink bounds')).not.toBeInTheDocument()
+    expect(screen.queryByText('Centre offset')).not.toBeInTheDocument()
+  })
+
   it('edits crisp stroke controls, fill rule and dash patterns', () => {
     act(() => {
       const scene = useStudio.getState().scene
