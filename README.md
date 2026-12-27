@@ -754,6 +754,8 @@ Adding data is the supported way to change the design behaviour — see
 
 ## Documentation
 
+[简体中文快速上手](docs/quick-start.zh-CN.md)
+
 | Document                                                                                   | Contents                                                                     |
 | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
 | [docs/README.md](docs/README.md)                                                           | Documentation index                                                          |
