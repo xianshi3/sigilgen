@@ -201,6 +201,8 @@ backdrops and snapping as the generated stage.
   autosaves with the design.
 - **Live scene check.** The right panel shows the same `lintScene`/`critiqueScene` result the MCP
   server reports: readiness score, ink coverage, balance and the first findings with field paths.
+  When artwork paints on the canvas, the panel also displays the measured ink bounds and their offset
+  from the canvas centre.
 - **Brand kit panel.** In the generated workspace, Build brand kit prepares the light/dark logos,
   lockups, apple/maskable/icon assets, tokens and notes from the current inputs; individual assets,
   `tokens.css` and `brand-kit.json` are downloadable from a disclosure.
