@@ -6,6 +6,8 @@ inspectable rather than implicit.
 
 ## Start here
 
+[简体中文快速上手](quick-start.zh-CN.md)
+
 | Document                                 | What it covers                                                                      |
 | ---------------------------------------- | ----------------------------------------------------------------------------------- |
 | [../README.md](../README.md)             | Installation, CLI reference, public API, and the guarantees the library makes       |
