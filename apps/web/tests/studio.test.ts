@@ -135,6 +135,51 @@ describe('zoom', () => {
   })
 })
 
+describe('direction override persistence', () => {
+  it('keeps valid per-direction overrides and drops invalid persisted values', async () => {
+    localStorage.setItem(
+      useStudio.persist.getOptions().name,
+      JSON.stringify({
+        state: {
+          directions: [
+            {
+              id: 'direction-1',
+              title: 'One',
+              meaning: 'First',
+              engine: 'wordmark',
+              palette: 'ink-monolith',
+              variations: 4,
+            },
+            {
+              id: 'direction-2',
+              title: 'Two',
+              meaning: 'Second',
+              engine: 'unknown',
+              palette: 'missing',
+              icon: 'missing',
+              font: 'missing',
+              variations: 99,
+            },
+          ],
+        },
+        version: 0,
+      })
+    )
+    await useStudio.persist.rehydrate()
+    expect(useStudio.getState().directions).toEqual([
+      {
+        id: 'direction-1',
+        title: 'One',
+        meaning: 'First',
+        engine: 'wordmark',
+        palette: 'ink-monolith',
+        variations: 4,
+      },
+      { id: 'direction-2', title: 'Two', meaning: 'Second' },
+    ])
+  })
+})
+
 describe('persistence', () => {
   it('keeps the design and the two viewing preferences across a reload', () => {
     act(() => {

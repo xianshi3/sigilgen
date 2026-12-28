@@ -11,7 +11,10 @@ import { classifyGenerationError, type StudioConfig } from './generate'
 export const MAX_DIRECTIONS = 12
 
 /** A reader-authored meaning hypothesis / brand direction. */
-export interface DirectionDraft {
+export interface DirectionDraft extends Pick<
+  BrandDirection,
+  'engine' | 'palette' | 'font' | 'icon' | 'variations'
+> {
   /** Stable kebab-case id, unique within the draft list. */
   id: string
   /** Short display title for the direction. */
@@ -113,7 +116,16 @@ export function completeDirections(drafts: readonly DirectionDraft[]): BrandDire
       } while (used.has(id))
     }
     used.add(id)
-    out.push({ id, title, meaning })
+    out.push({
+      id,
+      title,
+      meaning,
+      ...(draft.engine === undefined ? {} : { engine: draft.engine }),
+      ...(draft.palette === undefined ? {} : { palette: draft.palette }),
+      ...(draft.font === undefined ? {} : { font: draft.font }),
+      ...(draft.icon === undefined ? {} : { icon: draft.icon }),
+      ...(draft.variations === undefined ? {} : { variations: draft.variations }),
+    })
     if (out.length === MAX_DIRECTIONS) {
       break
     }
@@ -125,7 +137,7 @@ export function completeDirections(drafts: readonly DirectionDraft[]): BrandDire
  * Generates one labelled batch of concepts per complete brand direction.
  *
  * The shared studio controls (keywords, brief, engine, palette, font, icon, preferences, size,
- * background, seed and variation count) apply to every direction, while each direction's meaning is
+ * background, seed and variation count) supply defaults for each direction, while each direction's meaning is
  * passed through the generator as mood-only keywords. No per-direction recipe is required: a concept
  * or mood match is preserved, and otherwise an explicit control or a deterministic procedural engine
  * fallback synthesises the marks. Each concept carries its QA report.
@@ -147,10 +159,6 @@ export function generateDirections(
   }
   const preferences = config.preferences ?? {}
   const shared = {
-    name: config.name,
-    seed: config.seed,
-    size: config.size,
-    background: config.background,
     ...(config.keywords === '' ? {} : { keywords: config.keywords }),
     ...(config.brief === '' ? {} : { brief: config.brief }),
     ...(config.engine === 'auto' ? {} : { engine: config.engine }),
@@ -162,20 +170,14 @@ export function generateDirections(
 
   try {
     const results = generateBrandDirections({
-      name: shared.name,
-      seed: shared.seed,
-      size: shared.size,
-      background: shared.background,
+      name: config.name,
+      seed: config.seed,
+      size: config.size,
+      background: config.background,
       directions: complete.map(direction => ({
-        ...direction,
-        ...(shared.keywords === undefined ? {} : { keywords: shared.keywords }),
-        ...(shared.brief === undefined ? {} : { brief: shared.brief }),
-        ...(shared.engine === undefined ? {} : { engine: shared.engine }),
-        ...(shared.palette === undefined ? {} : { palette: shared.palette }),
-        ...(shared.font === undefined ? {} : { font: shared.font }),
-        ...(shared.icon === undefined ? {} : { icon: shared.icon }),
-        ...(shared.preferences === undefined ? {} : { preferences: shared.preferences }),
+        ...shared,
         variations: config.variations,
+        ...direction,
       })),
     })
     const concepts: LogoResult[] = []
