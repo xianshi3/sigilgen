@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { DesignDimension, LogoResult } from '@sigilgen/types'
+import { ENGINE_NAMES, type DesignDimension, type LogoResult } from '@sigilgen/types'
 import {
   duplicateSceneElement,
   normaliseScene,
@@ -38,7 +38,7 @@ import {
   rememberRecentFile,
   type RecentFile,
 } from '../lib/recentFiles'
-import { ALL_PALETTES } from '../lib/resources'
+import { ALL_PALETTES, ALL_FONTS, ALL_ICONS } from '../lib/resources'
 
 /** The two workspaces: the deterministic generator, or a freeform scene. */
 export type StudioMode = 'generate' | 'draw'
@@ -295,6 +295,18 @@ function sanitiseDirections(value: unknown): DirectionDraft[] {
       id: raw.id,
       title: typeof raw.title === 'string' ? raw.title : '',
       meaning: typeof raw.meaning === 'string' ? raw.meaning : '',
+      ...(typeof raw.engine === 'string' && ENGINE_NAMES.includes(raw.engine)
+        ? { engine: raw.engine }
+        : {}),
+      ...(ALL_PALETTES.some(item => item.id === raw.palette) ? { palette: raw.palette } : {}),
+      ...(ALL_FONTS.some(item => item.id === raw.font) ? { font: raw.font } : {}),
+      ...(ALL_ICONS.some(item => item.key === raw.icon) ? { icon: raw.icon } : {}),
+      ...(typeof raw.variations === 'number' &&
+      Number.isInteger(raw.variations) &&
+      raw.variations >= 1 &&
+      raw.variations <= 6
+        ? { variations: raw.variations }
+        : {}),
     })
     if (out.length === MAX_DIRECTIONS) {
       break
@@ -377,8 +389,8 @@ export interface StudioState extends StudioConfig {
   setField: <K extends keyof StudioConfig>(key: K, value: StudioConfig[K]) => void
   /** Appends a blank direction draft, up to {@link MAX_DIRECTIONS}. */
   addDirection: () => void
-  /** Patches one direction draft's title or meaning. */
-  updateDirection: (id: string, patch: Partial<Pick<DirectionDraft, 'title' | 'meaning'>>) => void
+  /** Updates the text or design controls of one draft. */
+  updateDirection: (id: string, patch: Partial<Omit<DirectionDraft, 'id'>>) => void
   /** Removes one direction draft. */
   removeDirection: (id: string) => void
   /** Turns direction exploration on or off for the Generate workspace. */

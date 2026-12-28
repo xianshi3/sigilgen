@@ -1,8 +1,12 @@
+import { ENGINE_NAMES, type EngineName } from '@sigilgen/types'
+import { ENGINE_LABEL } from '../../lib/engines'
+import { ALL_PALETTES, ALL_FONTS, ALL_ICONS } from '../../lib/resources'
 import { useI18n } from '../../i18n/I18nProvider'
 import { completeDirections, MAX_DIRECTIONS } from '../../lib/directions'
 import { useStudio } from '../../store/useStudio'
 import { Button } from '../primitives/Button'
 import { Section } from '../primitives/Section'
+import { SelectField } from '../primitives/SelectField'
 import { TextField } from '../primitives/TextField'
 import { Toggle } from '../primitives/Toggle'
 
@@ -75,6 +79,59 @@ export function DirectionsPanel() {
                   updateDirection(direction.id, { title: event.currentTarget.value })
                 }}
               />
+              <div className="grid grid-cols-2 gap-3">
+                <SelectField
+                  label={t('directionOverride.engine')}
+                  value={direction.engine ?? ''}
+                  options={[
+                    { value: '', label: t('directionOverride.shared') },
+                    ...ENGINE_NAMES.map(value => ({ value, label: t(ENGINE_LABEL[value]) })),
+                  ]}
+                  onChange={value =>
+                    updateDirection(direction.id, {
+                      engine: value ? (value as EngineName) : undefined,
+                    })
+                  }
+                />
+                <SelectField
+                  label={t('directionOverride.palette')}
+                  value={direction.palette ?? ''}
+                  options={[
+                    { value: '', label: t('directionOverride.shared') },
+                    ...ALL_PALETTES.map(item => ({ value: item.id, label: item.id })),
+                  ]}
+                  onChange={value => updateDirection(direction.id, { palette: value || undefined })}
+                />
+                <SelectField
+                  label={t('directionOverride.font')}
+                  value={direction.font ?? ''}
+                  options={[
+                    { value: '', label: t('directionOverride.shared') },
+                    ...ALL_FONTS.map(item => ({ value: item.id, label: item.family })),
+                  ]}
+                  onChange={value => updateDirection(direction.id, { font: value || undefined })}
+                />
+                <SelectField
+                  label={t('directionOverride.icon')}
+                  value={direction.icon ?? ''}
+                  options={[
+                    { value: '', label: t('directionOverride.shared') },
+                    ...ALL_ICONS.map(item => ({ value: item.key, label: item.key })),
+                  ]}
+                  onChange={value => updateDirection(direction.id, { icon: value || undefined })}
+                />
+                <SelectField
+                  label={t('field.variations')}
+                  value={String(direction.variations ?? '')}
+                  options={[
+                    { value: '', label: t('directionOverride.shared') },
+                    ...['1', '2', '3', '4', '5', '6'].map(value => ({ value, label: value })),
+                  ]}
+                  onChange={value =>
+                    updateDirection(direction.id, { variations: value ? Number(value) : undefined })
+                  }
+                />
+              </div>
               <TextField
                 id={`field-direction-meaning-${direction.id}`}
                 label={t('directions.meaning')}

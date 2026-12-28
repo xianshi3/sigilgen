@@ -133,6 +133,11 @@ export const en: Record<MessageKey, string> = {
   'basis.mood': 'Mood',
   'basis.direction': 'Direction',
   'basis.neutral': 'Neutral',
+  'directionOverride.shared': 'Use shared',
+  'directionOverride.engine': 'Engine',
+  'directionOverride.palette': 'Palette',
+  'directionOverride.font': 'Typeface',
+  'directionOverride.icon': 'Icon',
   'directions.title': 'Brand directions',
   'directions.hint':
     'Write each meaning or positioning hypothesis; the generator turns every direction into algorithmic marks.',

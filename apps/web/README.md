@@ -126,8 +126,9 @@ A few details are worth knowing before changing them.
 
 **Brand directions are meaning hypotheses, not per-logo assets.** `DirectionsPanel` keeps up to 12
 reader-authored drafts; only rows with both a title and a meaning reach `generateDirections` (and from
-there the library's `generateBrandDirections`). The shared design controls apply to every direction,
-incomplete drafts never trigger generation, and drafts plus the Explore switch persist with the design.
+there the library's `generateBrandDirections`). Each draft can override the engine, palette, typeface,
+icon and variation count. Choose **Use shared** to follow the workspace setting again.
+The Studio saves these choices with the drafts and the Explore switch.
 Each resulting concept carries its direction title in the strip, its grounding **Basis** row in the
 inspector, and a **Direction** section with the meaning, QA pass/fail, coverage, balance, issues and a
 procedural-fallback note. Edits and React keys are scoped by `directionId:seed` (`conceptKey`) because

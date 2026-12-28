@@ -148,7 +148,9 @@ The bundled skill (`integrations/opencode/skills/sigilgen-logo-design/SKILL.md` 
   Explore switch. Only complete rows reach the generator; incomplete drafts stay visible and are left
   out. `completeDirections()` trims values and deterministically repairs invalid or duplicate ids.
 - **`generateDirections()`** merges the shared studio controls (keywords, brief, engine, palette, font,
-  icon, preferences, size, background, seed and variation count) into every direction, calls
+  icon, preferences and variation count) with each draft. A draft can override the engine, palette,
+  font, icon and variation count independently. On reload the store drops unknown resource IDs,
+  invalid engines and counts outside 1–6. The generator uses the shared size, background and seed, calls
   `generateBrandDirections`, and flattens concepts with their direction context (`title`, `meaning`,
   `basis`, `procedural`, per-concept QA report).
 - **Concept strip and inspector** caption each direction concept with its direction title; the

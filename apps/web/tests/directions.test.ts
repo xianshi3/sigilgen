@@ -152,6 +152,23 @@ describe('generateDirections', () => {
     expect(context?.procedural).toBe(false)
   })
 
+  it('uses per-direction engine and palette overrides while other directions keep shared controls', () => {
+    const config: StudioConfig = { ...CONFIG, engine: 'abstract', palette: 'ink-monolith' }
+    const drafts: DirectionDraft[] = [
+      { ...DRAFT, engine: 'wordmark', palette: 'graphite-signal', variations: 2 },
+      { ...DRAFT, id: 'direction-2' },
+    ]
+    const result = generateDirections(config, drafts)
+    expect(result.concepts.map(logo => [logo.engine, logo.palette.id])).toEqual([
+      ['wordmark', 'graphite-signal'],
+      ['wordmark', 'graphite-signal'],
+      ['abstract', 'ink-monolith'],
+    ])
+    expect(result.concepts[2]?.svg).toBe(generateDirections(config, [drafts[1]!]).concepts[0]?.svg)
+    expect(result.contexts[2]?.key).toBe(`direction-2:${result.concepts[2]?.seed}`)
+    expect(generateDirections(config, drafts)).toEqual(result)
+  })
+
   it('preserves a concept matched by the shared keywords', () => {
     const result = generateDirections({ ...CONFIG, keywords: 'coffee' }, [DRAFT])
     const concept = result.concepts[0]
