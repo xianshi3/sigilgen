@@ -8,6 +8,11 @@ import type { MessageKey } from './zh'
  * missing line obvious in a diff.
  */
 export const en: Record<MessageKey, string> = {
+  'recipes.title': 'Session recipe library',
+  'recipes.json': 'Paste library JSON',
+  'recipes.import': 'Import',
+  'recipes.export': 'Export',
+  'recipes.error': 'Invalid recipe library',
   'app.title': 'Sigilgen',
   'app.tagline': 'Deterministic geometric logo generator',
 

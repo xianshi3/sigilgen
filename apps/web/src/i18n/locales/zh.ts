@@ -9,6 +9,11 @@
  * English by design and is translated separately where it is worth translating.
  */
 export const zh = {
+  'recipes.title': '本次会话的配方库',
+  'recipes.json': '粘贴配方库 JSON',
+  'recipes.import': '导入',
+  'recipes.export': '导出',
+  'recipes.error': '配方库无效',
   'app.title': 'Sigilgen',
   'app.tagline': '确定性几何标志生成器',
 
