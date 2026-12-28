@@ -1,9 +1,10 @@
 import { generateLogos } from '@sigilgen/generate'
-import type { DesignDimension, EngineName, LogoResult } from '@sigilgen/types'
+import type { DesignDimension, EngineName, LogoResult, SymbolRecipe } from '@sigilgen/types'
 import type { MessageKey } from '../i18n/locales/zh'
 
 /** Everything the studio can ask the generator for. `'auto'` means "no opinion, let the rules decide". */
 export interface StudioConfig {
+  extraRecipes?: SymbolRecipe[]
   name: string
   keywords: string
   brief: string
@@ -91,6 +92,7 @@ export function generate(config: StudioConfig): GenerationResult {
       variations: config.variations,
       background: config.background,
       seed: config.seed,
+      ...(config.extraRecipes && { extraRecipes: config.extraRecipes }),
       ...preferencesField,
     })
     return { concepts, errorKey: null, errorDetail: null }

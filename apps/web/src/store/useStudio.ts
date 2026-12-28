@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { normaliseRecipeLibrary } from '@sigilgen/synthesis'
 import { persist } from 'zustand/middleware'
 import type { DesignDimension, LogoResult } from '@sigilgen/types'
 import {
@@ -321,6 +322,8 @@ function nextDirectionId(directions: readonly DirectionDraft[]): string {
 }
 
 export interface StudioState extends StudioConfig {
+  extraRecipes: NonNullable<StudioConfig['extraRecipes']>
+  importRecipes: (text: string) => void
   activeConcept: number
   backdrop: Backdrop
   theme: ThemePreference
@@ -594,6 +597,8 @@ export const useStudio = create<StudioState>()(
   persist(
     (set, get) => ({
       ...INITIAL,
+      extraRecipes: [],
+      importRecipes: text => set({ extraRecipes: normaliseRecipeLibrary(JSON.parse(text)) }),
 
       activeConcept: 0,
       backdrop: 'light',
@@ -1105,6 +1110,8 @@ export const useStudio = create<StudioState>()(
         return {
           ...current,
           ...state,
+          extraRecipes: current.extraRecipes,
+          importRecipes: current.importRecipes,
           mode: state.mode === 'draw' ? 'draw' : 'generate',
           edits: sanitiseEdits(state.edits),
           scene: sanitiseScene(state.scene),

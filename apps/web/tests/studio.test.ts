@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { generateLogos } from '@sigilgen/generate'
 import { act } from '@testing-library/react'
 import { useStudio } from '../src/store/useStudio'
 import { fileStem } from '../src/lib/export'
@@ -34,6 +35,7 @@ beforeEach(() => {
   act(() => {
     useStudio.setState({
       ...CONFIG,
+      extraRecipes: [],
       activeConcept: 0,
       backdrop: 'light',
       theme: 'auto',
@@ -358,5 +360,52 @@ describe('clipboard', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
     await expect(copyText('hello')).resolves.toBe(true)
     expect(writeText).toHaveBeenCalledWith('hello')
+  })
+})
+
+describe('session recipe library', () => {
+  it('keeps the last valid library when JSON or a recipe is invalid', () => {
+    const { importRecipes } = useStudio.getState()
+    importRecipes('{"version":1,"recipes":[]}')
+    const previous = useStudio.getState().extraRecipes
+    for (const invalid of ['{', '{"version":2,"recipes":[]}', '[{}]']) {
+      expect(() => importRecipes(invalid)).toThrow()
+      expect(useStudio.getState().extraRecipes).toBe(previous)
+    }
+  })
+
+  it('reproduces the library output for an imported concept', () => {
+    const recipe = {
+      id: 'nightowl',
+      title: 'Nightowl',
+      aliases: ['nightowl'],
+      tags: ['bird'],
+      paletteIds: ['ink-monolith'],
+      variants: [
+        {
+          id: 'owl-head',
+          title: 'Owl head',
+          shapes: [{ type: 'circle', cx: 50, cy: 50, r: 25, fill: 'primary' }],
+        },
+      ],
+    }
+    useStudio.getState().importRecipes(JSON.stringify([recipe]))
+    const { extraRecipes } = useStudio.getState()
+    const keywords = 'nightowl'
+    const config = { ...CONFIG, keywords, extraRecipes }
+    const expected = generateLogos({
+      name: CONFIG.name,
+      keywords,
+      brief: '',
+      extraRecipes,
+      size: CONFIG.size,
+      variations: CONFIG.variations,
+      seed: CONFIG.seed,
+      background: CONFIG.background,
+    })
+    expect(generate(config).concepts).toEqual(expected)
+    expect(generate(config).concepts).not.toEqual(
+      generate({ ...config, extraRecipes: [] }).concepts
+    )
   })
 })

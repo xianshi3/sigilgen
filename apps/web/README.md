@@ -300,3 +300,12 @@ the theme control, and the arrow keys a screen reader announces as available did
 
 The published CLI and library live in the repository root. The browser app is additive: nothing in the core
 depends on it, and `pnpm run check` at the root does not build it.
+
+## Import a local recipe library
+
+In Generate, open **Session recipe library**, paste the contents of your MCP
+recipe cache (normally `~/.sigilgen/recipes.json`), and select **Import**.
+The panel lists the accepted recipe IDs. Matching keywords can use them in
+concepts, directions and brand kits. A failed import preserves the previous
+library. Export saves a versioned JSON file you can import after reloading
+the Studio. Import an empty array (`[]`) to clear the current session.

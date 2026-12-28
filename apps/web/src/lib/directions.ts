@@ -162,6 +162,7 @@ export function generateDirections(
 
   try {
     const results = generateBrandDirections({
+      ...(config.extraRecipes && { extraRecipes: config.extraRecipes }),
       name: shared.name,
       seed: shared.seed,
       size: shared.size,

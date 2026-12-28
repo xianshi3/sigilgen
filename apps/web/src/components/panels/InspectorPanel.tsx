@@ -143,6 +143,7 @@ export function InspectorPanel({
       const preferences = state.preferences
       const next = buildBrandKit({
         name: state.name.trim() || name,
+        ...(state.extraRecipes && { extraRecipes: state.extraRecipes }),
         keywords: state.keywords,
         brief: state.brief,
         seed: state.seed,

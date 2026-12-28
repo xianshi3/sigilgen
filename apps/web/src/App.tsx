@@ -6,6 +6,7 @@ import { Titlebar } from './components/chrome/Titlebar'
 import { WindowChrome } from './components/chrome/WindowChrome'
 import { DesignPanel } from './components/panels/DesignPanel'
 import { DirectionsPanel } from './components/panels/DirectionsPanel'
+import { RecipePanel } from './components/panels/RecipePanel'
 import { InputPanel } from './components/panels/InputPanel'
 import { InspectorPanel } from './components/panels/InspectorPanel'
 import { OptionPanel } from './components/panels/OptionPanel'
@@ -54,6 +55,7 @@ export default function App() {
     background,
     seed,
     preferences,
+    extraRecipes,
   } = studio
 
   // The curated CJK outlines are a lazy chunk. A name or scene with Han characters asks for them
@@ -107,6 +109,7 @@ export default function App() {
       background,
       seed,
       preferences,
+      extraRecipes,
     }
     if (exploring) {
       return generateDirections(config, directions)
@@ -125,6 +128,7 @@ export default function App() {
     background,
     seed,
     preferences,
+    extraRecipes,
     exploring,
     directions,
     cjkReady,
@@ -311,6 +315,7 @@ export default function App() {
                     ) : (
                       <>
                         <InputPanel />
+                        <RecipePanel />
                         <DirectionsPanel />
                         <DesignPanel />
                         <div className="hairline-t -mx-gutter px-gutter pt-6">
