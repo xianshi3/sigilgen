@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { main, parseArgs, slugify } from '../src/cli'
 import { hasRasterSupport } from '../src/rasterize'
+import { ENGINE_NAMES } from '../src/types'
 
 /** Captured stdout writes. */
 let out = ''
@@ -802,5 +803,23 @@ describe('VERSION', () => {
     // the `--version` contract test above does not have to know the fallback exists.
     const { VERSION } = await import('../src/cli')
     expect(VERSION).toMatch(/^\d+\.\d+\.\d+$/)
+  })
+})
+
+describe('--list-engines', () => {
+  it('parses the flag', () => {
+    expect(parseArgs(['--list-engines']).listEngines).toBe(true)
+    expect(parseArgs(['--name', 'Acme']).listEngines).toBe(false)
+  })
+
+  it('lists every engine in canonical order without a brand name', async () => {
+    expect(await run('--list-engines')).toBe(0)
+    expect(out).toBe(`${ENGINE_NAMES.join('\n')}\n`)
+    expect(err).toBe('')
+  })
+
+  it('takes precedence over generation flags', async () => {
+    expect(await run('--name', 'Acme', '--engine', 'glyph', '--list-engines')).toBe(0)
+    expect(out).toBe(`${ENGINE_NAMES.join('\n')}\n`)
   })
 })

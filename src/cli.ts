@@ -152,6 +152,7 @@ interface Options {
   lint: boolean
   critique: boolean
   quiet: boolean
+  listEngines: boolean
   help: boolean
   version: boolean
 }
@@ -217,6 +218,7 @@ OUTPUT
       --brand-kit           With --output, write the full brand kit instead of concept SVGs.
       --raster              With --brand-kit, also write favicon PNGs, ICO, apple/maskable PNG and WebP.
   -q, --quiet               Suppress the summary line on stderr.
+      --list-engines        List engine ids, one per line, and exit. Takes precedence over generation flags.
   -h, --help                Show this help.
   -v, --version             Show the version.
 
@@ -337,6 +339,7 @@ export function parseArgs(argv: readonly string[]): Options {
     lint: false,
     critique: false,
     quiet: false,
+    listEngines: false,
     help: false,
     version: false,
   }
@@ -513,6 +516,10 @@ export function parseArgs(argv: readonly string[]): Options {
       case '-q':
       case '--quiet': {
         options.quiet = true
+        break
+      }
+      case '--list-engines': {
+        options.listEngines = true
         break
       }
       case '-h':
@@ -1002,6 +1009,12 @@ export async function main(argv: readonly string[]): Promise<number> {
   }
   if (options.version) {
     process.stdout.write(`${VERSION}\n`)
+    return 0
+  }
+  if (options.listEngines) {
+    // A clean listing wins over generation flags, so scripts can always
+    // discover engine ids without producing a logo or needing a name.
+    process.stdout.write(`${ENGINE_NAMES.join('\n')}\n`)
     return 0
   }
   if (options.name === null && options.scenes.length === 0) {

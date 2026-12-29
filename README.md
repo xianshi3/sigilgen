@@ -241,6 +241,7 @@ sigilgen --name "Acme" --keywords owl --png --png-size 1024
 | `--lint`                                 | With `--scene`, print geometry/tidiness issues and field paths as JSON.                                                                                                                    |
 | `--critique`                             | With `--scene`, print coverage, balance, lint and design notes as JSON.                                                                                                                    |
 | `-q`, `--quiet`                          | Suppress the summary line on stderr.                                                                                                                                                       |
+| `--list-engines`                         | List engine ids, one per line in canonical order, and exit `0`. No brand name needed; takes precedence over generation flags.                                                              |
 | `-h`, `--help`                           | Show help.                                                                                                                                                                                 |
 | `-v`, `--version`                        | Show the version.                                                                                                                                                                          |
 
